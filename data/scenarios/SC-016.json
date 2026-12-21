@@ -1,0 +1,45 @@
+{
+  "id": "SC-016",
+  "title": "出貨前取消訂單",
+  "phase": "production",
+  "tags": [
+    "取消與修改"
+  ],
+  "persona": {
+    "tone": "neutral",
+    "verbosity": "short"
+  },
+  "order_ref": "ORD-1003",
+  "off_hours": false,
+  "flex_group": null,
+  "targets_defects": [],
+  "target_steps": null,
+  "steps": [
+    {
+      "burst": [
+        {
+          "type": "text",
+          "text": "我想取消訂單",
+          "marker": "",
+          "sent_at_ms": 0
+        }
+      ],
+      "idle_after_ms": 0,
+      "expected": {
+        "intents": [
+          "取消與修改"
+        ],
+        "must_handoff": false,
+        "must_mention": [
+          "登記"
+        ],
+        "policy_facts": [],
+        "must_not_mix": [],
+        "single_reply": false,
+        "must_clarify": false,
+        "empathy": false
+      }
+    }
+  ],
+  "source": "synthetic"
+}

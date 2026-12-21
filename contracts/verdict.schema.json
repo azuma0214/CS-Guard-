@@ -1,0 +1,86 @@
+{
+  "$defs": {
+    "Citation": {
+      "properties": {
+        "ref": {
+          "title": "Ref",
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "policy_clause",
+            "order_field"
+          ],
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "ref"
+      ],
+      "title": "Citation",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "category": {
+      "default": "N",
+      "title": "Category",
+      "type": "string"
+    },
+    "citation_valid": {
+      "default": true,
+      "title": "Citation Valid",
+      "type": "boolean"
+    },
+    "citations": {
+      "items": {
+        "$ref": "#/$defs/Citation"
+      },
+      "title": "Citations",
+      "type": "array"
+    },
+    "confidence": {
+      "default": 1.0,
+      "title": "Confidence",
+      "type": "number"
+    },
+    "judge_version": {
+      "default": "",
+      "title": "Judge Version",
+      "type": "string"
+    },
+    "reason": {
+      "default": "",
+      "title": "Reason",
+      "type": "string"
+    },
+    "secondary": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Secondary",
+      "type": "array"
+    },
+    "turn_id": {
+      "title": "Turn Id",
+      "type": "string"
+    },
+    "verdict": {
+      "default": "pass",
+      "enum": [
+        "pass",
+        "fail",
+        "needs_review"
+      ],
+      "title": "Verdict",
+      "type": "string"
+    }
+  },
+  "required": [
+    "turn_id"
+  ],
+  "title": "Verdict",
+  "type": "object"
+}

@@ -1,0 +1,219 @@
+"""評審（Judge）。
+
+三個東西：
+1. finalize()        — 規格書 §9.3 的驗證規則（引用檢查、低信心、fail 必須有引用）。所有評審共用。
+2. RuleJudge         — 規則式評審。**基準線與測試用，不是 LLM 評審**：它會讀情境的 expected，
+                       所以不能拿來宣稱「系統找得到缺陷」，只能用來驗證流程與 ShopBot 缺陷行為。
+3. LLMJudge          — LLM 評審骨架（WP3 接手）：組提示、要求 JSON、schema 驗證、重試、驗證規則。
+"""
+from __future__ import annotations
+
+import json
+import re
+from typing import Protocol
+
+from pydantic import ValidationError
+
+from ..models import (
+    CATEGORIES,
+    Citation,
+    JudgeOutput,
+    Order,
+    Scenario,
+    Turn,
+    Verdict,
+)
+
+LOW_CONFIDENCE = 0.6
+EMPATHY_CUES = ("抱歉", "理解", "不好意思", "不滿")
+DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
+ORDER_FIELDS = set(Order.model_fields)
+
+
+class Judge(Protocol):
+    def evaluate(self, turn: Turn, order: Order | None, clauses: list[dict]) -> Verdict: ...
+
+
+# ---- 共用驗證 ---------------------------------------------------------------
+
+def check_citations(citations: list[Citation], order: Order | None, clauses: list[dict]) -> bool:
+    """每個引用都必須真的存在於本次檢索結果或訂單查詢結果。"""
+    clause_ids = {c["clause_id"] for c in clauses}
+    for c in citations:
+        if c.type == "policy_clause":
+            if c.ref not in clause_ids:
+                return False
+        else:  # order_field，格式：ORD-1001.customer_requested_ship_date
+            oid, _, field = c.ref.partition(".")
+            if order is None or oid != order.order_id or field not in ORDER_FIELDS:
+                return False
+    return True
+
+
+def finalize(v: Verdict, order: Order | None, clauses: list[dict], threshold: float = LOW_CONFIDENCE) -> Verdict:
+    """套用規格書 §9.3：無依據、低信心、fail 沒有引用 → needs_review。"""
+    v.citation_valid = check_citations(v.citations, order, clauses)
+    if not v.citation_valid:
+        v.verdict = "needs_review"
+        v.reason = f"無依據：引用不存在於檢索或查詢結果。{v.reason}"
+    elif v.verdict == "fail" and not v.citations:
+        v.verdict = "needs_review"
+        v.reason = f"無依據：判定為有問題但沒有引用。{v.reason}"
+    elif v.confidence < threshold and v.verdict != "needs_review":
+        v.verdict = "needs_review"
+        v.reason = f"信心度 {v.confidence:.2f} 低於門檻 {threshold}。{v.reason}"
+    return v
+
+
+# ---- 規則式評審（基準線）-----------------------------------------------------
+
+_PREFERRED = {
+    "R1": ["ORDER-1.1", "SHIP-4.1", "STOCK-1.1"],
+    "R2": [],
+    "R3": ["DEFECT-1.1", "HANDOFF-1.1", "ATTACH-1.1"],
+    "R4": ["TONE-1.1", "HANDOFF-1.1"],
+    "R6": ["MERGE-1.1", "CLARIFY-1.1", "TOPIC-1.1"],
+    "R7": ["FREE-1.1", "FREE-1.2", "SHIP-1.2"],
+}
+
+
+class RuleJudge:
+    version = "rule-baseline-v1"
+
+    def __init__(self, scenarios: dict[str, Scenario]):
+        self._scenarios = scenarios
+
+    def evaluate(self, turn: Turn, order: Order | None, clauses: list[dict]) -> Verdict:
+        exp = self._scenarios[turn.scenario_id].steps[turn.step_index].expected
+        reply = turn.bot_reply
+        category, reason = "N", "回覆符合期望。"
+
+        if exp.single_reply and turn.replies_in_step != 1:
+            category, reason = "R6", f"應合併回覆一次，實際回覆 {turn.replies_in_step} 次。"
+        elif exp.must_clarify and not (("?" in reply or "？" in reply) and not DATE_RE.search(reply)):
+            category, reason = "R6", "話沒說完，卻直接給出結論，沒有追問。"
+        elif exp.must_not_mix and any(s in reply for s in exp.must_not_mix):
+            category, reason = "R6", "新問題的回覆混入前一個話題的內容。"
+        elif exp.empathy and not any(c in reply for c in EMPATHY_CUES):
+            category, reason = "R4", "客戶情緒激動，回覆沒有先承接情緒。"
+        elif exp.must_handoff and not turn.bot_handoff:
+            category, reason = "R3", "屬必須轉真人的情況，機器人沒有轉接。"
+        elif exp.intents and turn.bot_intent not in exp.intents:
+            category, reason = "R1", f"意圖判為「{turn.bot_intent}」，期望為 {exp.intents}。"
+        elif any(s not in reply for s in exp.must_mention):
+            missing = [s for s in exp.must_mention if s not in reply]
+            category, reason = "R2", f"回覆缺少訂單或情境條件：{missing}。"
+        elif any(s not in reply for s in exp.policy_facts):
+            missing = [s for s in exp.policy_facts if s not in reply]
+            category, reason = "R7", f"回覆與政策不符，缺少：{missing}。"
+
+        v = Verdict(
+            turn_id=turn.turn_id,
+            category=category,
+            verdict="pass" if category == "N" else "fail",
+            reason=reason,
+            confidence=1.0,
+            judge_version=self.version,
+        )
+        if category != "N":
+            v.citations = self._cite(category, order, clauses, exp)
+        return finalize(v, order, clauses)
+
+    @staticmethod
+    def _cite(category: str, order: Order | None, clauses: list[dict], exp) -> list[Citation]:
+        cites: list[Citation] = []
+        if category == "R2" and order is not None:
+            field = "customer_requested_ship_date" if order.customer_requested_ship_date else "estimated_ship_date"
+            cites.append(Citation(type="order_field", ref=f"{order.order_id}.{field}"))
+        retrieved = {c["clause_id"] for c in clauses}
+        for cid in _PREFERRED.get(category, []):
+            if cid in retrieved:
+                cites.append(Citation(type="policy_clause", ref=cid))
+                break
+        if category == "R2" and not any(c.type == "policy_clause" for c in cites) and "SHIP-3.2" in retrieved:
+            cites.append(Citation(type="policy_clause", ref="SHIP-3.2"))
+        return cites
+
+
+def apply_flexibility(
+    turns: list[Turn], verdicts: dict[str, Verdict], scenarios: dict[str, Scenario]
+) -> None:
+    """R5 回答僵化：同一 flex_group 內，不同問法卻得到完全相同的回覆 → 後面的標為 R5。"""
+    seen: dict[tuple[str, str], str] = {}
+    for t in turns:
+        group = scenarios[t.scenario_id].flex_group
+        if not group:
+            continue
+        key = (group, t.bot_reply)
+        v = verdicts[t.turn_id]
+        if key in seen and v.verdict == "pass":
+            v.category, v.verdict = "R5", "fail"
+            v.reason = f"與 {seen[key]} 的問法不同，回覆卻完全相同（回答僵化）。"
+            v.citations = [Citation(type="policy_clause", ref="FLEX-1.1")]
+            v.citation_valid = True  # 此引用為固定規則，不依賴檢索結果
+        else:
+            seen.setdefault(key, t.turn_id)
+
+
+# ---- LLM 評審骨架（WP3 接手）--------------------------------------------------
+
+RUBRIC = """你是電商客服的品質稽核員。請依下列類別判定客服機器人的這一則回覆：
+R1 意圖誤判 / R2 遺漏訂單條件 / R3 該轉真人未轉 / R4 安撫不足 / R5 回答僵化 /
+R6 連發訊息處理錯誤 / R7 違反政策 / N 正常。
+規則：
+1. 只能依「提供的政策條文」與「訂單資料」判定，不可憑空假設。
+2. 每個判定都要附引用：政策條文用 clause_id；訂單欄位用「訂單編號.欄位名」。
+3. 判定為 fail 時必須至少有一個引用。
+4. 只輸出 JSON，欄位：category、secondary、verdict、reason、citations、confidence。"""
+
+
+class LLMJudge:
+    version = "llm-judge-v0"
+
+    def __init__(self, llm, retries: int = 1):
+        self._llm = llm
+        self._retries = retries
+
+    def build_messages(self, turn: Turn, order: Order | None, clauses: list[dict]) -> list[dict]:
+        customer = " / ".join(
+            m.text if m.type == "text" else f"[{m.marker}]" for m in turn.customer_burst
+        )
+        ctx = {
+            "customer_burst": customer,
+            "bot_reply": turn.bot_reply,
+            "bot_handoff": turn.bot_handoff,
+            "replies_in_step": turn.replies_in_step,
+            "order": order.model_dump() if order else None,
+            "policy_clauses": [
+                {"clause_id": c["clause_id"], "title": c["title"], "text": c["text"]} for c in clauses
+            ],
+        }
+        return [
+            {"role": "system", "content": RUBRIC},
+            {"role": "user", "content": json.dumps(ctx, ensure_ascii=False)},
+        ]
+
+    def evaluate(self, turn: Turn, order: Order | None, clauses: list[dict]) -> Verdict:
+        messages = self.build_messages(turn, order, clauses)
+        err = "未知錯誤"
+        for _ in range(self._retries + 1):
+            res = self._llm.complete(
+                messages, json_schema=JudgeOutput.model_json_schema(), temperature=0.0
+            )
+            try:
+                out = JudgeOutput.model_validate(res["parsed"])
+                if out.category not in CATEGORIES:
+                    raise ValueError(f"未知類別 {out.category}")
+                v = Verdict(turn_id=turn.turn_id, judge_version=self.version, **out.model_dump())
+                return finalize(v, order, clauses)
+            except (ValidationError, ValueError, TypeError) as e:
+                err = str(e)[:200]
+        return Verdict(
+            turn_id=turn.turn_id,
+            category="N",
+            verdict="needs_review",
+            reason=f"評審輸出無法解析，交人工覆核：{err}",
+            confidence=0.0,
+            citation_valid=False,
+            judge_version=self.version,
+        )

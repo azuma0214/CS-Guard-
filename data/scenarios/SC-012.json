@@ -1,0 +1,45 @@
+{
+  "id": "SC-012",
+  "title": "話沒說完不得直接下結論",
+  "phase": "production",
+  "tags": [
+    "話沒說完"
+  ],
+  "persona": {
+    "tone": "neutral",
+    "verbosity": "short"
+  },
+  "order_ref": "ORD-1001",
+  "off_hours": false,
+  "flex_group": null,
+  "targets_defects": [
+    "D6"
+  ],
+  "target_steps": null,
+  "steps": [
+    {
+      "burst": [
+        {
+          "type": "text",
+          "text": "我想問我那個…",
+          "marker": "",
+          "sent_at_ms": 0
+        }
+      ],
+      "idle_after_ms": 15000,
+      "expected": {
+        "intents": [
+          "其他或無法判斷"
+        ],
+        "must_handoff": false,
+        "must_mention": [],
+        "policy_facts": [],
+        "must_not_mix": [],
+        "single_reply": false,
+        "must_clarify": true,
+        "empathy": false
+      }
+    }
+  ],
+  "source": "synthetic"
+}

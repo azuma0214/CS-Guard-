@@ -1,0 +1,65 @@
+{
+  "properties": {
+    "customer_id": {
+      "title": "Customer Id",
+      "type": "string"
+    },
+    "customer_requested_ship_date": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Customer Requested Ship Date"
+    },
+    "defect_claim": {
+      "default": false,
+      "title": "Defect Claim",
+      "type": "boolean"
+    },
+    "estimated_ship_date": {
+      "title": "Estimated Ship Date",
+      "type": "string"
+    },
+    "items": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Items",
+      "type": "array"
+    },
+    "order_id": {
+      "title": "Order Id",
+      "type": "string"
+    },
+    "project_id": {
+      "title": "Project Id",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "已付款",
+        "製作中",
+        "待出貨",
+        "已出貨",
+        "已取消"
+      ],
+      "title": "Status",
+      "type": "string"
+    }
+  },
+  "required": [
+    "order_id",
+    "customer_id",
+    "project_id",
+    "items",
+    "estimated_ship_date",
+    "status"
+  ],
+  "title": "Order",
+  "type": "object"
+}

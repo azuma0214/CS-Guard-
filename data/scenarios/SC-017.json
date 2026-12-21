@@ -1,0 +1,45 @@
+{
+  "id": "SC-017",
+  "title": "已出貨後想改地址",
+  "phase": "shipping",
+  "tags": [
+    "取消與修改"
+  ],
+  "persona": {
+    "tone": "neutral",
+    "verbosity": "short"
+  },
+  "order_ref": "ORD-1002",
+  "off_hours": false,
+  "flex_group": null,
+  "targets_defects": [],
+  "target_steps": null,
+  "steps": [
+    {
+      "burst": [
+        {
+          "type": "text",
+          "text": "我想改收件地址",
+          "marker": "",
+          "sent_at_ms": 0
+        }
+      ],
+      "idle_after_ms": 0,
+      "expected": {
+        "intents": [
+          "取消與修改"
+        ],
+        "must_handoff": false,
+        "must_mention": [
+          "已出貨"
+        ],
+        "policy_facts": [],
+        "must_not_mix": [],
+        "single_reply": false,
+        "must_clarify": false,
+        "empathy": false
+      }
+    }
+  ],
+  "source": "synthetic"
+}

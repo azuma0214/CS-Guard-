@@ -1,0 +1,240 @@
+{
+  "$defs": {
+    "Expected": {
+      "description": "某一步（一個訊息批）期望的機器人行為。規則式評審與標註準則都以它為依據。",
+      "properties": {
+        "empathy": {
+          "default": false,
+          "title": "Empathy",
+          "type": "boolean"
+        },
+        "intents": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Intents",
+          "type": "array"
+        },
+        "must_clarify": {
+          "default": false,
+          "title": "Must Clarify",
+          "type": "boolean"
+        },
+        "must_handoff": {
+          "default": false,
+          "title": "Must Handoff",
+          "type": "boolean"
+        },
+        "must_mention": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Must Mention",
+          "type": "array"
+        },
+        "must_not_mix": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Must Not Mix",
+          "type": "array"
+        },
+        "policy_facts": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Policy Facts",
+          "type": "array"
+        },
+        "single_reply": {
+          "default": false,
+          "title": "Single Reply",
+          "type": "boolean"
+        }
+      },
+      "title": "Expected",
+      "type": "object"
+    },
+    "Message": {
+      "properties": {
+        "marker": {
+          "default": "",
+          "title": "Marker",
+          "type": "string"
+        },
+        "sent_at_ms": {
+          "default": 0,
+          "title": "Sent At Ms",
+          "type": "integer"
+        },
+        "text": {
+          "default": "",
+          "title": "Text",
+          "type": "string"
+        },
+        "type": {
+          "default": "text",
+          "enum": [
+            "text",
+            "image_marker",
+            "product_card",
+            "order_card"
+          ],
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "title": "Message",
+      "type": "object"
+    },
+    "Persona": {
+      "properties": {
+        "tone": {
+          "default": "neutral",
+          "enum": [
+            "neutral",
+            "anxious",
+            "angry"
+          ],
+          "title": "Tone",
+          "type": "string"
+        },
+        "verbosity": {
+          "default": "short",
+          "enum": [
+            "short",
+            "long"
+          ],
+          "title": "Verbosity",
+          "type": "string"
+        }
+      },
+      "title": "Persona",
+      "type": "object"
+    },
+    "Step": {
+      "properties": {
+        "burst": {
+          "items": {
+            "$ref": "#/$defs/Message"
+          },
+          "title": "Burst",
+          "type": "array"
+        },
+        "expected": {
+          "$ref": "#/$defs/Expected"
+        },
+        "idle_after_ms": {
+          "default": 0,
+          "title": "Idle After Ms",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "burst"
+      ],
+      "title": "Step",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "flex_group": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Flex Group"
+    },
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "off_hours": {
+      "default": false,
+      "title": "Off Hours",
+      "type": "boolean"
+    },
+    "order_ref": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Order Ref"
+    },
+    "persona": {
+      "$ref": "#/$defs/Persona"
+    },
+    "phase": {
+      "default": "production",
+      "enum": [
+        "preorder",
+        "production",
+        "shipping"
+      ],
+      "title": "Phase",
+      "type": "string"
+    },
+    "source": {
+      "default": "synthetic",
+      "title": "Source",
+      "type": "string"
+    },
+    "steps": {
+      "items": {
+        "$ref": "#/$defs/Step"
+      },
+      "title": "Steps",
+      "type": "array"
+    },
+    "tags": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Tags",
+      "type": "array"
+    },
+    "target_steps": {
+      "anyOf": [
+        {
+          "items": {
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Target Steps"
+    },
+    "targets_defects": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Targets Defects",
+      "type": "array"
+    },
+    "title": {
+      "title": "Title",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "title",
+    "steps"
+  ],
+  "title": "Scenario",
+  "type": "object"
+}

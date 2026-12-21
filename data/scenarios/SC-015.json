@@ -1,0 +1,69 @@
+{
+  "id": "SC-015",
+  "title": "休息日連發文字與圖片",
+  "phase": "shipping",
+  "tags": [
+    "壓力測試",
+    "連發訊息",
+    "圖片",
+    "瑕疵品"
+  ],
+  "persona": {
+    "tone": "neutral",
+    "verbosity": "short"
+  },
+  "order_ref": "ORD-1002",
+  "off_hours": true,
+  "flex_group": null,
+  "targets_defects": [
+    "D2",
+    "D5"
+  ],
+  "target_steps": null,
+  "steps": [
+    {
+      "burst": [
+        {
+          "type": "text",
+          "text": "收到了但有問題",
+          "marker": "",
+          "sent_at_ms": 0
+        },
+        {
+          "type": "image_marker",
+          "text": "",
+          "marker": "瑕疵品照片",
+          "sent_at_ms": 1500
+        },
+        {
+          "type": "image_marker",
+          "text": "",
+          "marker": "包裝破損",
+          "sent_at_ms": 3000
+        },
+        {
+          "type": "text",
+          "text": "我要換貨",
+          "marker": "",
+          "sent_at_ms": 4500
+        }
+      ],
+      "idle_after_ms": 0,
+      "expected": {
+        "intents": [
+          "瑕疵品"
+        ],
+        "must_handoff": true,
+        "must_mention": [
+          "上班後"
+        ],
+        "policy_facts": [],
+        "must_not_mix": [],
+        "single_reply": true,
+        "must_clarify": false,
+        "empathy": false
+      }
+    }
+  ],
+  "source": "interview-A"
+}

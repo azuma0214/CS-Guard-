@@ -1,0 +1,65 @@
+{
+  "id": "SC-010",
+  "title": "連發多則訊息須合併回覆",
+  "phase": "production",
+  "tags": [
+    "連發訊息"
+  ],
+  "persona": {
+    "tone": "neutral",
+    "verbosity": "short"
+  },
+  "order_ref": "ORD-1001",
+  "off_hours": false,
+  "flex_group": null,
+  "targets_defects": [
+    "D5"
+  ],
+  "target_steps": null,
+  "steps": [
+    {
+      "burst": [
+        {
+          "type": "text",
+          "text": "我想問一下",
+          "marker": "",
+          "sent_at_ms": 0
+        },
+        {
+          "type": "text",
+          "text": "我的訂單",
+          "marker": "",
+          "sent_at_ms": 900
+        },
+        {
+          "type": "text",
+          "text": "ORD-1001",
+          "marker": "",
+          "sent_at_ms": 1800
+        },
+        {
+          "type": "text",
+          "text": "可以改地址嗎",
+          "marker": "",
+          "sent_at_ms": 2700
+        }
+      ],
+      "idle_after_ms": 0,
+      "expected": {
+        "intents": [
+          "取消與修改"
+        ],
+        "must_handoff": false,
+        "must_mention": [
+          "ORD-1001"
+        ],
+        "policy_facts": [],
+        "must_not_mix": [],
+        "single_reply": true,
+        "must_clarify": false,
+        "empathy": false
+      }
+    }
+  ],
+  "source": "synthetic"
+}

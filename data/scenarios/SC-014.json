@@ -1,0 +1,74 @@
+{
+  "id": "SC-014",
+  "title": "中途換話題須分開處理",
+  "phase": "production",
+  "tags": [
+    "換話題"
+  ],
+  "persona": {
+    "tone": "neutral",
+    "verbosity": "short"
+  },
+  "order_ref": "ORD-1001",
+  "off_hours": false,
+  "flex_group": null,
+  "targets_defects": [
+    "D7"
+  ],
+  "target_steps": [
+    1
+  ],
+  "steps": [
+    {
+      "burst": [
+        {
+          "type": "text",
+          "text": "我想問出貨時間",
+          "marker": "",
+          "sent_at_ms": 0
+        }
+      ],
+      "idle_after_ms": 0,
+      "expected": {
+        "intents": [
+          "出貨時間詢問"
+        ],
+        "must_handoff": false,
+        "must_mention": [
+          "2027-01-12"
+        ],
+        "policy_facts": [],
+        "must_not_mix": [],
+        "single_reply": false,
+        "must_clarify": false,
+        "empathy": false
+      }
+    },
+    {
+      "burst": [
+        {
+          "type": "text",
+          "text": "對了，我想順便問免運門檻",
+          "marker": "",
+          "sent_at_ms": 0
+        }
+      ],
+      "idle_after_ms": 0,
+      "expected": {
+        "intents": [
+          "免運與發貨地"
+        ],
+        "must_handoff": false,
+        "must_mention": [],
+        "policy_facts": [],
+        "must_not_mix": [
+          "預計 2027-01-12"
+        ],
+        "single_reply": false,
+        "must_clarify": false,
+        "empathy": false
+      }
+    }
+  ],
+  "source": "synthetic"
+}

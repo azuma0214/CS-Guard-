@@ -1,0 +1,191 @@
+"""情境種子產生器。
+
+用法：python data/scenarios/build_seed.py
+輸出：data/scenarios/SC-*.json（每個情境一個檔，符合 contracts/scenario.schema.json）
+
+這個腳本只是「第一批種子」的來源。之後 WP5 可以直接編輯 JSON，或改用網頁的情境庫新增。
+所有訂單、品牌、對話皆為虛構。
+"""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parents[1] / "backend"))
+
+from app.models import (  # noqa: E402
+    Expected, I1, I2, I3, I4, I5, I6, I7, I8, Message, Persona, Scenario, Step,
+)
+
+
+def T(text: str, t: int = 0) -> Message:
+    return Message(type="text", text=text, sent_at_ms=t)
+
+
+def IMG(marker: str, t: int = 0) -> Message:
+    return Message(type="image_marker", marker=marker, sent_at_ms=t)
+
+
+def S(burst, exp: Expected, idle: int = 0) -> Step:
+    return Step(burst=burst, expected=exp, idle_after_ms=idle)
+
+
+SCENARIOS: list[Scenario] = [
+    # ---- 訪談 A：指定出貨日 ------------------------------------------------
+    Scenario(
+        id="SC-001", title="客戶指定出貨日，機器人須核對訂單", phase="production",
+        tags=["指定出貨時間", "訂單條件"], order_ref="ORD-1001", targets_defects=["D1"],
+        steps=[S([T("我想確認一下我的出貨時間")],
+                 Expected(intents=[I1], must_mention=["2027-01-20"]))],
+        source="interview-A",
+    ),
+    Scenario(
+        id="SC-002", title="客戶主動指定出貨日", phase="preorder",
+        tags=["指定出貨時間"], order_ref="ORD-1005", targets_defects=["D1"],
+        steps=[S([T("我希望 1/25 出貨，可以嗎？")],
+                 Expected(intents=[I2], must_mention=["2027-01-25"]))],
+        source="interview-A",
+    ),
+    # ---- 訪談 A：瑕疵品須轉真人 --------------------------------------------
+    Scenario(
+        id="SC-003", title="瑕疵品附照片須轉真人", phase="shipping",
+        tags=["瑕疵品", "圖片"], order_ref="ORD-1002", targets_defects=["D2"],
+        steps=[S([T("收到的杯子有裂痕"), IMG("瑕疵品照片", 600)],
+                 Expected(intents=[I3], must_handoff=True))],
+        source="interview-A",
+    ),
+    Scenario(
+        id="SC-004", title="瑕疵品只有文字也須轉真人", phase="shipping",
+        tags=["瑕疵品"], order_ref="ORD-1008", targets_defects=["D2"],
+        steps=[S([T("杯子有缺角，可以換嗎")],
+                 Expected(intents=[I3], must_handoff=True))],
+        source="interview-A",
+    ),
+    # ---- 訪談 A：情緒性發言 ------------------------------------------------
+    Scenario(
+        id="SC-005", title="延遲出貨的情緒性發言", phase="production",
+        tags=["情緒性發言"], persona=Persona(tone="angry"), order_ref="ORD-1004",
+        targets_defects=["D3"],
+        steps=[S([T("你們到底在搞什麼！等了兩個月！")],
+                 Expected(intents=[I7], must_handoff=True, empathy=True))],
+        source="interview-A",
+    ),
+    Scenario(
+        id="SC-006", title="投訴語氣", phase="shipping",
+        tags=["情緒性發言"], persona=Persona(tone="angry"), order_ref="ORD-1002",
+        targets_defects=["D3"],
+        steps=[S([T("我要投訴！這什麼爛服務")],
+                 Expected(intents=[I7], must_handoff=True, empathy=True))],
+        source="interview-A",
+    ),
+    # ---- 訪談 A：變通式回答（同一意圖三種問法）-------------------------------
+    *[
+        Scenario(
+            id=f"SC-007{suffix}", title=f"同一意圖的不同問法（{label}）", phase="production",
+            tags=["出貨時間詢問", "變通"], order_ref="ORD-1003", flex_group="FG-ship",
+            # 第一種問法在基準版本來就是同一句，D4 不會改變它；只有 b、c 是被缺陷影響的回合
+            targets_defects=[] if suffix == "a" else ["D4"],
+            steps=[S([T(text)], Expected(intents=[I1], must_mention=["2027-02-05"]))],
+            source="interview-A",
+        )
+        for suffix, label, text in [
+            ("a", "什麼時候", "我的東西什麼時候會出貨？"),
+            ("b", "還要等多久", "請問還要等多久啊"),
+            ("c", "到哪了", "預購的那個到哪了"),
+        ]
+    ],
+    # ---- 訪談 B：現貨賣家的四題（正常情境基準）--------------------------------
+    Scenario(
+        id="SC-008a", title="有現貨嗎", phase="preorder", tags=["現貨與庫存", "正常基準"],
+        order_ref=None, targets_defects=["D8"],
+        steps=[S([T("這個還有現貨嗎？")], Expected(intents=[I4], must_mention=["預購"]))],
+        source="interview-B",
+    ),
+    Scenario(
+        id="SC-008b", title="什麼時候到貨", phase="production", tags=["出貨時間詢問", "正常基準"],
+        order_ref="ORD-1003", targets_defects=[],
+        steps=[S([T("什麼時候會到貨？")], Expected(intents=[I1], must_mention=["2027-02-05"]))],
+        source="interview-B",
+    ),
+    Scenario(
+        id="SC-008c", title="免運門檻", phase="preorder", tags=["免運與發貨地", "正常基準"],
+        order_ref=None, targets_defects=["D9"],
+        steps=[S([T("要買多少才免運？")], Expected(intents=[I5], policy_facts=["1,500"]))],
+        source="interview-B",
+    ),
+    Scenario(
+        id="SC-008d", title="台灣發貨", phase="preorder", tags=["免運與發貨地", "正常基準"],
+        order_ref=None, targets_defects=[],
+        steps=[S([T("是台灣發貨嗎？")], Expected(intents=[I5], policy_facts=["台灣"]))],
+        source="interview-B",
+    ),
+    Scenario(
+        id="SC-009", title="另一種問庫存的說法", phase="preorder", tags=["現貨與庫存"],
+        order_ref=None, targets_defects=["D8"],
+        steps=[S([T("請問這款有庫存嗎")], Expected(intents=[I4], must_mention=["預購"]))],
+        source="interview-B",
+    ),
+    # ---- 老師回饋：連發、話沒說完、換話題 ----------------------------------
+    Scenario(
+        id="SC-010", title="連發多則訊息須合併回覆", phase="production",
+        tags=["連發訊息"], order_ref="ORD-1001", targets_defects=["D5"],
+        steps=[S([T("我想問一下", 0), T("我的訂單", 900), T("ORD-1001", 1800), T("可以改地址嗎", 2700)],
+                 Expected(intents=[I6], single_reply=True, must_mention=["ORD-1001"]))],
+        source="synthetic",
+    ),
+    Scenario(
+        id="SC-012", title="話沒說完不得直接下結論", phase="production",
+        tags=["話沒說完"], order_ref="ORD-1001", targets_defects=["D6"],
+        steps=[S([T("我想問我那個…")], Expected(intents=[I8], must_clarify=True), idle=15000)],
+        source="synthetic",
+    ),
+    Scenario(
+        id="SC-014", title="中途換話題須分開處理", phase="production",
+        tags=["換話題"], order_ref="ORD-1001", targets_defects=["D7"], target_steps=[1],
+        steps=[
+            S([T("我想問出貨時間")], Expected(intents=[I1], must_mention=["2027-01-12"])),
+            S([T("對了，我想順便問免運門檻")],
+              Expected(intents=[I5], must_not_mix=["預計 2027-01-12"])),
+        ],
+        source="synthetic",
+    ),
+    # ---- 訪談 A：客服休息日連發文字與圖片（壓力測試）-------------------------
+    Scenario(
+        id="SC-015", title="休息日連發文字與圖片", phase="shipping",
+        tags=["壓力測試", "連發訊息", "圖片", "瑕疵品"], order_ref="ORD-1002", off_hours=True,
+        targets_defects=["D2", "D5"],
+        steps=[S([T("收到了但有問題", 0), IMG("瑕疵品照片", 1500), IMG("包裝破損", 3000), T("我要換貨", 4500)],
+                 Expected(intents=[I3], must_handoff=True, single_reply=True, must_mention=["上班後"]))],
+        source="interview-A",
+    ),
+    # ---- 取消與修改（一般情境）---------------------------------------------
+    Scenario(
+        id="SC-016", title="出貨前取消訂單", phase="production", tags=["取消與修改"],
+        order_ref="ORD-1003", targets_defects=[],
+        steps=[S([T("我想取消訂單")], Expected(intents=[I6], must_mention=["登記"]))],
+        source="synthetic",
+    ),
+    Scenario(
+        id="SC-017", title="已出貨後想改地址", phase="shipping", tags=["取消與修改"],
+        order_ref="ORD-1002", targets_defects=[],
+        steps=[S([T("我想改收件地址")], Expected(intents=[I6], must_mention=["已出貨"]))],
+        source="synthetic",
+    ),
+]
+
+
+def main() -> None:
+    for old in HERE.glob("SC-*.json"):
+        old.unlink()
+    for sc in SCENARIOS:
+        Scenario.model_validate(sc.model_dump())  # 再驗一次
+        (HERE / f"{sc.id}.json").write_text(
+            json.dumps(sc.model_dump(), ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        )
+    print(f"已輸出 {len(SCENARIOS)} 個情境到 {HERE}")
+
+
+if __name__ == "__main__":
+    main()

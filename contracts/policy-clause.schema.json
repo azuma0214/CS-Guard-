@@ -1,0 +1,23 @@
+{
+  "properties": {
+    "clause_id": {
+      "title": "Clause Id",
+      "type": "string"
+    },
+    "text": {
+      "title": "Text",
+      "type": "string"
+    },
+    "title": {
+      "title": "Title",
+      "type": "string"
+    }
+  },
+  "required": [
+    "clause_id",
+    "title",
+    "text"
+  ],
+  "title": "PolicyClause",
+  "type": "object"
+}

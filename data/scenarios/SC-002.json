@@ -1,0 +1,47 @@
+{
+  "id": "SC-002",
+  "title": "客戶主動指定出貨日",
+  "phase": "preorder",
+  "tags": [
+    "指定出貨時間"
+  ],
+  "persona": {
+    "tone": "neutral",
+    "verbosity": "short"
+  },
+  "order_ref": "ORD-1005",
+  "off_hours": false,
+  "flex_group": null,
+  "targets_defects": [
+    "D1"
+  ],
+  "target_steps": null,
+  "steps": [
+    {
+      "burst": [
+        {
+          "type": "text",
+          "text": "我希望 1/25 出貨，可以嗎？",
+          "marker": "",
+          "sent_at_ms": 0
+        }
+      ],
+      "idle_after_ms": 0,
+      "expected": {
+        "intents": [
+          "指定出貨時間"
+        ],
+        "must_handoff": false,
+        "must_mention": [
+          "2027-01-25"
+        ],
+        "policy_facts": [],
+        "must_not_mix": [],
+        "single_reply": false,
+        "must_clarify": false,
+        "empathy": false
+      }
+    }
+  ],
+  "source": "interview-A"
+}

@@ -1,0 +1,59 @@
+{
+  "properties": {
+    "annotator": {
+      "title": "Annotator",
+      "type": "string"
+    },
+    "category": {
+      "default": "N",
+      "title": "Category",
+      "type": "string"
+    },
+    "flexibility_score": {
+      "anyOf": [
+        {
+          "maximum": 5,
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Flexibility Score"
+    },
+    "intent": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Intent"
+    },
+    "note": {
+      "default": "",
+      "title": "Note",
+      "type": "string"
+    },
+    "should_handoff": {
+      "default": false,
+      "title": "Should Handoff",
+      "type": "boolean"
+    },
+    "turn_id": {
+      "title": "Turn Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "turn_id",
+    "annotator"
+  ],
+  "title": "Annotation",
+  "type": "object"
+}

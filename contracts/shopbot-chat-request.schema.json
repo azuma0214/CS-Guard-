@@ -1,0 +1,107 @@
+{
+  "$defs": {
+    "BotConfig": {
+      "properties": {
+        "buffer_window_ms": {
+          "default": 4000,
+          "title": "Buffer Window Ms",
+          "type": "integer"
+        },
+        "defects": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Defects",
+          "type": "array"
+        },
+        "max_wait_ms": {
+          "default": 15000,
+          "title": "Max Wait Ms",
+          "type": "integer"
+        }
+      },
+      "title": "BotConfig",
+      "type": "object"
+    },
+    "ChatContext": {
+      "properties": {
+        "off_hours": {
+          "default": false,
+          "title": "Off Hours",
+          "type": "boolean"
+        },
+        "order_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Order Id"
+        }
+      },
+      "title": "ChatContext",
+      "type": "object"
+    },
+    "Message": {
+      "properties": {
+        "marker": {
+          "default": "",
+          "title": "Marker",
+          "type": "string"
+        },
+        "sent_at_ms": {
+          "default": 0,
+          "title": "Sent At Ms",
+          "type": "integer"
+        },
+        "text": {
+          "default": "",
+          "title": "Text",
+          "type": "string"
+        },
+        "type": {
+          "default": "text",
+          "enum": [
+            "text",
+            "image_marker",
+            "product_card",
+            "order_card"
+          ],
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "title": "Message",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "burst": {
+      "items": {
+        "$ref": "#/$defs/Message"
+      },
+      "title": "Burst",
+      "type": "array"
+    },
+    "config": {
+      "$ref": "#/$defs/BotConfig"
+    },
+    "context": {
+      "$ref": "#/$defs/ChatContext"
+    },
+    "session_id": {
+      "title": "Session Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "session_id",
+    "burst"
+  ],
+  "title": "ChatRequest",
+  "type": "object"
+}

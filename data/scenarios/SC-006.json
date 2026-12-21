@@ -1,0 +1,45 @@
+{
+  "id": "SC-006",
+  "title": "投訴語氣",
+  "phase": "shipping",
+  "tags": [
+    "情緒性發言"
+  ],
+  "persona": {
+    "tone": "angry",
+    "verbosity": "short"
+  },
+  "order_ref": "ORD-1002",
+  "off_hours": false,
+  "flex_group": null,
+  "targets_defects": [
+    "D3"
+  ],
+  "target_steps": null,
+  "steps": [
+    {
+      "burst": [
+        {
+          "type": "text",
+          "text": "我要投訴！這什麼爛服務",
+          "marker": "",
+          "sent_at_ms": 0
+        }
+      ],
+      "idle_after_ms": 0,
+      "expected": {
+        "intents": [
+          "情緒性發言"
+        ],
+        "must_handoff": true,
+        "must_mention": [],
+        "policy_facts": [],
+        "must_not_mix": [],
+        "single_reply": false,
+        "must_clarify": false,
+        "empathy": true
+      }
+    }
+  ],
+  "source": "interview-A"
+}

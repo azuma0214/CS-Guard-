@@ -1,0 +1,48 @@
+{
+  "id": "SC-007b",
+  "title": "同一意圖的不同問法（還要等多久）",
+  "phase": "production",
+  "tags": [
+    "出貨時間詢問",
+    "變通"
+  ],
+  "persona": {
+    "tone": "neutral",
+    "verbosity": "short"
+  },
+  "order_ref": "ORD-1003",
+  "off_hours": false,
+  "flex_group": "FG-ship",
+  "targets_defects": [
+    "D4"
+  ],
+  "target_steps": null,
+  "steps": [
+    {
+      "burst": [
+        {
+          "type": "text",
+          "text": "請問還要等多久啊",
+          "marker": "",
+          "sent_at_ms": 0
+        }
+      ],
+      "idle_after_ms": 0,
+      "expected": {
+        "intents": [
+          "出貨時間詢問"
+        ],
+        "must_handoff": false,
+        "must_mention": [
+          "2027-02-05"
+        ],
+        "policy_facts": [],
+        "must_not_mix": [],
+        "single_reply": false,
+        "must_clarify": false,
+        "empathy": false
+      }
+    }
+  ],
+  "source": "interview-A"
+}

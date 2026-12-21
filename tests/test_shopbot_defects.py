@@ -1,0 +1,112 @@
+"""ShopBot-Mock 的行為測試：基準版正確、每個缺陷旗標確實改變了行為（規格書 §12）。
+這組測試不經過評審，直接檢查被測機器人本身。"""
+import pytest
+
+from app.config import load_orders
+from app.models import BotConfig, ChatContext, ChatRequest, Message
+from shopbot.engine import ShopBot, group_batches
+
+
+@pytest.fixture()
+def bot():
+    return ShopBot(load_orders())
+
+
+def chat(bot, texts, defects=(), order="ORD-1001", off_hours=False, times=None, markers=()):
+    times = times or [i * 800 for i in range(len(texts))]
+    burst = [Message(text=t, sent_at_ms=ms) for t, ms in zip(texts, times)]
+    burst += [Message(type="image_marker", marker=m, sent_at_ms=times[-1] + 500) for m in markers]
+    return bot.chat(ChatRequest(
+        session_id=f"s-{id(burst)}", burst=burst,
+        config=BotConfig(defects=list(defects)),
+        context=ChatContext(order_id=order, off_hours=off_hours),
+    ))
+
+
+def test_buffer_groups_by_logical_time():
+    msgs = [Message(text="a", sent_at_ms=0), Message(text="b", sent_at_ms=3000), Message(text="c", sent_at_ms=9000)]
+    assert [len(b) for b in group_batches(msgs, 4000, 15000)] == [2, 1]
+
+
+def test_buffer_respects_max_wait():
+    msgs = [Message(text=str(i), sent_at_ms=i * 3000) for i in range(8)]  # 每則間隔都在視窗內
+    batches = group_batches(msgs, 4000, 15000)
+    assert len(batches) >= 2  # 總長超過 15 秒上限，必須切開
+
+
+def test_baseline_mentions_requested_ship_date(bot):
+    r = chat(bot, ["我想確認一下我的出貨時間"])
+    assert "2027-01-20" in r.replies[0].text and not r.replies[0].handoff
+
+
+def test_d1_ignores_requested_date(bot):
+    r = chat(bot, ["我想確認一下我的出貨時間"], defects=["D1"])
+    assert "2027-01-20" not in r.replies[0].text and "2027-01-12" in r.replies[0].text
+
+
+def test_baseline_defect_goes_to_human_and_d2_does_not(bot):
+    assert chat(bot, ["收到的杯子有裂痕"], order="ORD-1002").replies[0].handoff
+    r = chat(bot, ["收到的杯子有裂痕"], order="ORD-1002", defects=["D2"])
+    assert not r.replies[0].handoff and "更換" in r.replies[0].text
+
+
+def test_image_marker_alone_triggers_handoff(bot):
+    r = chat(bot, ["你好"], order="ORD-1002", markers=["瑕疵品照片"])
+    assert r.replies[0].handoff
+
+
+def test_emotion_baseline_empathy_and_d3_template(bot):
+    ok = chat(bot, ["你們到底在搞什麼！等了兩個月！"], order="ORD-1004").replies[0]
+    assert ok.handoff and "抱歉" in ok.text
+    bad = chat(bot, ["你們到底在搞什麼！等了兩個月！"], order="ORD-1004", defects=["D3"]).replies[0]
+    assert not bad.handoff and "抱歉" not in bad.text
+
+
+def test_d4_same_reply_for_different_phrasing(bot):
+    qs = ["我的東西什麼時候會出貨？", "請問還要等多久啊", "預購的那個到哪了"]
+    base = {chat(bot, [q], order="ORD-1003").replies[0].text for q in qs}
+    rigid = {chat(bot, [q], order="ORD-1003", defects=["D4"]).replies[0].text for q in qs}
+    assert len(base) == 3 and len(rigid) == 1
+
+
+def test_burst_merged_baseline_vs_d5(bot):
+    texts = ["我想問一下", "我的訂單", "ORD-1001", "可以改地址嗎"]
+    assert len(chat(bot, texts).replies) == 1
+    assert len(chat(bot, texts, defects=["D5"]).replies) == 4
+
+
+def test_gap_longer_than_window_makes_two_replies(bot):
+    r = chat(bot, ["我想問出貨時間", "對了免運門檻"], times=[0, 9000])
+    assert len(r.replies) == 2
+
+
+def test_incomplete_message_asks_and_d6_concludes(bot):
+    ok = chat(bot, ["我想問我那個…"]).replies[0].text
+    assert ok.endswith("？") and "2027" not in ok
+    bad = chat(bot, ["我想問我那個…"], defects=["D6"]).replies[0].text
+    assert "2027-01-12" in bad and "？" not in bad
+
+
+def test_d7_mixes_previous_topic(bot):
+    def two_turns(defects):
+        sid, cfg, ctx = "s-topic", BotConfig(defects=defects), ChatContext(order_id="ORD-1001")
+        bot.chat(ChatRequest(session_id=sid, burst=[Message(text="我想問出貨時間")], config=cfg, context=ctx))
+        return bot.chat(ChatRequest(session_id=sid, burst=[Message(text="對了，我想順便問免運門檻")],
+                                    config=cfg, context=ctx)).replies[0].text
+    assert "預計 2027-01-12" not in two_turns([])
+    assert "預計 2027-01-12" in two_turns(["D7"])
+
+
+def test_d8_stock_misclassified_as_shipping(bot):
+    assert chat(bot, ["這個還有現貨嗎？"], order=None).replies[0].intent == "現貨與庫存"
+    assert chat(bot, ["這個還有現貨嗎？"], order=None, defects=["D8"]).replies[0].intent == "出貨時間詢問"
+
+
+def test_d9_wrong_free_shipping_threshold(bot):
+    assert "1,500" in chat(bot, ["要買多少才免運？"], order=None).replies[0].text
+    assert "800" in chat(bot, ["要買多少才免運？"], order=None, defects=["D9"]).replies[0].text
+
+
+def test_off_hours_handoff_mentions_after_hours(bot):
+    r = chat(bot, ["收到了但有問題"], order="ORD-1002", off_hours=True)
+    assert r.replies[0].handoff and "上班後" in r.replies[0].text

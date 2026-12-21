@@ -1,0 +1,101 @@
+"""Runner：流程編排。只依賴 Adapter 與 Protocol，不直接連任何外部服務。"""
+from __future__ import annotations
+
+import uuid
+
+from ..adapters.base import AgentAdapter, StorageAdapter
+from ..models import RunConfig, RunResult, Scenario, Turn, Verdict
+from .judge import Judge, apply_flexibility
+from .rag.retriever import Retriever
+from .reporter import summarize
+from .simulator import ScriptedCustomer, SimulatedCustomer
+
+
+def retrieval_hints(turn: Turn) -> str:
+    """從回合的「可觀察結構」補充檢索關鍵字（不讀情境的 expected，避免洩漏答案）。
+
+    這是啟發式規則，讓關鍵字版檢索能撈到結構性問題的相關條文；
+    WP3 的向量檢索或 LLM 查詢改寫上線後，可以取代它。
+    """
+    hints: list[str] = []
+    if turn.replies_in_step > 1:
+        hints.append("連續傳送多則訊息 合併回覆 逐則回覆")
+    if any(m.type != "text" for m in turn.customer_burst):
+        hints.append("圖片 附件")
+    incomplete = any(m.type == "text" and m.text.rstrip().endswith(("…", "...")) for m in turn.customer_burst)
+    if incomplete or turn.bot_intent == "其他或無法判斷" or turn.bot_reply.rstrip().endswith(("？", "?")):
+        hints.append("話沒說完 追問 不完整")
+    if turn.step_index > 0:
+        hints.append("中途換話題 分開處理")
+    return " ".join(hints)
+
+
+class Runner:
+    def __init__(
+        self,
+        agent: AgentAdapter,
+        judge: Judge,
+        retriever: Retriever,
+        storage: StorageAdapter,
+        scenarios: dict[str, Scenario],
+        customer: SimulatedCustomer | None = None,
+        top_k: int = 5,
+    ):
+        self.agent = agent
+        self.judge = judge
+        self.retriever = retriever
+        self.storage = storage
+        self.scenarios = scenarios
+        self.customer = customer or ScriptedCustomer()
+        self.top_k = top_k
+
+    def run(self, config: RunConfig, run_id: str | None = None) -> RunResult:
+        run_id = run_id or f"R-{uuid.uuid4().hex[:8]}"
+        ids = config.scenario_ids or list(self.scenarios)
+        bot_cfg = {"buffer_window_ms": config.buffer_window_ms, "defects": config.defects}
+
+        turns: list[Turn] = []
+        verdicts: dict[str, Verdict] = {}
+        retrieved: dict[str, list[str]] = {}
+
+        for sid in ids:
+            sc = self.scenarios[sid]
+            session = f"{run_id}-{sid}"
+            context = {"order_id": sc.order_ref, "off_hours": sc.off_hours}
+            order = self.storage.get_order(sc.order_ref) if sc.order_ref else None
+
+            for step_index, step in enumerate(self.customer.steps(sc)):
+                resp = self.agent.send(session, step.burst, context, bot_cfg)
+                customer_text = " ".join(m.text or m.marker for m in step.burst)
+                for reply_index, reply in enumerate(resp.replies):
+                    turn = Turn(
+                        turn_id=f"T-{sid}-{step_index}-{reply_index}",
+                        run_id=run_id,
+                        scenario_id=sid,
+                        step_index=step_index,
+                        reply_index=reply_index,
+                        customer_burst=step.burst,
+                        bot_reply=reply.text,
+                        bot_handoff=reply.handoff,
+                        bot_intent=reply.intent,
+                        bot_entities=reply.entities,
+                        replies_in_step=len(resp.replies),
+                    )
+                    query = f"{customer_text} {reply.text} {reply.intent or ''} {retrieval_hints(turn)}"
+                    clauses = self.retriever.search(query, self.top_k)
+                    retrieved[turn.turn_id] = [c["clause_id"] for c in clauses]
+                    verdicts[turn.turn_id] = self.judge.evaluate(turn, order, clauses)
+                    turns.append(turn)
+
+        apply_flexibility(turns, verdicts, self.scenarios)
+        result = RunResult(
+            run_id=run_id,
+            config=config,
+            status="done",
+            turns=turns,
+            verdicts=[verdicts[t.turn_id] for t in turns],
+            retrieved=retrieved,
+        )
+        result.summary = summarize(result, self.scenarios)
+        self.storage.save_run(result)
+        return result

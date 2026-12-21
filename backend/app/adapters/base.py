@@ -1,0 +1,46 @@
+"""三個 Adapter 的介面（規格書 §7）。
+
+與規格書的差異：AgentAdapter.send 多了 context 與 config 兩個參數，
+用來傳遞「這個情境的訂單」與「緩衝視窗、缺陷開關」。規格書下一版同步。
+"""
+from __future__ import annotations
+
+from typing import Protocol
+
+from ..models import Annotation, ChatResponse, Message, Order, PolicyClause, RunResult, Turn, Verdict
+
+
+class AgentAdapter(Protocol):
+    def send(
+        self,
+        session_id: str,
+        burst: list[Message],
+        context: dict,
+        config: dict,
+    ) -> ChatResponse:
+        """送出一個訊息批給被測機器人。"""
+
+
+class LLMAdapter(Protocol):
+    def complete(
+        self,
+        messages: list[dict],
+        *,
+        json_schema: dict | None = None,
+        temperature: float = 0.0,
+        max_tokens: int = 1024,
+    ) -> dict:
+        """回傳 {text, parsed, usage:{in,out}, model}。"""
+
+    def embed(self, texts: list[str]) -> list[list[float]]: ...
+
+
+class StorageAdapter(Protocol):
+    def get_order(self, order_id: str) -> Order | None: ...
+    def list_policies(self) -> list[PolicyClause]: ...
+    def save_run(self, run: RunResult) -> str: ...
+    def get_run(self, run_id: str) -> RunResult | None: ...
+    def list_turns(self, run_id: str) -> list[Turn]: ...
+    def list_verdicts(self, run_id: str) -> list[Verdict]: ...
+    def save_annotation(self, ann: Annotation) -> None: ...
+    def list_annotations(self, run_id: str | None = None) -> list[Annotation]: ...

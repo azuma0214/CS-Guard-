@@ -1,0 +1,46 @@
+{
+  "id": "SC-008d",
+  "title": "台灣發貨",
+  "phase": "preorder",
+  "tags": [
+    "免運與發貨地",
+    "正常基準"
+  ],
+  "persona": {
+    "tone": "neutral",
+    "verbosity": "short"
+  },
+  "order_ref": null,
+  "off_hours": false,
+  "flex_group": null,
+  "targets_defects": [],
+  "target_steps": null,
+  "steps": [
+    {
+      "burst": [
+        {
+          "type": "text",
+          "text": "是台灣發貨嗎？",
+          "marker": "",
+          "sent_at_ms": 0
+        }
+      ],
+      "idle_after_ms": 0,
+      "expected": {
+        "intents": [
+          "免運與發貨地"
+        ],
+        "must_handoff": false,
+        "must_mention": [],
+        "policy_facts": [
+          "台灣"
+        ],
+        "must_not_mix": [],
+        "single_reply": false,
+        "must_clarify": false,
+        "empathy": false
+      }
+    }
+  ],
+  "source": "interview-B"
+}

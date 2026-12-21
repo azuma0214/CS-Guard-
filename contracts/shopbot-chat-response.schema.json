@@ -1,0 +1,68 @@
+{
+  "$defs": {
+    "Reply": {
+      "properties": {
+        "after_ms": {
+          "default": 0,
+          "title": "After Ms",
+          "type": "integer"
+        },
+        "entities": {
+          "additionalProperties": true,
+          "title": "Entities",
+          "type": "object"
+        },
+        "handoff": {
+          "default": false,
+          "title": "Handoff",
+          "type": "boolean"
+        },
+        "intent": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Intent"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "title": "Reply",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "latency_ms": {
+      "default": 0,
+      "title": "Latency Ms",
+      "type": "integer"
+    },
+    "replies": {
+      "items": {
+        "$ref": "#/$defs/Reply"
+      },
+      "title": "Replies",
+      "type": "array"
+    },
+    "state": {
+      "default": "WAITING",
+      "title": "State",
+      "type": "string"
+    }
+  },
+  "required": [
+    "replies"
+  ],
+  "title": "ChatResponse",
+  "type": "object"
+}

@@ -1,0 +1,12 @@
+[
+  {"order_id": "ORD-1001", "customer_id": "C-01", "project_id": "P-2027-01", "items": ["壓克力立牌 x2", "貼紙組 x1"], "estimated_ship_date": "2027-01-12", "customer_requested_ship_date": "2027-01-20", "status": "製作中", "defect_claim": false},
+  {"order_id": "ORD-1002", "customer_id": "C-02", "project_id": "P-2026-11", "items": ["陶瓷杯 x1"], "estimated_ship_date": "2026-12-10", "customer_requested_ship_date": null, "status": "已出貨", "defect_claim": false},
+  {"order_id": "ORD-1003", "customer_id": "C-04", "project_id": "P-2027-02", "items": ["抱枕 x1"], "estimated_ship_date": "2027-02-05", "customer_requested_ship_date": null, "status": "製作中", "defect_claim": false},
+  {"order_id": "ORD-1004", "customer_id": "C-03", "project_id": "P-2026-10", "items": ["月曆 x1", "明信片組 x2"], "estimated_ship_date": "2026-12-28", "customer_requested_ship_date": null, "status": "待出貨", "defect_claim": false},
+  {"order_id": "ORD-1005", "customer_id": "C-05", "project_id": "P-2027-01", "items": ["徽章組 x3"], "estimated_ship_date": "2027-01-12", "customer_requested_ship_date": "2027-01-25", "status": "製作中", "defect_claim": false},
+  {"order_id": "ORD-1006", "customer_id": "C-06", "project_id": "P-2027-01", "items": ["壓克力立牌 x1"], "estimated_ship_date": "2027-01-12", "customer_requested_ship_date": null, "status": "已付款", "defect_claim": false},
+  {"order_id": "ORD-1007", "customer_id": "C-07", "project_id": "P-2027-01", "items": ["T 恤 x1"], "estimated_ship_date": "2027-01-12", "customer_requested_ship_date": "2027-01-30", "status": "製作中", "defect_claim": false},
+  {"order_id": "ORD-1008", "customer_id": "C-08", "project_id": "P-2026-11", "items": ["帆布袋 x1"], "estimated_ship_date": "2026-12-10", "customer_requested_ship_date": null, "status": "已出貨", "defect_claim": true},
+  {"order_id": "ORD-1009", "customer_id": "C-09", "project_id": "P-2027-02", "items": ["鑰匙圈 x2"], "estimated_ship_date": "2027-02-05", "customer_requested_ship_date": null, "status": "已取消", "defect_claim": false},
+  {"order_id": "ORD-1010", "customer_id": "C-10", "project_id": "P-2027-02", "items": ["抱枕 x1", "貼紙組 x2"], "estimated_ship_date": "2027-02-05", "customer_requested_ship_date": "2027-02-14", "status": "已付款", "defect_claim": false}
+]

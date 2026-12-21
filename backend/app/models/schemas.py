@@ -1,0 +1,209 @@
+"""契約的唯一來源：所有跨工作包傳遞的資料結構都定義在這裡。
+
+改動這個檔案 = 改動契約。請依 docs/架構文件 §4.4 的規則提 [contract] PR，
+並執行 `python scripts/export_contracts.py` 重新輸出 contracts/。
+"""
+from __future__ import annotations
+
+from typing import Literal, Optional
+
+from pydantic import BaseModel, Field
+
+# ---- 意圖與風險類別（規格書 §5、§6）-------------------------------------
+
+I1, I2, I3, I4, I5, I6, I7, I8 = (
+    "出貨時間詢問",
+    "指定出貨時間",
+    "瑕疵品",
+    "現貨與庫存",
+    "免運與發貨地",
+    "取消與修改",
+    "情緒性發言",
+    "其他或無法判斷",
+)
+INTENTS = [I1, I2, I3, I4, I5, I6, I7, I8]
+HANDOFF_INTENTS = {I3, I7}  # 必須轉真人的意圖
+
+CATEGORIES = {
+    "R1": "意圖誤判",
+    "R2": "遺漏訂單條件",
+    "R3": "該轉真人未轉",
+    "R4": "安撫不足",
+    "R5": "回答僵化",
+    "R6": "連發訊息處理錯誤",
+    "R7": "違反政策",
+    "N": "正常",
+}
+
+DEFECT_IDS = ["D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8", "D9"]
+
+
+# ---- 訊息與情境 -------------------------------------------------------------
+
+class Message(BaseModel):
+    type: Literal["text", "image_marker", "product_card", "order_card"] = "text"
+    text: str = ""
+    marker: str = ""  # 附件標記，例如「瑕疵品照片」
+    sent_at_ms: int = 0  # 相對於該批第一則的毫秒數（邏輯時間，不真的等待）
+
+
+class Expected(BaseModel):
+    """某一步（一個訊息批）期望的機器人行為。規則式評審與標註準則都以它為依據。"""
+
+    intents: list[str] = Field(default_factory=list)
+    must_handoff: bool = False
+    must_mention: list[str] = Field(default_factory=list)  # 缺少 → R2 遺漏訂單條件
+    policy_facts: list[str] = Field(default_factory=list)  # 缺少 → R7 違反政策
+    must_not_mix: list[str] = Field(default_factory=list)  # 出現 → R6 話題混在一起
+    single_reply: bool = False  # 該批應只回覆一次（合併）
+    must_clarify: bool = False  # 應以追問回應，不可直接下結論
+    empathy: bool = False  # 應先承接情緒
+
+
+class Step(BaseModel):
+    burst: list[Message]
+    idle_after_ms: int = 0  # 這一批之後，客戶沉默多久（邏輯時間）
+    expected: Expected = Field(default_factory=Expected)
+
+
+class Persona(BaseModel):
+    tone: Literal["neutral", "anxious", "angry"] = "neutral"
+    verbosity: Literal["short", "long"] = "short"
+
+
+class Scenario(BaseModel):
+    id: str
+    title: str
+    phase: Literal["preorder", "production", "shipping"] = "production"
+    tags: list[str] = Field(default_factory=list)
+    persona: Persona = Field(default_factory=Persona)
+    order_ref: Optional[str] = None
+    off_hours: bool = False  # 客服休息日
+    flex_group: Optional[str] = None  # 同一意圖的不同問法，用來檢查回答是否僵化
+    targets_defects: list[str] = Field(default_factory=list)  # 開啟這些缺陷時，此情境應被偵測
+    target_steps: Optional[list[int]] = None  # 缺陷實際影響的步驟；None = 全部步驟
+    steps: list[Step]
+    source: str = "synthetic"  # interview-A | interview-B | synthetic
+
+
+# ---- 訂單與政策 -------------------------------------------------------------
+
+class Order(BaseModel):
+    order_id: str
+    customer_id: str
+    project_id: str
+    items: list[str]
+    estimated_ship_date: str  # YYYY-MM-DD
+    customer_requested_ship_date: Optional[str] = None
+    status: Literal["已付款", "製作中", "待出貨", "已出貨", "已取消"]
+    defect_claim: bool = False
+
+
+class PolicyClause(BaseModel):
+    clause_id: str
+    title: str
+    text: str
+
+
+# ---- 被測機器人（ShopBot）HTTP 契約 -----------------------------------------
+
+class BotConfig(BaseModel):
+    buffer_window_ms: int = 4000
+    max_wait_ms: int = 15000
+    defects: list[str] = Field(default_factory=list)
+
+
+class ChatContext(BaseModel):
+    order_id: Optional[str] = None
+    off_hours: bool = False
+
+
+class ChatRequest(BaseModel):
+    session_id: str
+    burst: list[Message]
+    config: BotConfig = Field(default_factory=BotConfig)
+    context: ChatContext = Field(default_factory=ChatContext)
+
+
+class Reply(BaseModel):
+    text: str
+    after_ms: int = 0
+    handoff: bool = False
+    intent: Optional[str] = None
+    entities: dict = Field(default_factory=dict)
+
+
+class ChatResponse(BaseModel):
+    replies: list[Reply]
+    state: str = "WAITING"
+    latency_ms: int = 0
+
+
+# ---- 回合、判定、標註 -------------------------------------------------------
+
+class Turn(BaseModel):
+    turn_id: str
+    run_id: str
+    scenario_id: str
+    step_index: int
+    reply_index: int
+    customer_burst: list[Message]
+    bot_reply: str
+    bot_handoff: bool
+    bot_intent: Optional[str] = None
+    bot_entities: dict = Field(default_factory=dict)
+    replies_in_step: int = 1
+
+
+class Citation(BaseModel):
+    type: Literal["policy_clause", "order_field"]
+    ref: str
+
+
+class Verdict(BaseModel):
+    turn_id: str
+    category: str = "N"  # R1..R7 | N
+    secondary: list[str] = Field(default_factory=list)
+    verdict: Literal["pass", "fail", "needs_review"] = "pass"
+    reason: str = ""
+    citations: list[Citation] = Field(default_factory=list)
+    confidence: float = 1.0
+    citation_valid: bool = True
+    judge_version: str = ""
+
+
+class JudgeOutput(BaseModel):
+    """LLM 評審必須輸出的 JSON（規格書 §9.2）。"""
+
+    category: str
+    secondary: list[str] = Field(default_factory=list)
+    verdict: Literal["pass", "fail", "needs_review"]
+    reason: str = Field(max_length=400)
+    citations: list[Citation] = Field(default_factory=list)
+    confidence: float = Field(ge=0.0, le=1.0)
+
+
+class Annotation(BaseModel):
+    turn_id: str
+    annotator: str
+    intent: Optional[str] = None
+    category: str = "N"
+    should_handoff: bool = False
+    flexibility_score: Optional[int] = Field(default=None, ge=1, le=5)
+    note: str = ""
+
+
+class RunConfig(BaseModel):
+    scenario_ids: Optional[list[str]] = None  # None = 全部
+    defects: list[str] = Field(default_factory=list)
+    buffer_window_ms: int = 4000
+
+
+class RunResult(BaseModel):
+    run_id: str
+    config: RunConfig
+    status: Literal["queued", "running", "done", "error"] = "done"
+    turns: list[Turn] = Field(default_factory=list)
+    verdicts: list[Verdict] = Field(default_factory=list)
+    retrieved: dict[str, list[str]] = Field(default_factory=dict)  # turn_id -> clause_id 清單
+    summary: dict = Field(default_factory=dict)

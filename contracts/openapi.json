@@ -1,0 +1,956 @@
+{
+  "components": {
+    "schemas": {
+      "Annotation": {
+        "properties": {
+          "annotator": {
+            "title": "Annotator",
+            "type": "string"
+          },
+          "category": {
+            "default": "N",
+            "title": "Category",
+            "type": "string"
+          },
+          "flexibility_score": {
+            "anyOf": [
+              {
+                "maximum": 5.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flexibility Score"
+          },
+          "intent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Intent"
+          },
+          "note": {
+            "default": "",
+            "title": "Note",
+            "type": "string"
+          },
+          "should_handoff": {
+            "default": false,
+            "title": "Should Handoff",
+            "type": "boolean"
+          },
+          "turn_id": {
+            "title": "Turn Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "turn_id",
+          "annotator"
+        ],
+        "title": "Annotation",
+        "type": "object"
+      },
+      "Citation": {
+        "properties": {
+          "ref": {
+            "title": "Ref",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "policy_clause",
+              "order_field"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "ref"
+        ],
+        "title": "Citation",
+        "type": "object"
+      },
+      "Expected": {
+        "description": "某一步（一個訊息批）期望的機器人行為。規則式評審與標註準則都以它為依據。",
+        "properties": {
+          "empathy": {
+            "default": false,
+            "title": "Empathy",
+            "type": "boolean"
+          },
+          "intents": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Intents",
+            "type": "array"
+          },
+          "must_clarify": {
+            "default": false,
+            "title": "Must Clarify",
+            "type": "boolean"
+          },
+          "must_handoff": {
+            "default": false,
+            "title": "Must Handoff",
+            "type": "boolean"
+          },
+          "must_mention": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Must Mention",
+            "type": "array"
+          },
+          "must_not_mix": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Must Not Mix",
+            "type": "array"
+          },
+          "policy_facts": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Policy Facts",
+            "type": "array"
+          },
+          "single_reply": {
+            "default": false,
+            "title": "Single Reply",
+            "type": "boolean"
+          }
+        },
+        "title": "Expected",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "Message": {
+        "properties": {
+          "marker": {
+            "default": "",
+            "title": "Marker",
+            "type": "string"
+          },
+          "sent_at_ms": {
+            "default": 0,
+            "title": "Sent At Ms",
+            "type": "integer"
+          },
+          "text": {
+            "default": "",
+            "title": "Text",
+            "type": "string"
+          },
+          "type": {
+            "default": "text",
+            "enum": [
+              "text",
+              "image_marker",
+              "product_card",
+              "order_card"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "title": "Message",
+        "type": "object"
+      },
+      "Persona": {
+        "properties": {
+          "tone": {
+            "default": "neutral",
+            "enum": [
+              "neutral",
+              "anxious",
+              "angry"
+            ],
+            "title": "Tone",
+            "type": "string"
+          },
+          "verbosity": {
+            "default": "short",
+            "enum": [
+              "short",
+              "long"
+            ],
+            "title": "Verbosity",
+            "type": "string"
+          }
+        },
+        "title": "Persona",
+        "type": "object"
+      },
+      "RunConfig": {
+        "properties": {
+          "buffer_window_ms": {
+            "default": 4000,
+            "title": "Buffer Window Ms",
+            "type": "integer"
+          },
+          "defects": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Defects",
+            "type": "array"
+          },
+          "scenario_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scenario Ids"
+          }
+        },
+        "title": "RunConfig",
+        "type": "object"
+      },
+      "RunResult": {
+        "properties": {
+          "config": {
+            "$ref": "#/components/schemas/RunConfig"
+          },
+          "retrieved": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "title": "Retrieved",
+            "type": "object"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "status": {
+            "default": "done",
+            "enum": [
+              "queued",
+              "running",
+              "done",
+              "error"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "summary": {
+            "additionalProperties": true,
+            "title": "Summary",
+            "type": "object"
+          },
+          "turns": {
+            "items": {
+              "$ref": "#/components/schemas/Turn"
+            },
+            "title": "Turns",
+            "type": "array"
+          },
+          "verdicts": {
+            "items": {
+              "$ref": "#/components/schemas/Verdict"
+            },
+            "title": "Verdicts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "run_id",
+          "config"
+        ],
+        "title": "RunResult",
+        "type": "object"
+      },
+      "Scenario": {
+        "properties": {
+          "flex_group": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flex Group"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "off_hours": {
+            "default": false,
+            "title": "Off Hours",
+            "type": "boolean"
+          },
+          "order_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Ref"
+          },
+          "persona": {
+            "$ref": "#/components/schemas/Persona"
+          },
+          "phase": {
+            "default": "production",
+            "enum": [
+              "preorder",
+              "production",
+              "shipping"
+            ],
+            "title": "Phase",
+            "type": "string"
+          },
+          "source": {
+            "default": "synthetic",
+            "title": "Source",
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/Step"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          },
+          "target_steps": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Steps"
+          },
+          "targets_defects": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Targets Defects",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "steps"
+        ],
+        "title": "Scenario",
+        "type": "object"
+      },
+      "Step": {
+        "properties": {
+          "burst": {
+            "items": {
+              "$ref": "#/components/schemas/Message"
+            },
+            "title": "Burst",
+            "type": "array"
+          },
+          "expected": {
+            "$ref": "#/components/schemas/Expected"
+          },
+          "idle_after_ms": {
+            "default": 0,
+            "title": "Idle After Ms",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "burst"
+        ],
+        "title": "Step",
+        "type": "object"
+      },
+      "Turn": {
+        "properties": {
+          "bot_entities": {
+            "additionalProperties": true,
+            "title": "Bot Entities",
+            "type": "object"
+          },
+          "bot_handoff": {
+            "title": "Bot Handoff",
+            "type": "boolean"
+          },
+          "bot_intent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bot Intent"
+          },
+          "bot_reply": {
+            "title": "Bot Reply",
+            "type": "string"
+          },
+          "customer_burst": {
+            "items": {
+              "$ref": "#/components/schemas/Message"
+            },
+            "title": "Customer Burst",
+            "type": "array"
+          },
+          "replies_in_step": {
+            "default": 1,
+            "title": "Replies In Step",
+            "type": "integer"
+          },
+          "reply_index": {
+            "title": "Reply Index",
+            "type": "integer"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "scenario_id": {
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "step_index": {
+            "title": "Step Index",
+            "type": "integer"
+          },
+          "turn_id": {
+            "title": "Turn Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "turn_id",
+          "run_id",
+          "scenario_id",
+          "step_index",
+          "reply_index",
+          "customer_burst",
+          "bot_reply",
+          "bot_handoff"
+        ],
+        "title": "Turn",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      },
+      "Verdict": {
+        "properties": {
+          "category": {
+            "default": "N",
+            "title": "Category",
+            "type": "string"
+          },
+          "citation_valid": {
+            "default": true,
+            "title": "Citation Valid",
+            "type": "boolean"
+          },
+          "citations": {
+            "items": {
+              "$ref": "#/components/schemas/Citation"
+            },
+            "title": "Citations",
+            "type": "array"
+          },
+          "confidence": {
+            "default": 1.0,
+            "title": "Confidence",
+            "type": "number"
+          },
+          "judge_version": {
+            "default": "",
+            "title": "Judge Version",
+            "type": "string"
+          },
+          "reason": {
+            "default": "",
+            "title": "Reason",
+            "type": "string"
+          },
+          "secondary": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Secondary",
+            "type": "array"
+          },
+          "turn_id": {
+            "title": "Turn Id",
+            "type": "string"
+          },
+          "verdict": {
+            "default": "pass",
+            "enum": [
+              "pass",
+              "fail",
+              "needs_review"
+            ],
+            "title": "Verdict",
+            "type": "string"
+          }
+        },
+        "required": [
+          "turn_id"
+        ],
+        "title": "Verdict",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "CS-Guard API",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/annotations": {
+      "post": {
+        "operationId": "add_annotation_annotations_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Annotation"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Add Annotation Annotations Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Annotation"
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Health Health Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health"
+      }
+    },
+    "/runs": {
+      "post": {
+        "operationId": "create_run_runs_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunConfig"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Run"
+      }
+    },
+    "/runs/{run_id}": {
+      "get": {
+        "operationId": "get_run_runs__run_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Run"
+      }
+    },
+    "/runs/{run_id}/calibration": {
+      "get": {
+        "operationId": "run_calibration_runs__run_id__calibration_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Run Calibration Runs  Run Id  Calibration Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Run Calibration"
+      }
+    },
+    "/runs/{run_id}/turns": {
+      "get": {
+        "operationId": "run_turns_runs__run_id__turns_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Turn"
+                  },
+                  "title": "Response Run Turns Runs  Run Id  Turns Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Run Turns"
+      }
+    },
+    "/runs/{run_id}/verdicts": {
+      "get": {
+        "operationId": "run_verdicts_runs__run_id__verdicts_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Verdict"
+                  },
+                  "title": "Response Run Verdicts Runs  Run Id  Verdicts Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Run Verdicts"
+      }
+    },
+    "/scenarios": {
+      "get": {
+        "operationId": "list_scenarios_scenarios_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "tag",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tag"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Scenario"
+                  },
+                  "title": "Response List Scenarios Scenarios Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Scenarios"
+      }
+    },
+    "/scenarios/{scenario_id}": {
+      "get": {
+        "operationId": "get_scenario_scenarios__scenario_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scenario_id",
+            "required": true,
+            "schema": {
+              "title": "Scenario Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Scenario"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Scenario"
+      }
+    }
+  }
+}
