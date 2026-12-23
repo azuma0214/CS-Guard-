@@ -20,8 +20,9 @@ from ..adapters.storage.sqlite import SQLiteStorageAdapter
 from ..config import ROOT, load_orders, load_policies, load_scenarios
 from ..core.judge import RuleJudge
 from ..core.rag.retriever import KeywordRetriever
+from ..core.reporter import build_report
 from ..core.runner import Runner
-from ..models import Annotation, RunConfig, RunResult, Scenario, Turn, Verdict
+from ..models import Annotation, RunConfig, RunReport, RunResult, Scenario, Turn, Verdict
 
 sys.path.insert(0, str(ROOT))
 from eval.metrics import calibration  # noqa: E402
@@ -100,6 +101,17 @@ def create_app() -> FastAPI:
         if not run:
             raise HTTPException(404, {"code": "not_found", "message": f"沒有執行 {run_id}"})
         return run
+
+    @app.get("/runs/{run_id}/report", response_model=RunReport, responses={
+        404: {"description": "Run not found"}, 409: {"description": "Run still in progress"},
+    })
+    def run_report(run_id: str) -> RunReport:
+        """彙整已結束的批次。比例以有判定的回合為分母，無判定時為 null。
+        cases 含失敗與待覆核的對話、理由及引用。人工標註不覆寫原始判定。"""
+        run = get_run(run_id)
+        if run.status in ("queued", "running"):
+            raise HTTPException(409, {"code": "run_in_progress", "message": "執行尚未結束"})
+        return build_report(run, scenarios, storage.list_annotations(run_id))
 
     @app.get("/runs/{run_id}/turns", response_model=list[Turn])
     def run_turns(run_id: str) -> list[Turn]:

@@ -38,8 +38,17 @@ def verify(run_id, category, verdict):
     summary = run["summary"]
     if run["run_id"] != run_id or summary["progress_pct"] != 100 or summary["errors"]:
         raise RuntimeError(f"Incomplete run: {run_id}")
+    report = request(path + "/report")
+    if report["turns"] != 1 or report["errors"] or report["status"] != "done":
+        raise RuntimeError(f"Incomplete report: {run_id}")
+    if report["passed" if verdict == "pass" else "failed"] != 1:
+        raise RuntimeError(f"Unexpected report counts: {run_id}")
     [result] = request(path + "/verdicts")
     [turn] = request(path + "/turns")
+    if verdict == "fail":
+        [case] = report["cases"]
+        if case["turn"] != turn or case["verdict"] != result:
+            raise RuntimeError(f"Report evidence mismatch: {run_id}")
     if (result["category"], result["verdict"]) != (category, verdict):
         raise RuntimeError(f"Unexpected verdict: {run_id}")
     if result["turn_id"] != turn["turn_id"] or not result["citation_valid"]:

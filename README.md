@@ -20,6 +20,16 @@ uvicorn shopbot.app:app --port 8100                       # 被測機器人（�
 API 文件：啟動後開 `http://localhost:8000/docs`。
 想讓 API 改用獨立部署的 ShopBot：`AGENT_BASE_URL=http://localhost:8100`。
 
+## 風險報告（A 提供，D 串接）
+
+以 `GET /runs/{run_id}/report` 讀取單一批次，不需寫入金鑰。契約見 `contracts/run-report.schema.json`。
+不存在回 404，排隊或執行中回 409，請先輪詢原本的批次端點。結束後先檢查 `status`、`errors` 與 `execution_error`，部分情境失敗時仍可能是 done。
+
+- `turns` 是有判定的回合數。通過、失敗、待覆核各自除以此數，得到 `pass_rate`、`fail_rate`、`review_rate`（0 到 1，四捨五入至小數第 4 位）。無判定時為 null，請顯示「無資料」。執行錯誤不列入失敗率。
+- `by_category` 按未通過回合的主類別計數。這些數字描述受測機器人的表現，不能推論評審的偵測率。
+- `cases` 列出 fail 與 needs_review。每筆含當回合對話、判定理由、引用、信心度與標註人數。用 `turn.turn_id` 對照 `review_turn_ids` 與 `high_risk_turn_ids`，兩組可重疊。人工標註保留原判，需要找尚無標註的待覆核項目時再篩選 `annotation_count == 0`。
+- 高風險篩選暫採規格 §5.6 的意圖組（A2、A3、B1–B3、C1、D2、G1、G2），以步驟 expected.labels 為準，缺少時對照 expected.intents。新批次保存當時分類，舊批次依現有情境推算。未匹配不代表安全。
+
 ## Docker Compose 啟動（A）
 
 在專案根目錄執行 `docker compose up --build -d --wait`。不需要本機 Python。

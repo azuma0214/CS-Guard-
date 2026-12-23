@@ -263,6 +263,35 @@
         "title": "Persona",
         "type": "object"
       },
+      "ReportCase": {
+        "properties": {
+          "annotation_count": {
+            "title": "Annotation Count",
+            "type": "integer"
+          },
+          "high_risk_labels": {
+            "items": {
+              "type": "string"
+            },
+            "title": "High Risk Labels",
+            "type": "array"
+          },
+          "turn": {
+            "$ref": "#/components/schemas/Turn"
+          },
+          "verdict": {
+            "$ref": "#/components/schemas/Verdict"
+          }
+        },
+        "required": [
+          "turn",
+          "verdict",
+          "high_risk_labels",
+          "annotation_count"
+        ],
+        "title": "ReportCase",
+        "type": "object"
+      },
       "RunConfig": {
         "properties": {
           "buffer_window_ms": {
@@ -293,6 +322,137 @@
           }
         },
         "title": "RunConfig",
+        "type": "object"
+      },
+      "RunReport": {
+        "properties": {
+          "by_category": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Category",
+            "type": "object"
+          },
+          "cases": {
+            "items": {
+              "$ref": "#/components/schemas/ReportCase"
+            },
+            "title": "Cases",
+            "type": "array"
+          },
+          "errors": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Errors",
+            "type": "array"
+          },
+          "execution_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Execution Error"
+          },
+          "fail_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fail Rate"
+          },
+          "failed": {
+            "title": "Failed",
+            "type": "integer"
+          },
+          "high_risk_turn_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "High Risk Turn Ids",
+            "type": "array"
+          },
+          "needs_review": {
+            "title": "Needs Review",
+            "type": "integer"
+          },
+          "pass_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pass Rate"
+          },
+          "passed": {
+            "title": "Passed",
+            "type": "integer"
+          },
+          "review_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Rate"
+          },
+          "review_turn_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Review Turn Ids",
+            "type": "array"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "done",
+              "error"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "turns": {
+            "title": "Turns",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "run_id",
+          "status",
+          "turns",
+          "passed",
+          "failed",
+          "needs_review",
+          "pass_rate",
+          "fail_rate",
+          "review_rate",
+          "by_category",
+          "cases",
+          "high_risk_turn_ids",
+          "review_turn_ids",
+          "errors",
+          "execution_error"
+        ],
+        "title": "RunReport",
         "type": "object"
       },
       "RunResult": {
@@ -919,6 +1079,52 @@
           }
         },
         "summary": "Run Calibration"
+      }
+    },
+    "/runs/{run_id}/report": {
+      "get": {
+        "description": "彙整已結束的批次。比例以有判定的回合為分母，無判定時為 null。\ncases 含失敗與待覆核的對話、理由及引用。人工標註不覆寫原始判定。",
+        "operationId": "run_report_runs__run_id__report_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Run not found"
+          },
+          "409": {
+            "description": "Run still in progress"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Run Report"
       }
     },
     "/runs/{run_id}/turns": {
