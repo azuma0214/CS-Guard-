@@ -62,7 +62,7 @@ LEGACY_INTENT_TO_CODE = {
 }
 
 # 已寫入規格、尚未在 ShopBot 實作的缺陷（規格書 §12）。實作後移到 DEFECT_IDS。
-CANDIDATE_DEFECT_IDS = ["D10", "D11", "D12", "D13", "D14", "D15", "D16"]
+CANDIDATE_DEFECT_IDS = ["D10", "D11", "D12", "D13", "D14", "D15", "D16", "D17"]
 
 
 def major_of(code: str) -> str:
