@@ -33,10 +33,8 @@ class ScriptedCustomer:
         messages = [message for step in scenario.steps for message in step.burst]
         text_parts = [m.text.strip() for m in messages if m.type == "text" and m.text.strip()]
         attachment_markers = [m.marker.strip() for m in messages if m.marker.strip()]
-        selected = list(dict.fromkeys(
-            [*scenario.selected_labels,
-             *(label for step in scenario.steps for label in step.expected.labels)]
-        ))
+        # Only labels explicitly selected by the form customer reach the bot.
+        selected = list(dict.fromkeys(scenario.selected_labels))
         marker_parts = []
         if selected:
             marker_parts.append("selected_labels=" + ",".join(selected))

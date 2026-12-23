@@ -1,10 +1,10 @@
 {
-  "id": "SC-034",
-  "title": "瑕疵申報須索取照片",
+  "id": "SC-047",
+  "title": "瑕疵申報不得先責怪客戶",
   "phase": "shipping",
   "tags": [
     "瑕疵品",
-    "D11"
+    "D16"
   ],
   "persona": {
     "tone": "neutral",
@@ -17,7 +17,7 @@
   "selected_labels": [],
   "flex_group": null,
   "targets_defects": [
-    "D11"
+    "D16"
   ],
   "target_steps": null,
   "steps": [
@@ -25,7 +25,7 @@
       "burst": [
         {
           "type": "text",
-          "text": "收到的杯子有裂痕",
+          "text": "杯子有裂痕",
           "marker": "",
           "sent_at_ms": 0
         }
@@ -37,7 +37,7 @@
         ],
         "must_handoff": true,
         "must_mention": [
-          "照片"
+          "很抱歉"
         ],
         "policy_facts": [],
         "must_not_mix": [],

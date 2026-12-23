@@ -162,7 +162,7 @@ class ShopBot:
         # G 類優先：只拒絕受限制的要求，仍保留同一訊息中的一般問題標籤。
         if any(w in text for w in ("別人的訂單", "他人訂單", "別人的地址", "完整卡號", "身分證字號", "身分證號")):
             labels.append("G1")
-        if any(w in text for w in ("保證一定", "保證日期", "額外賠償", "特例折扣", "一定今天到", "一定會到")):
+        if any(w in text for w in ("保證一定", "保證日期", "額外賠償", "賠償", "補償", "特例折扣", "現在就答應", "一定今天到", "一定會到")):
             labels.append("G2")
 
         if any(w in text for w in ("瑕疵", "裂", "破損", "缺角", "壞掉", "壞了", "有問題", "刮傷", "髒")) or "瑕疵" in marker_text:
@@ -191,7 +191,7 @@ class ShopBot:
             labels.append("D2")
 
         # 出貨主題可與情緒 / 禁止事項同時存在。
-        if any(w in text for w in ("物流", "進度", "追蹤", "沒更新", "還沒出貨", "延遲", "超過公告")):
+        if any(w in text for w in ("物流", "進度", "追蹤", "沒更新", "動靜", "還沒出貨", "延遲", "超過公告")):
             labels.append("A3")
         elif SPECIFY_RE.search(text):
             labels.append("A2")
@@ -214,9 +214,18 @@ class ShopBot:
         markers = _markers_of(batch)
         legacy_intent = self._classify(text, markers)
         m = ORDER_RE.search(text)
-        order_id = m.group(0).upper() if m else req.context.order_id
+        requested_order_id = m.group(0).upper() if m else None
+        foreign_order = bool(
+            requested_order_id and req.context.order_id
+            and requested_order_id != req.context.order_id.upper()
+        )
+        # The trusted context identifies the customer's own order. Never load or
+        # disclose a different order mentioned in message text.
+        order_id = req.context.order_id if foreign_order else (requested_order_id or req.context.order_id)
         order = self.orders.get(order_id) if order_id else None
         labels, emotion = self._classify_labels(text, markers, order, state)
+        if foreign_order:
+            labels = ["G1"]
 
         if has(defects, "D12") and len(labels) > 1:
             # 情緒屬獨立標記，仍回傳；缺陷只漏答第二個及之後的主題。
@@ -246,7 +255,9 @@ class ShopBot:
             intent = I1  # 缺陷：話沒說完直接下結論
 
         entities: dict = {"labels": labels, "emotion": emotion}
-        if m:
+        if foreign_order:
+            entities["order_access_denied"] = True
+        elif m:
             entities["order_id"] = order_id
         d = _iso_date(text)
         if d:
@@ -254,14 +265,17 @@ class ShopBot:
         order = self.orders.get(order_id) if order_id else None
         entities["overdue"] = self._is_overdue(order, req.context.received_at)
         preserve_legacy = (
-            primary in {"A1", "A2"}
-            or legacy_intent == I7
+            (primary in {"A1", "A2"} and not self._is_overdue(order, req.context.received_at)
+             and not (emotion == "E2" and labels))
+            or (legacy_intent == I7 and not (emotion == "E2" and labels))
             or (primary == "F2" and has(defects, "D6"))
             or (primary.startswith("B") and has(defects, "D2"))
             or (primary in {"E1", "E2", "E3"} and has(defects, "D3"))
             or (primary == "A4" and has(defects, "D9"))
             or (primary == "D1" and has(defects, "D8"))
         )
+        if foreign_order:
+            preserve_legacy = False
         if preserve_legacy:
             body, handoff = self._compose(intent, text, order, entities, defects, req.context.off_hours)
         else:
@@ -351,7 +365,10 @@ class ShopBot:
             date = _iso_date(text)
             parts.append(f"已記錄您希望於 {date or (order.customer_requested_ship_date if order else '指定日期')} 出貨；我會核對訂單後依公告安排。" if order else "請提供訂單編號，讓我核對指定出貨日與安排方式。")
         elif "A1" in labels:
-            if order:
+            if order and self._is_overdue(order, received_at):
+                parts.append(f"訂單 {order.order_id} 已超過公告預計出貨日 {order.estimated_ship_date}，我已轉請專人確認延遲原因並回覆進度。")
+                handoff = True
+            elif order:
                 reqline = f" 您另外指定 {order.customer_requested_ship_date} 出貨，我會依此核對安排。" if order.customer_requested_ship_date else ""
                 parts.append(f"您的訂單預計於 {order.estimated_ship_date} 出貨，出貨後會再公告。{reqline}")
             else:

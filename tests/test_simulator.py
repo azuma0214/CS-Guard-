@@ -22,15 +22,16 @@ def test_form_is_one_message_and_keeps_selected_labels_and_attachments():
         steps=[{"burst": [
             {"text": "杯子有裂痕"},
             {"type": "image_marker", "marker": "瑕疵品照片"},
-        ]}],
+        ], "expected": {"labels": ["G1"]}}],
     )
 
     step = next(ScriptedCustomer().steps(scenario))
     assert len(step.burst) == 1
     assert step.burst[0].text == "杯子有裂痕"
     assert "selected_labels=B1,C1" in step.burst[0].marker
+    assert "G1" not in step.burst[0].marker
     assert "瑕疵品照片" in step.burst[0].marker
-    assert step.expected.labels == ["B1", "C1"]
+    assert step.expected.labels == ["G1", "B1", "C1"]
 
 
 def test_email_steps_are_collapsed_to_one_submission():
