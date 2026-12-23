@@ -175,7 +175,7 @@
 |---|---|---|
 | order_id | string | 主鍵，例如 ORD-1001 |
 | customer_id | string | 虛構客戶代號 |
-| project_id | string | 所屬預購專案 |
+| project_id | string | 所屬預購專案的代號；數字不代表出貨月份。同一個 project_id 的訂單，estimated_ship_date 必須相同 |
 | items | json | 商品與數量 |
 | estimated_ship_date | date | 預計出貨日；本規格所稱「公告出貨日」即此欄 |
 | customer_requested_ship_date | date? | 客戶指定出貨日，可為空 |
