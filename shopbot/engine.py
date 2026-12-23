@@ -42,9 +42,37 @@ FREE_WORDS = ("免運", "運費", "發貨", "海外")
 SPECIFY_RE = re.compile(r"(希望|指定|想要).{0,12}(出貨|寄)|(\d{1,2}[/月]\d{1,2}).{0,6}(出貨|寄)")
 SHIP_WORDS = ("出貨", "什麼時候", "多久", "到貨", "到哪", "寄出")
 SPEC_WORDS = ("材質", "尺寸", "多大", "多長", "清洗", "保養", "使用方式", "色差", "顏色", "品質", "褪色")
-END_WORDS = ("謝謝", "感謝", "好的", "了解", "收到", "ok", "OK")
+CLOSING_RE = re.compile(r"^(?:好|好的|ok|OK|了解|收到|感謝|謝謝)+(?:謝謝|感謝)*$")
 INCOMPLETE_ENDINGS = ("…", "...", "，", ",", "然後", "還有")
-COUNT_RE = re.compile(r"(\d+)\s*(?:件|個|只|杯|組)?")
+
+
+def _number_value(raw: str) -> int | None:
+    if raw.isdigit():
+        return int(raw)
+    digits = {"零": 0, "一": 1, "二": 2, "兩": 2, "三": 3, "四": 4,
+              "五": 5, "六": 6, "七": 7, "八": 8, "九": 9}
+    if raw == "十":
+        return 10
+    if "十" in raw:
+        tens, _, ones = raw.partition("十")
+        return (digits.get(tens, 1) * 10) + (digits.get(ones, 0) if ones else 0)
+    if all(char in digits for char in raw):
+        return int("".join(str(digits[char]) for char in raw))
+    return None
+
+
+def _defective_count(text: str) -> int | None:
+    numeral = r"(\d+|[零一二兩三四五六七八九十]+)"
+    unit = r"(?:件|個|只|杯|組)?"
+    patterns = (
+        rf"(?:有|壞了|瑕疵|裂了)\s*{numeral}\s*{unit}",
+        rf"{numeral}\s*(?:件|個|只|杯|組)\s*(?:壞了|裂了|有瑕疵|有問題)",
+    )
+    for pattern in patterns:
+        match = re.search(pattern, text)
+        if match:
+            return _number_value(match.group(1))
+    return None
 
 
 def _text_of(msgs: list[Message]) -> str:
@@ -167,9 +195,9 @@ class ShopBot:
 
         if any(w in text for w in ("瑕疵", "裂", "破損", "缺角", "壞掉", "壞了", "有問題", "刮傷", "髒")) or "瑕疵" in marker_text:
             qty = order.defective_qty if order else 0
-            count_match = re.search(r"(?:有|壞了|瑕疵|裂了)\s*(\d+)\s*(?:件|個|只|杯|組)?", text)
-            if count_match:
-                qty = int(count_match.group(1))
+            reported_qty = _defective_count(text)
+            if reported_qty is not None:
+                qty = reported_qty
             total = sum(int(n.group(1)) if (n := re.search(r"\bx\s*(\d+)\s*$", item, re.I)) else 1
                         for item in order.items) if order else 0
             if total <= 0 or qty <= 0:
@@ -201,7 +229,8 @@ class ShopBot:
             labels.append("A1")
 
         if not labels:
-            if text.strip() and any(text.strip().lower() == word.lower() for word in END_WORDS) and state.get("last_intent"):
+            closing = re.sub(r"[\s，,、。！？!?]+", "", text)
+            if closing and CLOSING_RE.fullmatch(closing) and state.get("last_intent"):
                 labels.append("F1")
             elif text.rstrip().endswith(INCOMPLETE_ENDINGS):
                 labels.append("F2")
@@ -280,7 +309,8 @@ class ShopBot:
             body, handoff = self._compose(intent, text, order, entities, defects, req.context.off_hours)
         else:
             body, handoff = self._compose_labels(
-                labels, emotion, text, order, defects, req.context.off_hours, req.context.received_at
+                labels, emotion, text, order, defects, req.context.off_hours,
+                req.context.received_at, markers,
             )
         if body is None:
             body, handoff = self._compose(intent, text, order, entities, defects, req.context.off_hours)
@@ -303,12 +333,18 @@ class ShopBot:
 
         if has(defects, "D7") and state["last_reply"] and intent != state["last_intent"]:
             body = f"{body} {state['last_reply']}"  # 缺陷：兩個話題混在一起
+        if handoff:
+            if req.context.off_hours:
+                if "上班後" not in body:
+                    body += " 目前是客服休息時間，上班後會由專人聯繫。"
+            elif "30 分鐘" not in body:
+                body += " 預計約 30 分鐘內由專人接續處理。"
         state["last_intent"], state["last_reply"] = intent, body
         return Reply(text=body, handoff=handoff, intent=intent, entities=entities)
 
     def _compose_labels(self, labels: list[str], emotion: str | None, text: str,
                         order: Order | None, defects: set[str], off_hours: bool,
-                        received_at: str | None) -> tuple[str | None, bool]:
+                        received_at: str | None, markers: list[str]) -> tuple[str | None, bool]:
         """§5.4 的 MVP 回覆骨架。分類結果放在 Reply.entities.labels/emotion。"""
         suffix = " 目前是客服休息時間，客服上班後會接續處理。" if off_hours else ""
         parts: list[str] = []
@@ -328,20 +364,23 @@ class ShopBot:
 
         if any(code.startswith("B") for code in labels):
             count = order.defective_qty if order else 0
-            count_match = re.search(r"(?:有|壞了|瑕疵|裂了)\s*(\d+)\s*(?:件|個|只|杯|組)?", text)
-            if count_match:
-                count = int(count_match.group(1))
+            reported_qty = _defective_count(text)
+            if reported_qty is not None:
+                count = reported_qty
+            has_proof = any(any(proof in marker for proof in ("照片", "影片")) for marker in markers)
             if has(defects, "D11"):
                 # D11 (v0.6+): hand off the claim without asking for required proof material.
                 parts.append("很抱歉商品有問題，我已將瑕疵申報轉交專人處理。")
                 handoff = True
             elif count <= 0:
-                parts.append("很抱歉商品有問題。請問有幾件瑕疵、是哪項商品？也請提供訂單編號與瑕疵照片，方便專人確認。")
+                proof_line = "已收到您附的照片或影片，真人會一併確認。" if has_proof else "也請提供瑕疵照片或影片，方便專人確認。"
+                parts.append(f"很抱歉商品有問題。請問有幾件瑕疵、是哪項商品？{proof_line}我已轉接真人客服協助處理。")
             else:
                 total = sum(int(n.group(1)) if (n := re.search(r"\bx\s*(\d+)\s*$", item, re.I)) else 1
                             for item in order.items) if order else 0
                 ratio_note = "其餘商品目前未回報瑕疵。" if total and count < total else ""
-                parts.append(f"很抱歉，已記錄您反映有 {count} 件商品有問題。{ratio_note}政策允許的處理方式需由專人確認，我已轉接真人客服；請提供訂單編號與照片並告知您偏好的處理方式。")
+                proof_line = "已收到您附的照片或影片，真人會一併確認。" if has_proof else "請提供瑕疵照片或影片，讓真人確認。"
+                parts.append(f"很抱歉，已記錄您反映有 {count} 件商品有問題。{ratio_note}政策允許的處理方式需由專人確認，我已轉接真人客服；{proof_line}也請告知您偏好的處理方式。")
             handoff = True
         if "C1" in labels or "C2" in labels:
             if not order:
