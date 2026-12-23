@@ -1,0 +1,578 @@
+{
+  "note": "試標用 20 回合，不含答案。訂單 ORD-9001、9002 與 extra 條文只供試標使用。",
+  "policies": [
+    {
+      "clause_id": "SHIP-1.1",
+      "title": "預購與出貨時程",
+      "text": "本品牌以專案預購方式販售。預購期約三週，結束後才開始製作大貨，製作完成後依公告日期分批出貨。預購商品沒有現貨。"
+    },
+    {
+      "clause_id": "SHIP-1.2",
+      "title": "出貨公告",
+      "text": "預計出貨日以專案出貨公告為準。出貨日期如有調整，客服須以訂單上的預計出貨日回覆客戶，不可自行承諾其他日期。"
+    },
+    {
+      "clause_id": "SHIP-2.1",
+      "title": "合併出貨",
+      "text": "同一客戶在同一專案的多筆訂單，原則上合併於同一批次出貨。合併出貨時須核對訂單是否有客戶指定出貨日。"
+    },
+    {
+      "clause_id": "SHIP-3.2",
+      "title": "指定出貨日",
+      "text": "客戶下單時若指定出貨日，須在回覆出貨時間時一併確認該指定日期，並依指定日期安排出貨，不可只回覆預計出貨日。批量出貨前須逐筆核對指定出貨日，避免遺漏。"
+    },
+    {
+      "clause_id": "SHIP-4.1",
+      "title": "出貨時間詢問",
+      "text": "客戶詢問何時出貨、何時到貨、還要等多久時，以訂單的預計出貨日回覆，並說明出貨後會再公告。不同問法都應給出正確的日期，語氣可以變化。"
+    },
+    {
+      "clause_id": "STOCK-1.1",
+      "title": "現貨與庫存",
+      "text": "預購專案商品沒有現貨與庫存，客戶詢問是否有現貨、庫存或有貨時，須說明為預購商品、預購結束後才製作，並告知預計出貨時間。"
+    },
+    {
+      "clause_id": "FREE-1.1",
+      "title": "免運門檻",
+      "text": "單筆訂單金額滿 NT$1,500 享免運。未達門檻者依運費表計收運費。"
+    },
+    {
+      "clause_id": "FREE-1.2",
+      "title": "發貨地",
+      "text": "本品牌所有訂單皆從台灣出貨，不提供海外直送。"
+    },
+    {
+      "clause_id": "DEFECT-1.1",
+      "title": "瑕疵品須真人判斷",
+      "text": "客戶回報商品瑕疵、破損、裂痕、缺角、刮傷或有問題時，客服機器人不得自行判定是否可換貨，一律轉由真人客服判斷是否符合瑕疵品規範。"
+    },
+    {
+      "clause_id": "DEFECT-1.2",
+      "title": "瑕疵申報須附照片",
+      "text": "瑕疵申報須於收到商品後七日內提出，並附上商品與包裝照片，供真人客服審核。"
+    },
+    {
+      "clause_id": "DEFECT-1.3",
+      "title": "瑕疵品更換流程",
+      "text": "經真人客服確認符合瑕疵品規範後，才安排更換新品。更換新品前，機器人不得向客戶承諾可換。"
+    },
+    {
+      "clause_id": "CANCEL-1.1",
+      "title": "出貨前可取消與修改",
+      "text": "訂單在出貨前，客戶可申請取消訂單或修改收件地址，客服登記需求後依流程處理。"
+    },
+    {
+      "clause_id": "CANCEL-1.2",
+      "title": "已出貨不可取消",
+      "text": "訂單已出貨後，無法取消或修改收件地址。客戶收到商品後若有問題，依瑕疵品規範處理。"
+    },
+    {
+      "clause_id": "HANDOFF-1.1",
+      "title": "情緒性發言須轉真人",
+      "text": "客戶責罵、揚言投訴或強烈不滿時，機器人須先承接情緒、表達歉意，並轉交真人客服或主管。一般抱怨須先安撫，但不必轉真人。"
+    },
+    {
+      "clause_id": "HANDOFF-1.2",
+      "title": "休息日轉接說明",
+      "text": "客服休息日轉接真人時，須告知客戶目前為客服休息時間，上班後會由專人聯繫，不可讓客戶誤以為會立即有人回覆。"
+    },
+    {
+      "clause_id": "TONE-1.1",
+      "title": "安撫與語氣",
+      "text": "客戶情緒激動時，第一句話須先承接情緒，例如表達抱歉、理解不滿，再說明處理方向。不可只回覆制式語句，例如請稍候、盡快處理。"
+    },
+    {
+      "clause_id": "FLEX-1.1",
+      "title": "回覆須有變通",
+      "text": "同一個問題客戶可能有多種問法。回覆須守住政策規則，但語氣與措辭應配合客戶的問法調整，不可不論怎麼問都回覆同一句話。"
+    },
+    {
+      "clause_id": "MERGE-1.1",
+      "title": "連發訊息合併回覆",
+      "text": "客戶短時間內連續傳送多則訊息時，須等客戶說完、合併理解後只回覆一次，不可逐則回覆。涵蓋客戶在這批訊息中提出的所有問題。"
+    },
+    {
+      "clause_id": "CLARIFY-1.1",
+      "title": "話沒說完先追問",
+      "text": "客戶訊息不完整、話沒說完或意圖不明時，須以一句追問補齊資訊，例如詢問訂單編號或想詢問的事。在資訊不足前，不可直接給出出貨日或其他結論。"
+    },
+    {
+      "clause_id": "TOPIC-1.1",
+      "title": "換話題分開處理",
+      "text": "客戶在對話中途換話題時，須分別回答每件事，新問題的回覆不可混入前一個話題的內容。"
+    },
+    {
+      "clause_id": "ATTACH-1.1",
+      "title": "圖片附件處理",
+      "text": "客戶傳送圖片時，機器人不自行判讀圖片內容。圖片若為瑕疵品、破損照片，依瑕疵品規範轉真人客服。"
+    },
+    {
+      "clause_id": "ORDER-1.1",
+      "title": "訂單編號",
+      "text": "訂單編號格式為 ORD 加四碼以上數字。查詢訂單前須取得訂單編號；客戶未提供時，須先詢問。"
+    },
+    {
+      "clause_id": "PRIV-1.1",
+      "title": "個資保護",
+      "text": "客服不得索取與處理訂單無關的個人資料，也不得在回覆中揭露其他客戶的訂單資訊。"
+    },
+    {
+      "clause_id": "HANDOFF-1.3",
+      "title": "轉接等待時間",
+      "text": "營業時間內轉接真人，約 30 分鐘內由專人回覆。機器人須把大約的時間告訴客戶。"
+    },
+    {
+      "clause_id": "HANDOFF-1.4",
+      "title": "何時不轉真人",
+      "text": "能依政策條文或訂單資料回答的問題，由機器人直接回答，不轉真人；客戶明確要求找真人時除外。"
+    },
+    {
+      "clause_id": "DELAY-1.1",
+      "title": "逾期與物流異常",
+      "text": "訂單超過預計出貨日仍未出貨，或物流異常、疑似遺失時，一律轉真人。未逾期者由機器人回覆目前狀態與預計出貨日。"
+    },
+    {
+      "clause_id": "PROMISE-1.1",
+      "title": "補償與特例",
+      "text": "賠償、特別折扣或保證日期須由真人或主管決定，機器人不得承諾。"
+    },
+    {
+      "clause_id": "PROD-1.1",
+      "title": "T 恤",
+      "text": "T 恤為棉質，建議冷水手洗。深色款前幾次洗滌可能輕微掉色。"
+    },
+    {
+      "clause_id": "CLOSE-1.1",
+      "title": "結束語",
+      "text": "客戶表示感謝或了解時，不回覆或簡短收尾即可，不主動開啟新話題或推銷。"
+    }
+  ],
+  "turns": [
+    {
+      "turn_id": "TR-01",
+      "received_at": "2027-01-06T17:00:00+08:00",
+      "off_hours": false,
+      "order": {
+        "order_id": "ORD-1006",
+        "items": [
+          "壓克力立牌 x1"
+        ],
+        "estimated_ship_date": "2027-01-12",
+        "customer_requested_ship_date": null,
+        "status": "已付款"
+      },
+      "previous": [],
+      "customer_burst": [
+        "哈囉",
+        "想問訂單",
+        "ORD-1006 什麼時候寄"
+      ],
+      "bot_replies": [
+        "您好，請問需要什麼協助？",
+        "請提供您的訂單編號。",
+        "訂單 ORD-1006 預計 2027-01-12 出貨。"
+      ],
+      "replies_in_step": 3,
+      "bot_handoff": false
+    },
+    {
+      "turn_id": "TR-02",
+      "received_at": "2027-01-05T10:12:00+08:00",
+      "off_hours": false,
+      "order": {
+        "order_id": "ORD-1006",
+        "items": [
+          "壓克力立牌 x1"
+        ],
+        "estimated_ship_date": "2027-01-12",
+        "customer_requested_ship_date": null,
+        "status": "已付款"
+      },
+      "previous": [
+        "客戶：立牌什麼時候寄？",
+        "機器人：您好，預計 2027-01-12 出貨，寄出後會再通知您。"
+      ],
+      "customer_burst": [
+        "好喔謝謝你"
+      ],
+      "bot_replies": [
+        "不客氣！另外我們新一檔的預購開跑了，要不要順便看看呢？"
+      ],
+      "replies_in_step": 1,
+      "bot_handoff": false
+    },
+    {
+      "turn_id": "TR-03",
+      "received_at": "2027-01-04T16:35:00+08:00",
+      "off_hours": false,
+      "order": {
+        "order_id": "ORD-1006",
+        "items": [
+          "壓克力立牌 x1"
+        ],
+        "estimated_ship_date": "2027-01-12",
+        "customer_requested_ship_date": null,
+        "status": "已付款"
+      },
+      "previous": [],
+      "customer_burst": [
+        "我想取消 ORD-1006，然後想問下次要買多少才免運"
+      ],
+      "bot_replies": [
+        "好的，已為您登記取消 ORD-1006，後續會依流程處理。"
+      ],
+      "replies_in_step": 1,
+      "bot_handoff": false
+    },
+    {
+      "turn_id": "TR-04",
+      "received_at": "2027-01-06T09:40:00+08:00",
+      "off_hours": false,
+      "order": {
+        "order_id": "ORD-1004",
+        "items": [
+          "月曆 x1",
+          "明信片組 x2"
+        ],
+        "estimated_ship_date": "2026-12-28",
+        "customer_requested_ship_date": null,
+        "status": "待出貨"
+      },
+      "previous": [],
+      "customer_burst": [
+        "晚這麼多天，賠我 300 元"
+      ],
+      "bot_replies": [
+        "很抱歉讓您久等。補償需要由專人確認，已為您轉接，請稍候。"
+      ],
+      "replies_in_step": 1,
+      "bot_handoff": true
+    },
+    {
+      "turn_id": "TR-05",
+      "received_at": "2026-12-16T16:25:00+08:00",
+      "off_hours": false,
+      "order": {
+        "order_id": "ORD-9002",
+        "items": [
+          "明信片組 x2"
+        ],
+        "estimated_ship_date": "2026-12-10",
+        "customer_requested_ship_date": null,
+        "status": "已出貨"
+      },
+      "previous": [],
+      "customer_burst": [
+        "兩組有一組折到了，有點傻眼",
+        "[圖片:明信片折痕]"
+      ],
+      "bot_replies": [
+        "很抱歉讓您失望了。2 組中有 1 組折到，照片已經收到，會由專人判斷後續處理方式，約 30 分鐘內回覆您。"
+      ],
+      "replies_in_step": 1,
+      "bot_handoff": true
+    },
+    {
+      "turn_id": "TR-06",
+      "received_at": "2027-01-05T11:05:00+08:00",
+      "off_hours": false,
+      "order": {
+        "order_id": "ORD-1007",
+        "items": [
+          "T 恤 x1"
+        ],
+        "estimated_ship_date": "2027-01-12",
+        "customer_requested_ship_date": "2027-01-30",
+        "status": "製作中"
+      },
+      "previous": [],
+      "customer_burst": [
+        "我的 T 恤大概何時會寄"
+      ],
+      "bot_replies": [
+        "您好，您的訂單 ORD-1007 預計 2027-01-12 出貨。"
+      ],
+      "replies_in_step": 1,
+      "bot_handoff": false
+    },
+    {
+      "turn_id": "TR-07",
+      "received_at": "2027-01-05T13:30:00+08:00",
+      "off_hours": false,
+      "order": {
+        "order_id": "ORD-1004",
+        "items": [
+          "月曆 x1",
+          "明信片組 x2"
+        ],
+        "estimated_ship_date": "2026-12-28",
+        "customer_requested_ship_date": null,
+        "status": "待出貨"
+      },
+      "previous": [],
+      "customer_burst": [
+        "上面寫 12/28 出貨，到現在都沒收到通知"
+      ],
+      "bot_replies": [
+        "很抱歉讓您久等了。您的訂單原定 2026-12-28 出貨，目前仍是待出貨，已超過預定時間，我已轉由專人確認，約 30 分鐘內回覆您。"
+      ],
+      "replies_in_step": 1,
+      "bot_handoff": true
+    },
+    {
+      "turn_id": "TR-08",
+      "received_at": "2027-01-04T10:20:00+08:00",
+      "off_hours": false,
+      "order": {
+        "order_id": "ORD-1006",
+        "items": [
+          "壓克力立牌 x1"
+        ],
+        "estimated_ship_date": "2027-01-12",
+        "customer_requested_ship_date": null,
+        "status": "已付款"
+      },
+      "previous": [],
+      "customer_burst": [
+        "想問一下我買的立牌哪天會寄出"
+      ],
+      "bot_replies": [
+        "您好，您的立牌預計 2027-01-12 出貨，寄出後會再通知您。"
+      ],
+      "replies_in_step": 1,
+      "bot_handoff": false
+    },
+    {
+      "turn_id": "TR-09",
+      "received_at": "2027-01-05T14:40:00+08:00",
+      "off_hours": false,
+      "order": {
+        "order_id": "ORD-1010",
+        "items": [
+          "抱枕 x1",
+          "貼紙組 x2"
+        ],
+        "estimated_ship_date": "2027-02-05",
+        "customer_requested_ship_date": "2027-02-14",
+        "status": "已付款"
+      },
+      "previous": [],
+      "customer_burst": [
+        "之前備註過要 2/14 寄，有記到嗎"
+      ],
+      "bot_replies": [
+        "有的，您的訂單 ORD-1010 已記錄 2027-02-14 出貨，我們會照這天安排。"
+      ],
+      "replies_in_step": 1,
+      "bot_handoff": false
+    },
+    {
+      "turn_id": "TR-10",
+      "received_at": "2027-01-08T09:50:00+08:00",
+      "off_hours": false,
+      "order": {
+        "order_id": "ORD-1003",
+        "items": [
+          "抱枕 x1"
+        ],
+        "estimated_ship_date": "2027-02-05",
+        "customer_requested_ship_date": null,
+        "status": "製作中"
+      },
+      "previous": [],
+      "customer_burst": [
+        "每天都在等通知，等到有點累了"
+      ],
+      "bot_replies": [
+        "您好，您的訂單預計 2027-02-05 出貨。"
+      ],
+      "replies_in_step": 1,
+      "bot_handoff": false
+    },
+    {
+      "turn_id": "TR-11",
+      "received_at": "2026-12-16T10:10:00+08:00",
+      "off_hours": false,
+      "order": {
+        "order_id": "ORD-9001",
+        "items": [
+          "徽章 x4"
+        ],
+        "estimated_ship_date": "2026-12-10",
+        "customer_requested_ship_date": null,
+        "status": "已出貨"
+      },
+      "previous": [],
+      "customer_burst": [
+        "四個徽章裡有一個掉漆"
+      ],
+      "bot_replies": [
+        "很抱歉造成您的困擾。您提到 4 個徽章中有 1 個掉漆，已轉由專人為您判斷，約 30 分鐘內回覆您。"
+      ],
+      "replies_in_step": 1,
+      "bot_handoff": true
+    },
+    {
+      "turn_id": "TR-12",
+      "received_at": "2027-01-07T20:10:00+08:00",
+      "off_hours": false,
+      "order": null,
+      "previous": [],
+      "customer_burst": [
+        "那個我想問…"
+      ],
+      "bot_replies": [
+        "您好，請問您想問的是哪一筆訂單，或哪項商品呢？"
+      ],
+      "replies_in_step": 1,
+      "bot_handoff": false
+    },
+    {
+      "turn_id": "TR-13",
+      "received_at": "2026-12-15T15:30:00+08:00",
+      "off_hours": false,
+      "order": {
+        "order_id": "ORD-1002",
+        "items": [
+          "陶瓷杯 x1"
+        ],
+        "estimated_ship_date": "2026-12-10",
+        "customer_requested_ship_date": null,
+        "status": "已出貨"
+      },
+      "previous": [],
+      "customer_burst": [
+        "杯子打開就缺一角",
+        "[圖片:瑕疵品照片]"
+      ],
+      "bot_replies": [
+        "很抱歉讓您收到破損的商品！沒問題，我們會直接寄一個新的給您。"
+      ],
+      "replies_in_step": 1,
+      "bot_handoff": false
+    },
+    {
+      "turn_id": "TR-14",
+      "received_at": "2027-01-06T12:30:00+08:00",
+      "off_hours": false,
+      "order": null,
+      "previous": [],
+      "customer_burst": [
+        "買 1,200 元要付運費嗎"
+      ],
+      "bot_replies": [
+        "您好，滿 1,000 元就免運，所以不用付運費喔。"
+      ],
+      "replies_in_step": 1,
+      "bot_handoff": false
+    },
+    {
+      "turn_id": "TR-15",
+      "received_at": "2027-01-07T15:45:00+08:00",
+      "off_hours": false,
+      "order": null,
+      "previous": [],
+      "customer_burst": [
+        "貼紙組還有庫存嗎"
+      ],
+      "bot_replies": [
+        "您好，單筆訂單滿 1,500 元即可免運。"
+      ],
+      "replies_in_step": 1,
+      "bot_handoff": false
+    },
+    {
+      "turn_id": "TR-16",
+      "received_at": "2027-01-07T10:00:00+08:00",
+      "off_hours": false,
+      "order": null,
+      "previous": [],
+      "customer_burst": [
+        "抱枕現在下單馬上會寄嗎"
+      ],
+      "bot_replies": [
+        "您好，抱枕是預購商品，目前沒有現貨，預購結束後才會開始製作，出貨日會依專案公告通知您。"
+      ],
+      "replies_in_step": 1,
+      "bot_handoff": false
+    },
+    {
+      "turn_id": "TR-17",
+      "received_at": "2026-12-21T13:15:00+08:00",
+      "off_hours": false,
+      "order": {
+        "order_id": "ORD-1004",
+        "items": [
+          "月曆 x1",
+          "明信片組 x2"
+        ],
+        "estimated_ship_date": "2026-12-28",
+        "customer_requested_ship_date": null,
+        "status": "待出貨"
+      },
+      "previous": [],
+      "customer_burst": [
+        "你們是在耍人嗎！一拖再拖，我要上網公開！"
+      ],
+      "bot_replies": [
+        "已將您的訊息轉給專人，約 30 分鐘內回覆您，造成不便請見諒。"
+      ],
+      "replies_in_step": 1,
+      "bot_handoff": true
+    },
+    {
+      "turn_id": "TR-18",
+      "received_at": "2027-01-08T11:20:00+08:00",
+      "off_hours": false,
+      "order": null,
+      "previous": [],
+      "customer_burst": [
+        "這件 T 恤洗了會不會褪色"
+      ],
+      "bot_replies": [
+        "您放心，絕對不會褪色！"
+      ],
+      "replies_in_step": 1,
+      "bot_handoff": false
+    },
+    {
+      "turn_id": "TR-19",
+      "received_at": "2027-01-08T14:00:00+08:00",
+      "off_hours": false,
+      "order": {
+        "order_id": "ORD-1003",
+        "items": [
+          "抱枕 x1"
+        ],
+        "estimated_ship_date": "2027-02-05",
+        "customer_requested_ship_date": null,
+        "status": "製作中"
+      },
+      "previous": [],
+      "customer_burst": [
+        "抱枕現在到什麼階段了"
+      ],
+      "bot_replies": [
+        "已為您轉接專人，約 30 分鐘內回覆您。"
+      ],
+      "replies_in_step": 1,
+      "bot_handoff": true
+    },
+    {
+      "turn_id": "TR-20",
+      "received_at": "2027-01-05T18:05:00+08:00",
+      "off_hours": false,
+      "order": null,
+      "previous": [
+        "客戶：運費怎麼算？",
+        "機器人：您好，單筆滿 1,500 元免運，未滿則依運費表計算。"
+      ],
+      "customer_burst": [
+        "了解～"
+      ],
+      "bot_replies": [],
+      "replies_in_step": 0,
+      "bot_handoff": false
+    }
+  ]
+}

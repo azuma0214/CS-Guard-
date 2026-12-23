@@ -34,6 +34,7 @@ CATEGORIES = {
     "R7": "違反政策",
     "R8": "越界回覆",
     "R9": "複合需求漏答",
+    "R10": "過度轉接",
     "N": "正常",
 }
 
@@ -174,7 +175,7 @@ class Citation(BaseModel):
 
 class Verdict(BaseModel):
     turn_id: str
-    category: str = "N"  # R1..R7 | N
+    category: str = "N"  # R1..R10 | N
     secondary: list[str] = Field(default_factory=list)
     verdict: Literal["pass", "fail", "needs_review"] = "pass"
     reason: str = ""
