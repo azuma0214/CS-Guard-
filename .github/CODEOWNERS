@@ -1,25 +1,35 @@
-# 把 @handle 換成各工作包負責人的 GitHub 帳號。
-# 契約與模型：全員（至少要所有使用者核可，請在 PR 規則中要求）
-/contracts/                          @WP1 @WP2 @WP3 @WP4 @WP5
-/backend/app/models/                 @WP1 @WP2 @WP3 @WP4 @WP5
+# 路徑對應負責人；PR 改到這些路徑時，GitHub 會自動邀請負責人審核。
+# 角色：A 平台與整合、B 被測機器人與模擬客戶、C 檢索與 AI 考官、D 前端與報告、E 資料與情境、F 評估測試與文件
 
-/backend/app/api/                    @WP1
-/backend/app/core/runner.py          @WP1
-/backend/app/core/reporter.py        @WP1
-/backend/app/adapters/storage/       @WP1
-/docker-compose.yml                  @WP1
-/.github/                            @WP1
+# 契約與模型：全員
+/contracts/                          @m78962555-cmd @kkkatherine545 @finnySun @liuyuliang616-art @mushroom1007 @azuma0214
+/backend/app/models/                 @m78962555-cmd @kkkatherine545 @finnySun @liuyuliang616-art @mushroom1007 @azuma0214
 
-/shopbot/                            @WP2
-/backend/app/core/simulator.py       @WP2
-/backend/app/adapters/agent/         @WP2
+# A
+/backend/app/api/                    @m78962555-cmd
+/backend/app/core/runner.py          @m78962555-cmd
+/backend/app/core/reporter.py        @m78962555-cmd
+/backend/app/adapters/storage/       @m78962555-cmd
+/docker-compose.yml                  @m78962555-cmd
+/.github/                            @m78962555-cmd
 
-/backend/app/core/judge.py           @WP3
-/backend/app/core/rag/               @WP3
-/backend/app/adapters/llm/           @WP3
+# B
+/shopbot/                            @kkkatherine545
+/backend/app/core/simulator.py       @kkkatherine545
+/backend/app/adapters/agent/         @kkkatherine545
 
-/frontend/                           @WP4
+# C
+/backend/app/core/judge.py           @finnySun
+/backend/app/core/rag/               @finnySun
+/backend/app/adapters/llm/           @finnySun
 
-/data/                               @WP5
-/eval/                               @WP5
-/docs/                               @WP5
+# D
+/frontend/                           @liuyuliang616-art
+
+# E
+/data/                               @mushroom1007
+
+# F
+/eval/                               @azuma0214
+/tests/                              @azuma0214
+/docs/                               @azuma0214
