@@ -9,7 +9,7 @@
 
 ```bash
 pip install -r requirements.txt
-python -m pytest -q                      # 57 個測試，全綠
+python -m pytest -q
 python eval/run_injection.py             # 基準版 + D1 至 D9 各跑一次
 uvicorn app.api.main:app --app-dir backend --port 8000   # CS-Guard API
 uvicorn shopbot.app:app --port 8100                       # 被測機器人（獨立服務）
@@ -18,17 +18,34 @@ uvicorn shopbot.app:app --port 8100                       # 被測機器人（�
 API 文件：啟動後開 `http://localhost:8000/docs`。
 想讓 API 改用獨立部署的 ShopBot：`AGENT_BASE_URL=http://localhost:8100`。
 
+## SQLite 執行紀錄（A）
+
+預設使用記憶體。要保留往後的執行結果，請在專案根目錄用 PowerShell 啟動新的 API 程序。
+
+```powershell
+$env:DATABASE_URL = "sqlite:///data/csguard.sqlite"
+.\.venv\Scripts\python.exe -m uvicorn app.api.main:app --app-dir backend --port 8000
+```
+
+SQLite 路徑相對於專案根目錄。直接啟動時請明確設定環境變數，單獨修改 .env 不會載入設定。
+保留 POST /runs 回傳的 run_id，重啟時使用同一個資料庫，以 GET /runs/{run_id} 取回對話、評審、引用與摘要。
+人工標註使用該次回傳的 turn_id，請勿自行拼接。相同標註者重送同一回合會更新原標註。
+若要檢查標註校準結果，使用 GET /runs/{run_id}/calibration。
+訂單與政策仍從原本的 JSON 載入。設為 memory 可切回記憶體，切換不會搬移先前資料。
+容器重建前需另外掛載資料庫所在目錄，避免資料隨容器移除。
+
 ## 已經是真的、與還是 Mock 的
 
 | 部分 | 狀態 | 接手 |
 |---|---|---|
 | 契約模型（`backend/app/models`） | 真的；輸出到 `contracts/` | 全員 |
-| Runner、Reporter、API 路由 | 真的，但儲存是記憶體、同步執行 | A |
+| Runner、Reporter、API 路由 | 同步執行，可選記憶體或 SQLite | A |
 | ShopBot-Mock（缺陷 D1 至 D9、訊息緩衝） | 真的；意圖判斷是關鍵字規則 | B |
 | 模擬客戶 | 腳本式；LLM 變體產生器還沒做 | B |
 | 政策檢索 | **關鍵字版基準線**；向量檢索還沒做 | C |
 | 評審 | **規則式基準線**（會讀標準答案）；`LLMJudge` 只有骨架，沒接真實 LLM | C |
-| LLMAdapter、StorageAdapter(SQLite) | 只有 Mock | C、A |
+| LLMAdapter | 只有 Mock | C |
+| StorageAdapter | 記憶體與 SQLite | A |
 | 前端 | 還沒開始 | D |
 | 資料 | 22 條政策、10 筆訂單、20 個情境，皆為種子 | E |
 

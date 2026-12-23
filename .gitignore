@@ -6,5 +6,6 @@ __pycache__/
 node_modules/
 dist/
 *.sqlite
+*.sqlite-*
 data/annotations/*.csv
 *.db

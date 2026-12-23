@@ -1,7 +1,6 @@
 """REST API 骨架（WP1 維護）。
 
-目前：記憶體儲存、同步執行（Mock 下很快）、規則式評審。
-之後：換 PostgreSQL 版 StorageAdapter、非同步執行、LLM 評審——路由與回應格式不變。
+使用 DATABASE_URL 選擇 SQLite 或記憶體儲存，維持同步執行與規則式評審。
 環境變數 AGENT_BASE_URL 有值時，改用 HTTP 呼叫獨立部署的 ShopBot-Mock。
 """
 from __future__ import annotations
@@ -15,6 +14,7 @@ from fastapi import FastAPI, HTTPException, Query
 from ..adapters.agent.http import HttpAgentAdapter
 from ..adapters.agent.inprocess import InProcessAgentAdapter
 from ..adapters.storage.memory import MemoryStorageAdapter
+from ..adapters.storage.sqlite import SQLiteStorageAdapter
 from ..config import ROOT, load_orders, load_policies, load_scenarios
 from ..core.judge import RuleJudge
 from ..core.rag.retriever import KeywordRetriever
@@ -28,7 +28,14 @@ from shopbot.engine import ShopBot  # noqa: E402
 
 def create_app() -> FastAPI:
     orders, policies, scenarios = load_orders(), load_policies(), load_scenarios()
-    storage = MemoryStorageAdapter(orders, policies)
+    url = os.environ.get("DATABASE_URL", "").strip()
+    if not url or url == "memory":
+        storage = MemoryStorageAdapter(orders, policies)
+    elif url.startswith("sqlite:///") and url not in ("sqlite:///", "sqlite:///:memory:"):
+        path = Path(url.removeprefix("sqlite:///"))
+        storage = SQLiteStorageAdapter(orders, policies, ROOT / path)
+    else:
+        raise ValueError("DATABASE_URL 必須是 memory 或 sqlite:///檔案路徑")
     base_url = os.environ.get("AGENT_BASE_URL")
     agent = HttpAgentAdapter(base_url) if base_url else InProcessAgentAdapter(ShopBot(orders))
     runner = Runner(agent, RuleJudge(scenarios), KeywordRetriever(policies), storage, scenarios)
@@ -74,7 +81,10 @@ def create_app() -> FastAPI:
 
     @app.post("/annotations")
     def add_annotation(ann: Annotation) -> dict:
-        storage.save_annotation(ann)
+        try:
+            storage.save_annotation(ann)
+        except KeyError:
+            raise HTTPException(404, {"code": "not_found", "message": f"沒有回合 {ann.turn_id}"}) from None
         return {"ok": True}
 
     @app.get("/runs/{run_id}/calibration")

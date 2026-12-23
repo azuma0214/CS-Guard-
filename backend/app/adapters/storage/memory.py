@@ -1,4 +1,4 @@
-"""StorageAdapter 的記憶體版（Mock）。WP1 之後補 PostgreSQL 版，介面不變。"""
+"""StorageAdapter 的記憶體版（Mock）。"""
 from __future__ import annotations
 
 from ...models import Annotation, Order, PolicyClause, RunResult, Turn, Verdict
@@ -9,7 +9,7 @@ class MemoryStorageAdapter:
         self._orders = orders
         self._policies = policies
         self._runs: dict[str, RunResult] = {}
-        self._annotations: list[Annotation] = []
+        self._annotations: dict[tuple[str, str], Annotation] = {}
 
     def get_order(self, order_id: str) -> Order | None:
         return self._orders.get(order_id)
@@ -33,13 +33,12 @@ class MemoryStorageAdapter:
         return list(run.verdicts) if run else []
 
     def save_annotation(self, ann: Annotation) -> None:
-        self._annotations = [
-            a for a in self._annotations if not (a.turn_id == ann.turn_id and a.annotator == ann.annotator)
-        ]
-        self._annotations.append(ann)
+        if not any(t.turn_id == ann.turn_id for run in self._runs.values() for t in run.turns):
+            raise KeyError(ann.turn_id)
+        self._annotations[ann.turn_id, ann.annotator] = ann
 
     def list_annotations(self, run_id: str | None = None) -> list[Annotation]:
         if run_id is None:
-            return list(self._annotations)
+            return list(self._annotations.values())
         ids = {t.turn_id for t in self.list_turns(run_id)}
-        return [a for a in self._annotations if a.turn_id in ids]
+        return [a for a in self._annotations.values() if a.turn_id in ids]

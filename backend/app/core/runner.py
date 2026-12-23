@@ -52,7 +52,7 @@ class Runner:
         self.top_k = top_k
 
     def run(self, config: RunConfig, run_id: str | None = None) -> RunResult:
-        run_id = run_id or f"R-{uuid.uuid4().hex[:8]}"
+        run_id = run_id or f"R-{uuid.uuid4().hex}"
         ids = config.scenario_ids or list(self.scenarios)
         bot_cfg = {"buffer_window_ms": config.buffer_window_ms, "defects": config.defects}
 
@@ -60,9 +60,9 @@ class Runner:
         verdicts: dict[str, Verdict] = {}
         retrieved: dict[str, list[str]] = {}
 
-        for sid in ids:
+        for position, sid in enumerate(ids):
             sc = self.scenarios[sid]
-            session = f"{run_id}-{sid}"
+            session = f"{run_id}-{position}-{sid}"
             context = {
                 "order_id": sc.order_ref,
                 "off_hours": sc.off_hours,
@@ -76,7 +76,7 @@ class Runner:
                 customer_text = " ".join(m.text or m.marker for m in step.burst)
                 for reply_index, reply in enumerate(resp.replies):
                     turn = Turn(
-                        turn_id=f"T-{sid}-{step_index}-{reply_index}",
+                        turn_id=f"T-{session}-{step_index}-{reply_index}",
                         run_id=run_id,
                         scenario_id=sid,
                         step_index=step_index,
