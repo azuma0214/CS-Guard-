@@ -54,6 +54,24 @@ Invoke-RestMethod -Uri 'http://127.0.0.1:8001/runs' -Method Post -ContentType 'a
 SQLite 的 api_usage 只記時間、操作和情境數，跨程序共用，下一次獲准寫入時清除超過 30 天的紀錄。
 記憶體模式只在同一程序內計數，重啟即清空。正式展示請用同一份 SQLite，勿讓舊版未驗證的服務對外開放。
 
+## 背景測試與進度（A、D）
+
+同步呼叫 `POST /runs` 仍回傳 200。若要背景執行，加上 `?background=true`，使用相同的 JSON 和 X-API-Key。
+例如在已載入金鑰的 PowerShell 執行以下指令。
+
+```powershell
+$base = 'http://127.0.0.1:8001'
+$job = Invoke-RestMethod -Method Post -Uri "$base/runs?background=true" -Headers @{'X-API-Key'=$env:CSGUARD_API_KEY} -ContentType 'application/json' -Body '{"scenario_ids":["SC-001","SC-042"]}'
+Invoke-RestMethod -Uri "$base/runs/$($job.run_id)" | Select-Object status, summary
+```
+
+- 收到 202 後依 Location 或 run_id 每秒查詢一次 GET /runs/{run_id}。queued 等待中，running 執行中，done 和 error 都停止輪詢。
+- summary.total 是要求的情境數，processed 包含已嘗試但失敗的情境，progress_pct 是整數百分比。完成後才提供對話及判定。
+- 部分失敗時仍為 done，前端應檢查 summary.errors，每項含 position（從 0 起算）、scenario_id、code（timeout 或 scenario_error）。失敗情境整段排除，不計入通過率。客服回覆被判為 fail 仍屬執行成功。
+- 全部情境執行失敗時為 error。工作程序異常時 summary.error 為 worker_failed。SQLite 重啟將未完成批次標為 interrupted，保存最後進度，不自動重送或還原未完成批次的對話。記憶體模式重啟後不保留任務。
+- 同一份 SQLite 僅允許一個 API 程序。背景工作依序執行，CSGUARD_QUEUE_CAPACITY 預設 8（含執行中的一批），滿載回 429 queue_full，不扣每日額度。同步請求不進佇列，兩種模式共用 API 配額。
+- CSGUARD_AGENT_TIMEOUT_SECONDS 預設 30，適用於 ShopBot HTTP 單次網路操作。連線失敗、連線或連線池等待逾時、HTTP 429/502/503/504 最多重試兩次。讀寫逾時不重送，避免重複處理對話。模型呼叫另由 LLMAdapter 控制。
+
 ## SQLite 執行紀錄（A）
 
 預設使用記憶體。要保留往後的執行結果，請在專案根目錄用 PowerShell 啟動新的 API 程序。
@@ -75,7 +93,7 @@ SQLite 路徑相對於專案根目錄。直接啟動時請明確設定環境變�
 | 部分 | 狀態 | 接手 |
 |---|---|---|
 | 契約模型（`backend/app/models`） | 真的；輸出到 `contracts/` | 全員 |
-| Runner、Reporter、API 路由 | 同步執行，可選記憶體或 SQLite | A |
+| Runner、Reporter、API 路由 | 同步或背景執行，可選記憶體或 SQLite | A |
 | ShopBot-Mock（缺陷 D1 至 D9、訊息緩衝） | 真的；意圖判斷是關鍵字規則 | B |
 | 模擬客戶 | 腳本式；LLM 變體產生器還沒做 | B |
 | 政策檢索 | **關鍵字版基準線**；向量檢索還沒做 | C |

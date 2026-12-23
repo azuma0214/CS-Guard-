@@ -768,7 +768,20 @@
     },
     "/runs": {
       "post": {
+        "description": "背景模式回傳 202。summary 含 total、processed、progress_pct 和 errors。\n部分情境失敗仍為 done，全部失敗或服務中斷為 error。",
         "operationId": "create_run_runs_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "background",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Background",
+              "type": "boolean"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -790,6 +803,16 @@
             },
             "description": "Successful Response"
           },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunResult"
+                }
+              }
+            },
+            "description": "Queued. Poll GET /runs/{run_id}."
+          },
           "401": {
             "description": "Missing or invalid X-API-Key"
           },
@@ -807,7 +830,7 @@
             "description": "Usage limit reached. Check Retry-After."
           },
           "503": {
-            "description": "Server key not configured. Read only."
+            "description": "Write key not configured or worker unavailable"
           }
         },
         "security": [

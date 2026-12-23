@@ -63,10 +63,14 @@ class SQLiteStorageAdapter:
         ):
             raise ValueError("回合或評審不屬於本次執行")
         with self._connection() as db:
-            db.execute(
-                "INSERT INTO runs(run_id, metadata) VALUES (?, ?)",
+            cursor = db.execute(
+                """INSERT INTO runs(run_id, metadata) VALUES (?, ?)
+                   ON CONFLICT(run_id) DO UPDATE SET metadata=excluded.metadata
+                   WHERE json_extract(runs.metadata, '$.status') IN ('queued','running')""",
                 (run.run_id, run.model_dump_json(exclude={"turns", "verdicts"})),
             )
+            if cursor.rowcount != 1:
+                raise ValueError("不可覆寫已結束的執行紀錄")
             db.executemany(
                 "INSERT INTO turns(turn_id, run_id, position, payload) VALUES (?, ?, ?, ?)",
                 ((t.turn_id, run.run_id, i, t.model_dump_json()) for i, t in enumerate(run.turns)),
@@ -77,13 +81,25 @@ class SQLiteStorageAdapter:
             )
         return run.run_id
 
+    def recover_interrupted(self) -> int:
+        """Run once at service startup while holding the worker lock."""
+        with self._connection() as db:
+            return db.execute(
+                """UPDATE runs SET metadata=json_set(metadata, '$.status', 'error',
+                    '$.summary.error', 'interrupted')
+                   WHERE json_extract(metadata, '$.status') IN ('queued','running')"""
+            ).rowcount
+
     def get_run(self, run_id: str) -> RunResult | None:
         with self._connection() as db:
             row = db.execute("SELECT metadata FROM runs WHERE run_id=?", (run_id,)).fetchone()
         if row is None:
             return None
+        metadata = json.loads(row[0])
+        if metadata["status"] in ("queued", "running"):
+            return RunResult(**metadata)
         # Completed runs are immutable. Only annotations can change after commit.
-        return RunResult(**json.loads(row[0]), turns=self.list_turns(run_id),
+        return RunResult(**metadata, turns=self.list_turns(run_id),
                          verdicts=self.list_verdicts(run_id))
 
     def list_turns(self, run_id: str) -> list[Turn]:

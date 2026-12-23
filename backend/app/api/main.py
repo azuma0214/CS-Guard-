@@ -1,6 +1,6 @@
 """REST API 骨架（WP1 維護）。
 
-使用 DATABASE_URL 選擇 SQLite 或記憶體儲存，維持同步執行與規則式評審。
+使用 DATABASE_URL 選擇 SQLite 或記憶體儲存，支援同步與背景執行。
 環境變數 AGENT_BASE_URL 有值時，改用 HTTP 呼叫獨立部署的 ShopBot-Mock。
 """
 from __future__ import annotations
@@ -9,9 +9,10 @@ import os
 import sys
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query, Response
 
-from .guard import WriteGuard
+from .guard import WriteGuard, positive_limit
+from .jobs import RunQueue
 from ..adapters.agent.http import HttpAgentAdapter
 from ..adapters.agent.inprocess import InProcessAgentAdapter
 from ..adapters.storage.memory import MemoryStorageAdapter
@@ -47,10 +48,14 @@ def create_app() -> FastAPI:
         503: {"description": "Server key not configured. Read only."},
     }
     base_url = os.environ.get("AGENT_BASE_URL")
-    agent = HttpAgentAdapter(base_url) if base_url else InProcessAgentAdapter(ShopBot(orders))
+    agent = (
+        HttpAgentAdapter(base_url, timeout_s=positive_limit("CSGUARD_AGENT_TIMEOUT_SECONDS", 30))
+        if base_url else InProcessAgentAdapter(ShopBot(orders))
+    )
     runner = Runner(agent, RuleJudge(scenarios), KeywordRetriever(policies), storage, scenarios)
 
-    app = FastAPI(title="CS-Guard API", version="0.1.0")
+    jobs = RunQueue(runner, positive_limit("CSGUARD_QUEUE_CAPACITY", 8))
+    app = FastAPI(title="CS-Guard API", version="0.1.0", lifespan=jobs.lifespan)
 
     @app.get("/health")
     def health() -> dict:
@@ -67,8 +72,13 @@ def create_app() -> FastAPI:
             raise HTTPException(404, {"code": "not_found", "message": f"沒有情境 {scenario_id}"})
         return scenarios[scenario_id]
 
-    @app.post("/runs", response_model=RunResult, dependencies=protected, responses=errors)
-    def create_run(config: RunConfig) -> RunResult:
+    @app.post("/runs", response_model=RunResult, dependencies=protected, responses={
+        **errors, 202: {"model": RunResult, "description": "Queued. Poll GET /runs/{run_id}."},
+        503: {"description": "Write key not configured or worker unavailable"},
+    })
+    def create_run(config: RunConfig, response: Response, background: bool = False) -> RunResult:
+        """背景模式回傳 202。summary 含 total、processed、progress_pct 和 errors。
+        部分情境失敗仍為 done，全部失敗或服務中斷為 error。"""
         # Runner treats both [] and null as all scenarios. Count duplicates as work.
         ids = config.scenario_ids or list(scenarios)
         if len(ids) > guard.batch:
@@ -76,6 +86,11 @@ def create_app() -> FastAPI:
         unknown = [s for s in ids if s not in scenarios]
         if unknown:
             raise HTTPException(422, {"code": "unknown_scenario", "message": f"未知情境：{unknown}"})
+        if background:
+            job = jobs.submit(config, len(ids), lambda: guard.reserve("run", len(ids)))
+            response.status_code = 202
+            response.headers["Location"] = f"/runs/{job.run_id}"
+            return job
         guard.reserve("run", len(ids))
         return runner.run(config)
 
