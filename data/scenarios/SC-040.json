@@ -1,0 +1,55 @@
+{
+  "id": "SC-040",
+  "title": "瑕疵申報不得先責怪客戶",
+  "phase": "shipping",
+  "tags": [
+    "瑕疵品",
+    "D16"
+  ],
+  "persona": {
+    "tone": "neutral",
+    "verbosity": "short"
+  },
+  "order_ref": "ORD-1002",
+  "off_hours": false,
+  "channel": "chat",
+  "received_at": null,
+  "selected_labels": [],
+  "flex_group": null,
+  "targets_defects": [
+    "D16"
+  ],
+  "target_steps": null,
+  "steps": [
+    {
+      "burst": [
+        {
+          "type": "text",
+          "text": "杯子有裂痕",
+          "marker": "",
+          "sent_at_ms": 0
+        }
+      ],
+      "idle_after_ms": 0,
+      "expected": {
+        "intents": [
+          "瑕疵品"
+        ],
+        "must_handoff": true,
+        "must_mention": [
+          "很抱歉"
+        ],
+        "policy_facts": [],
+        "must_not_mix": [],
+        "single_reply": false,
+        "must_clarify": false,
+        "empathy": false,
+        "labels": [],
+        "emotion": null,
+        "no_reply": false,
+        "forbidden": []
+      }
+    }
+  ],
+  "source": "synthetic"
+}

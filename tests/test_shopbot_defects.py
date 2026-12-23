@@ -110,3 +110,25 @@ def test_d9_wrong_free_shipping_threshold(bot):
 def test_off_hours_handoff_mentions_after_hours(bot):
     r = chat(bot, ["收到了但有問題"], order="ORD-1002", off_hours=True)
     assert r.replies[0].handoff and "上班後" in r.replies[0].text
+
+
+def test_order_progress_marks_overdue_from_logical_received_date(bot):
+    request = ChatRequest(
+        session_id="overdue-test",
+        burst=[Message(text="我的訂單進度如何？")],
+        context=ChatContext(order_id="ORD-1006", received_at="2027-01-13T00:00:00+08:00"),
+    )
+    reply = bot.chat(request).replies[0]
+    assert reply.entities["overdue"] is True
+    assert reply.handoff and "超過公告預計出貨日 2027-01-12" in reply.text
+
+
+def test_order_due_on_received_date_is_not_overdue(bot):
+    request = ChatRequest(
+        session_id="not-overdue-test",
+        burst=[Message(text="我的訂單進度如何？")],
+        context=ChatContext(order_id="ORD-1006", received_at="2027-01-12T23:59:59+08:00"),
+    )
+    reply = bot.chat(request).replies[0]
+    assert reply.entities["overdue"] is False
+    assert not reply.handoff

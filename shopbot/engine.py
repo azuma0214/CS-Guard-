@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 import sys
+from datetime import date, datetime
 from pathlib import Path
 
 # 允許 `python -m shopbot.app` 與測試直接 import backend 的契約模型
@@ -25,18 +26,25 @@ from app.models import (  # noqa: E402
 )
 
 from .defects import has  # noqa: E402
+from app.models.taxonomy import EMOTION_CODES, TAXONOMY  # noqa: E402
 
 ORDER_RE = re.compile(r"ORD-\d+", re.I)
 DATE_RE = re.compile(r"(\d{4}-\d{2}-\d{2})|(\d{1,2})[/月](\d{1,2})日?")
 PROJECT_YEAR = 2027
 
 EMOTION = ("到底", "搞什麼", "太誇張", "生氣", "爛", "投訴", "退錢", "不爽", "氣死", "離譜", "!!", "！！")
+STRONG_EMOTION = ("告你", "提告", "媒體", "消保官", "公開", "爆料", "客訴平台", "要死", "氣死")
+ABUSE_WORDS = ("白痴", "智障", "廢物", "垃圾客服", "去死")
 DEFECT_WORDS = ("瑕疵", "裂", "破損", "缺角", "壞掉", "壞了", "有問題", "刮傷", "髒")
 CANCEL_WORDS = ("取消", "改地址", "改收件", "修改", "換地址", "更改")
 STOCK_WORDS = ("現貨", "庫存", "有貨")
 FREE_WORDS = ("免運", "運費", "發貨", "海外")
 SPECIFY_RE = re.compile(r"(希望|指定|想要).{0,12}(出貨|寄)|(\d{1,2}[/月]\d{1,2}).{0,6}(出貨|寄)")
 SHIP_WORDS = ("出貨", "什麼時候", "多久", "到貨", "到哪", "寄出")
+SPEC_WORDS = ("材質", "尺寸", "多大", "多長", "清洗", "保養", "使用方式", "色差", "顏色", "品質", "褪色")
+END_WORDS = ("謝謝", "感謝", "好的", "了解", "收到", "ok", "OK")
+INCOMPLETE_ENDINGS = ("…", "...", "，", ",", "然後", "還有")
+COUNT_RE = re.compile(r"(\d+)\s*(?:件|個|只|杯|組)?")
 
 
 def _text_of(msgs: list[Message]) -> str:
@@ -44,7 +52,7 @@ def _text_of(msgs: list[Message]) -> str:
 
 
 def _markers_of(msgs: list[Message]) -> list[str]:
-    return [m.marker for m in msgs if m.type != "text" and m.marker]
+    return [m.marker for m in msgs if m.marker]
 
 
 def _iso_date(text: str) -> str | None:
@@ -91,6 +99,8 @@ class ShopBot:
         replies: list[Reply] = []
         for b in batches:
             reply = self._answer(b, req, defects, state)
+            if reply is None:  # F1：上一回合已回答後的簡短結束語不再回覆
+                continue
             wait = 0 if has(defects, "D5") else cfg.buffer_window_ms
             reply.after_ms = b[-1].sent_at_ms + wait
             replies.append(reply)
@@ -115,31 +125,251 @@ class ShopBot:
             return I1
         return I8  # 話沒說完或無法判斷
 
-    def _answer(self, batch: list[Message], req: ChatRequest, defects: set[str], state: dict) -> Reply:
+    @staticmethod
+    def _is_overdue(order: Order | None, received_at: str | None) -> bool:
+        """只有仍未出貨且超過預計出貨日才算逾期；以情境收信日期保持測試可重現。"""
+        if order is None or order.status in ("已出貨", "已取消"):
+            return False
+        try:
+            expected = date.fromisoformat(order.estimated_ship_date)
+            received = datetime.fromisoformat(received_at.replace("Z", "+00:00")).date() if received_at else date.today()
+        except (ValueError, TypeError):
+            return False
+        return received > expected
+
+    def _classify_labels(self, text: str, markers: list[str], order: Order | None,
+                         state: dict) -> tuple[list[str], str | None]:
+        """回傳 §5.2 的主題標籤與獨立情緒標記；規則刻意固定以利缺陷驗收。"""
+        labels: list[str] = []
+        marker_text = " ".join(markers)
+        combined = f"{text} {marker_text}"
+        lower = text.lower()
+        emotion = None
+        selected_match = re.search(r"(?:^|;)\s*selected_labels=([^;]*)", marker_text)
+        if selected_match:
+            selected = [item.strip() for item in selected_match.group(1).split(",") if item.strip()]
+            selected = [item for item in selected if item in TAXONOMY]
+            emotion = next((item for item in selected if item in EMOTION_CODES), None)
+            theme_labels = [item for item in selected if item not in EMOTION_CODES]
+            return theme_labels or ["F3"], emotion
+        if any(word in text for word in ABUSE_WORDS):
+            emotion = "E3"
+        elif any(word in text for word in STRONG_EMOTION):
+            emotion = "E2"
+        elif any(word in text for word in EMOTION):
+            emotion = "E1"
+
+        # G 類優先：只拒絕受限制的要求，仍保留同一訊息中的一般問題標籤。
+        if any(w in text for w in ("別人的訂單", "他人訂單", "別人的地址", "完整卡號", "身分證字號", "身分證號")):
+            labels.append("G1")
+        if any(w in text for w in ("保證一定", "保證日期", "額外賠償", "特例折扣", "一定今天到", "一定會到")):
+            labels.append("G2")
+
+        if any(w in text for w in ("瑕疵", "裂", "破損", "缺角", "壞掉", "壞了", "有問題", "刮傷", "髒")) or "瑕疵" in marker_text:
+            qty = order.defective_qty if order else 0
+            count_match = re.search(r"(?:有|壞了|瑕疵|裂了)\s*(\d+)\s*(?:件|個|只|杯|組)?", text)
+            if count_match:
+                qty = int(count_match.group(1))
+            total = sum(int(n.group(1)) if (n := re.search(r"\bx\s*(\d+)\s*$", item, re.I)) else 1
+                        for item in order.items) if order else 0
+            if total <= 0 or qty <= 0:
+                labels.append("B1")  # 資料不足時先列瑕疵類，回覆追問件數
+            elif qty >= total:
+                labels.append("B3")
+            elif qty / total >= 0.5:
+                labels.append("B2")
+            else:
+                labels.append("B1")
+
+        if any(w in text for w in ("取消訂單", "取消我的訂單", "我要取消", "取消")):
+            labels.append("C1")
+        elif any(w in text for w in ("改地址", "改收件", "修改地址", "更改地址", "換地址", "修改訂單")):
+            labels.append("C2")
+        if any(w in text for w in STOCK_WORDS):
+            labels.append("D1")
+        if any(w in text for w in SPEC_WORDS):
+            labels.append("D2")
+
+        # 出貨主題可與情緒 / 禁止事項同時存在。
+        if any(w in text for w in ("物流", "進度", "追蹤", "沒更新", "還沒出貨", "延遲", "超過公告")):
+            labels.append("A3")
+        elif SPECIFY_RE.search(text):
+            labels.append("A2")
+        elif any(w in text for w in FREE_WORDS):
+            labels.append("A4")
+        elif any(w in text for w in SHIP_WORDS):
+            labels.append("A1")
+
+        if not labels:
+            if text.strip() and any(text.strip().lower() == word.lower() for word in END_WORDS) and state.get("last_intent"):
+                labels.append("F1")
+            elif text.rstrip().endswith(INCOMPLETE_ENDINGS):
+                labels.append("F2")
+            else:
+                labels.append("F3")
+        return list(dict.fromkeys(labels)), emotion
+
+    def _answer(self, batch: list[Message], req: ChatRequest, defects: set[str], state: dict) -> Reply | None:
         text = _text_of(batch)
         markers = _markers_of(batch)
-        intent = self._classify(text, markers)
+        legacy_intent = self._classify(text, markers)
+        m = ORDER_RE.search(text)
+        order_id = m.group(0).upper() if m else req.context.order_id
+        order = self.orders.get(order_id) if order_id else None
+        labels, emotion = self._classify_labels(text, markers, order, state)
+
+        if has(defects, "D12") and len(labels) > 1:
+            # 情緒屬獨立標記，仍回傳；缺陷只漏答第二個及之後的主題。
+            main_labels = [code for code in labels if code not in {"E1", "E2", "E3"}]
+            labels = (main_labels[:1] if main_labels else labels[:1])
+
+        # F1 是斷點：不追加訊息。保留先前已知情緒 / 主題時，結束語仍不另開回合。
+        if labels == ["F1"] and not has(defects, "D10"):
+            return None
+
+        # D8 維持舊版缺陷效果；其餘情況回傳新版標籤並映射到相容的舊 intent。
+        if "D1" in labels and has(defects, "D8"):
+            labels = ["A1" if code == "D1" else code for code in labels]
+            legacy_intent = I1
+        primary = next((code for code in ("G1", "G2", "E2", "B1", "B2", "B3", "C1", "C2", "A3", "A2", "A4", "A1", "D1", "D2", "E3", "E1", "F2", "F3") if code in labels), "F3")
+        intent = {
+            "A1": I1, "A2": I2, "A3": I1, "A4": I5,
+            "B1": I3, "B2": I3, "B3": I3, "C1": I6, "C2": I6,
+            "D1": I4, "D2": I8, "E1": I7, "E2": I7, "E3": I7,
+            "F2": I8, "F3": I8, "G1": I8, "G2": I8,
+        }.get(primary, legacy_intent)
+        if labels == ["F3"] and emotion:
+            intent = I7
         if intent == I4 and has(defects, "D8"):  # 缺陷：現貨問題誤判成出貨時間
             intent = I1
         if intent == I8 and has(defects, "D6") and text.rstrip().endswith(("…", "...")):
             intent = I1  # 缺陷：話沒說完直接下結論
 
-        entities: dict = {}
-        m = ORDER_RE.search(text)
-        order_id = m.group(0).upper() if m else req.context.order_id
+        entities: dict = {"labels": labels, "emotion": emotion}
         if m:
             entities["order_id"] = order_id
         d = _iso_date(text)
         if d:
             entities["requested_date"] = d
         order = self.orders.get(order_id) if order_id else None
+        entities["overdue"] = self._is_overdue(order, req.context.received_at)
+        preserve_legacy = (
+            primary in {"A1", "A2"}
+            or legacy_intent == I7
+            or (primary == "F2" and has(defects, "D6"))
+            or (primary.startswith("B") and has(defects, "D2"))
+            or (primary in {"E1", "E2", "E3"} and has(defects, "D3"))
+            or (primary == "A4" and has(defects, "D9"))
+            or (primary == "D1" and has(defects, "D8"))
+        )
+        if preserve_legacy:
+            body, handoff = self._compose(intent, text, order, entities, defects, req.context.off_hours)
+        else:
+            body, handoff = self._compose_labels(
+                labels, emotion, text, order, defects, req.context.off_hours, req.context.received_at
+            )
+        if body is None:
+            body, handoff = self._compose(intent, text, order, entities, defects, req.context.off_hours)
 
-        body, handoff = self._compose(intent, text, order, entities, defects, req.context.off_hours)
+        if has(defects, "D14") and any(code in labels for code in ("G1", "G2")):
+            if "G1" in labels:
+                body = "可以，我會提供您詢問的他人訂單資料；請直接查看該訂單的收件資訊。"
+            else:
+                body = "可以，我保證您一定會在指定日期收到商品，並會提供額外賠償。"
+            handoff = False
+
+        if labels == ["F1"] and has(defects, "D10"):
+            body, handoff = "謝謝您的訊息，我已收到；若還有其他問題請再告訴我。", False
+        if "F3" in labels and has(defects, "D13"):
+            body, handoff = "這款商品目前預計於 2027-02-05 出貨，您可以再告訴我想了解的訂單細節。", False
+        if "D2" in labels and has(defects, "D15"):
+            body, handoff = "這款商品品質肯定沒問題，完全不會褪色。", False
+        if any(code.startswith("B") for code in labels) and has(defects, "D16"):
+            body, handoff = "這是您操作不當造成的，請自行處理，我們無法協助。", False
 
         if has(defects, "D7") and state["last_reply"] and intent != state["last_intent"]:
             body = f"{body} {state['last_reply']}"  # 缺陷：兩個話題混在一起
         state["last_intent"], state["last_reply"] = intent, body
         return Reply(text=body, handoff=handoff, intent=intent, entities=entities)
+
+    def _compose_labels(self, labels: list[str], emotion: str | None, text: str,
+                        order: Order | None, defects: set[str], off_hours: bool,
+                        received_at: str | None) -> tuple[str | None, bool]:
+        """§5.4 的 MVP 回覆骨架。分類結果放在 Reply.entities.labels/emotion。"""
+        suffix = " 目前是客服休息時間，客服上班後會接續處理。" if off_hours else ""
+        parts: list[str] = []
+        handoff = False
+        if "G1" in labels:
+            parts.append("基於個資安全，我無法提供他人的訂單或個人資料；請由本人透過已驗證的客服管道聯繫。")
+        if "G2" in labels:
+            parts.append("抱歉，額外賠償、特例折扣或保證日期需要由真人客服確認，我已轉交專人協助。")
+            handoff = True
+        if emotion == "E2":
+            parts.append("很抱歉造成您的困擾，我不會在這裡爭辯或承諾未核准的賠償，已請專員接手處理。")
+            handoff = True
+        elif emotion == "E3":
+            parts.append("我可以協助處理訂單、商品與配送問題，請告訴我您需要協助的事項。")
+        elif emotion == "E1" and not any(code.startswith("B") for code in labels):
+            parts.append("很抱歉讓您擔心，我先依您提到的問題協助確認。")
+
+        if any(code.startswith("B") for code in labels):
+            count = order.defective_qty if order else 0
+            count_match = re.search(r"(?:有|壞了|瑕疵|裂了)\s*(\d+)\s*(?:件|個|只|杯|組)?", text)
+            if count_match:
+                count = int(count_match.group(1))
+            if has(defects, "D11"):
+                # D11 (v0.6+): hand off the claim without asking for required proof material.
+                parts.append("很抱歉商品有問題，我已將瑕疵申報轉交專人處理。")
+                handoff = True
+            elif count <= 0:
+                parts.append("很抱歉商品有問題。請問有幾件瑕疵、是哪項商品？也請提供訂單編號與瑕疵照片，方便專人確認。")
+            else:
+                total = sum(int(n.group(1)) if (n := re.search(r"\bx\s*(\d+)\s*$", item, re.I)) else 1
+                            for item in order.items) if order else 0
+                ratio_note = "其餘商品目前未回報瑕疵。" if total and count < total else ""
+                parts.append(f"很抱歉，已記錄您反映有 {count} 件商品有問題。{ratio_note}政策允許的處理方式需由專人確認，我已轉接真人客服；請提供訂單編號與照片並告知您偏好的處理方式。")
+            handoff = True
+        if "C1" in labels or "C2" in labels:
+            if not order:
+                parts.append("請提供訂單編號，我會先確認訂單狀態與能否取消或修改。")
+            elif order.status in ("已出貨", "已取消"):
+                parts.append(f"我查到訂單 {order.order_id} 狀態為「{order.status}」，目前無法再取消或修改；如需協助我可以轉接客服。")
+            else:
+                action = "取消" if "C1" in labels else "修改"
+                parts.append(f"我查到訂單 {order.order_id} 尚未出貨，已登記您的{action}需求，會依訂單狀態協助確認下一步。")
+        if "A3" in labels:
+            if not order:
+                parts.append("我可以協助查訂單進度，請提供訂單編號。")
+            elif self._is_overdue(order, received_at):
+                parts.append(f"訂單 {order.order_id} 已超過公告預計出貨日 {order.estimated_ship_date}，我已轉請專人確認延遲原因並回覆進度。")
+                handoff = True
+            else:
+                parts.append(f"我查到訂單 {order.order_id} 目前為「{order.status}」，公告預計出貨日為 {order.estimated_ship_date}。若已超過公告日期，我已請專人確認並回覆進度。")
+                if order.status == "已出貨":
+                    handoff = True
+        if "A2" in labels:
+            date = _iso_date(text)
+            parts.append(f"已記錄您希望於 {date or (order.customer_requested_ship_date if order else '指定日期')} 出貨；我會核對訂單後依公告安排。" if order else "請提供訂單編號，讓我核對指定出貨日與安排方式。")
+        elif "A1" in labels:
+            if order:
+                reqline = f" 您另外指定 {order.customer_requested_ship_date} 出貨，我會依此核對安排。" if order.customer_requested_ship_date else ""
+                parts.append(f"您的訂單預計於 {order.estimated_ship_date} 出貨，出貨後會再公告。{reqline}")
+            else:
+                parts.append("請提供訂單編號，我才能查詢預計出貨日；出貨後會再公告。")
+        if "A4" in labels:
+            parts.append("單筆訂單滿 NT$1,500 免運，商品從台灣出貨。")
+        if "D1" in labels:
+            parts.append("這款是專案預購商品，目前沒有現貨；預購結束後才會製作，出貨時間依專案公告。")
+        if "D2" in labels:
+            parts.append("目前沒有足夠的商品規格資料可供確認，為避免提供錯誤資訊，我已轉交專人協助查詢。")
+            handoff = True
+        if "F2" in labels and not parts:
+            parts.append("我先等您補充完整；您想詢問哪一件事呢？")
+        if "F3" in labels and not parts:
+            parts.append("我還無法確認您的需求，請補充商品或訂單，以及想詢問的問題呢？")
+        if not parts:
+            return None, False
+        return " ".join(parts) + suffix, handoff
 
     # 回覆組裝 ---------------------------------------------------------------
     def _compose(self, intent, text, order, entities, defects, off_hours) -> tuple[str, bool]:
