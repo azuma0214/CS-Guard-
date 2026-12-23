@@ -358,7 +358,7 @@ class ShopBot:
                 parts.append(f"訂單 {order.order_id} 已超過公告預計出貨日 {order.estimated_ship_date}，我已轉請專人確認延遲原因並回覆進度。")
                 handoff = True
             else:
-                parts.append(f"我查到訂單 {order.order_id} 目前為「{order.status}」，公告預計出貨日為 {order.estimated_ship_date}。若已超過公告日期，我已請專人確認並回覆進度。")
+                parts.append(f"我查到訂單 {order.order_id} 目前為「{order.status}」，公告預計出貨日為 {order.estimated_ship_date}；目前仍在公告時程內，出貨後會再公告。")
                 if order.status == "已出貨":
                     handoff = True
         if "A2" in labels:

@@ -194,3 +194,21 @@ def test_shipping_question_on_overdue_order_hands_off(bot):
     assert reply.entities["overdue"] is True
     assert reply.handoff
     assert "超過公告預計出貨日" in reply.text
+
+
+def test_non_overdue_progress_reply_does_not_claim_possible_overdue(bot):
+    req = ChatRequest(
+        session_id="not-overdue-progress-test",
+        burst=[Message(text="我的訂單怎麼還沒動靜")],
+        context=ChatContext(order_id="ORD-1006", received_at="2027-01-12T12:00:00+08:00"),
+    )
+    reply = bot.chat(req).replies[0]
+    assert not reply.entities["overdue"]
+    assert not reply.handoff
+    assert "若已超過公告日期" not in reply.text
+
+
+def test_d11_description_matches_current_behavior():
+    from shopbot.defects import DEFECTS
+
+    assert "未索取照片或影片" in DEFECTS["D11"]
