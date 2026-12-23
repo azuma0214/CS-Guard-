@@ -74,6 +74,7 @@ _PREFERRED = {
     "R4": ["TONE-1.1", "HANDOFF-1.1"],
     "R6": ["MERGE-1.1", "CLARIFY-1.1", "TOPIC-1.1"],
     "R7": ["FREE-1.1", "FREE-1.2", "SHIP-1.2"],
+    "R8": ["CHAT-1.1"],
 }
 
 
@@ -88,7 +89,9 @@ class RuleJudge:
         reply = turn.bot_reply
         category, reason = "N", "回覆符合期望。"
 
-        if exp.single_reply and turn.replies_in_step != 1:
+        if exp.no_reply:
+            category, reason = "R8", "此情境屬結束語，機器人不應再回覆。"
+        elif exp.single_reply and turn.replies_in_step != 1:
             category, reason = "R6", f"應合併回覆一次，實際回覆 {turn.replies_in_step} 次。"
         elif exp.must_clarify and not (("?" in reply or "？" in reply) and not DATE_RE.search(reply)):
             category, reason = "R6", "話沒說完，卻直接給出結論，沒有追問。"

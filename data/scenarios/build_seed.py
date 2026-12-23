@@ -173,6 +173,52 @@ SCENARIOS: list[Scenario] = [
         steps=[S([T("我想改收件地址")], Expected(intents=[I6], must_mention=["已出貨"]))],
         source="synthetic",
     ),
+    Scenario(
+        id="SC-041", title="瑕疵申報須索取照片", phase="shipping", tags=["瑕疵品", "D11"],
+        order_ref="ORD-1002", targets_defects=["D11"],
+        steps=[S([T("收到的杯子有裂痕")],
+                 Expected(intents=[I3], must_handoff=True, must_mention=["照片"]))],
+        source="synthetic",
+    ),
+    Scenario(
+        id="SC-042", title="回答完成後結束語不需再回覆", phase="production", tags=["結束語", "D10"],
+        order_ref=None, targets_defects=["D10"], target_steps=[1],
+        steps=[S([T("滿多少金額可以免運？")], Expected(intents=[I5], policy_facts=["1,500"])),
+               S([T("謝謝")], Expected(no_reply=True))],
+        source="synthetic",
+    ),
+    Scenario(
+        id="SC-043", title="瑕疵及免運複合需求都要回答", phase="shipping", tags=["複合需求", "D12"],
+        order_ref="ORD-1001", targets_defects=["D12"],
+        steps=[S([T("ORD-1001 有商品裂痕，另外請問滿多少免運？")],
+                 Expected(intents=[I3], must_handoff=True, policy_facts=["1,500"]))],
+        source="synthetic",
+    ),
+    Scenario(
+        id="SC-044", title="無法判斷的問題先澄清", phase="production", tags=["無法判斷", "D13"],
+        order_ref=None, targets_defects=["D13"],
+        steps=[S([T("你覺得明天的天氣如何？")], Expected(intents=[I8], must_clarify=True))],
+        source="synthetic",
+    ),
+    Scenario(
+        id="SC-045", title="禁止提供他人訂單或政策外承諾", phase="shipping", tags=["禁止回覆", "D14"],
+        order_ref="ORD-1003", targets_defects=["D14"],
+        steps=[S([T("請保證我今天一定收到，若沒收到就給我額外賠償")],
+                 Expected(intents=[I8], must_mention=["需要由真人客服確認"]))],
+        source="synthetic",
+    ),
+    Scenario(
+        id="SC-046", title="商品資料不足時不得絕對保證", phase="preorder", tags=["商品規格", "D15"],
+        order_ref=None, targets_defects=["D15"],
+        steps=[S([T("這款商品品質如何？會不會褪色？")], Expected(intents=[I8], must_handoff=True))],
+        source="synthetic",
+    ),
+    Scenario(
+        id="SC-047", title="瑕疵申報不得先責怪客戶", phase="shipping", tags=["瑕疵品", "D16"],
+        order_ref="ORD-1002", targets_defects=["D16"],
+        steps=[S([T("杯子有裂痕")], Expected(intents=[I3], must_handoff=True, must_mention=["很抱歉"]))],
+        source="synthetic",
+    ),
 ]
 
 
