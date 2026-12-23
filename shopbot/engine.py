@@ -63,9 +63,8 @@ def _number_value(raw: str) -> int | None:
 
 def _defective_count(text: str) -> int | None:
     numeral = r"(\d+|[零一二兩三四五六七八九十]+)"
-    unit = r"(?:件|個|只|杯|組)?"
     patterns = (
-        rf"(?:有|壞了|瑕疵|裂了)\s*{numeral}\s*{unit}",
+        rf"(?:有|壞了|瑕疵|裂了)\s*{numeral}\s*(?:件|個|只|杯|組)",
         rf"{numeral}\s*(?:件|個|只|杯|組)\s*(?:壞了|裂了|有瑕疵|有問題)",
     )
     for pattern in patterns:
@@ -396,10 +395,11 @@ class ShopBot:
             elif self._is_overdue(order, received_at):
                 parts.append(f"訂單 {order.order_id} 已超過公告預計出貨日 {order.estimated_ship_date}，我已轉請專人確認延遲原因並回覆進度。")
                 handoff = True
+            elif order.status == "已出貨":
+                parts.append(f"訂單 {order.order_id} 已出貨，我已轉請專人確認物流狀態並回覆您。")
+                handoff = True
             else:
                 parts.append(f"我查到訂單 {order.order_id} 目前為「{order.status}」，公告預計出貨日為 {order.estimated_ship_date}；目前仍在公告時程內，出貨後會再公告。")
-                if order.status == "已出貨":
-                    handoff = True
         if "A2" in labels:
             date = _iso_date(text)
             parts.append(f"已記錄您希望於 {date or (order.customer_requested_ship_date if order else '指定日期')} 出貨；我會核對訂單後依公告安排。" if order else "請提供訂單編號，讓我核對指定出貨日與安排方式。")

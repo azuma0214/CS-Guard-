@@ -247,3 +247,29 @@ def test_non_overdue_progress_reply_does_not_claim_possible_overdue(bot):
 
 def test_d11_description_matches_current_behavior():
     assert "未索取照片或影片" in DEFECTS["D11"]
+
+
+def test_shipped_order_with_stale_tracking_is_handed_to_staff(bot):
+    req = ChatRequest(
+        session_id="shipped-tracking-test",
+        burst=[Message(text="物流都沒更新")],
+        context=ChatContext(order_id="ORD-1002", received_at="2027-01-03T12:00:00+08:00"),
+    )
+    reply = bot.chat(req).replies[0]
+    assert reply.handoff
+    assert "ORD-1002 已出貨" in reply.text
+    assert "專人確認物流狀態" in reply.text
+    assert "仍在公告時程內" not in reply.text
+
+
+@pytest.mark.parametrize("text", ["收到有三天了，發現壞了", "有一點裂痕"])
+def test_defect_count_requires_a_quantity_unit(bot, text):
+    req = ChatRequest(
+        session_id=f"count-unit-test-{text}",
+        burst=[Message(text=text)],
+        context=ChatContext(order_id="ORD-1001"),
+    )
+    reply = bot.chat(req).replies[0]
+    assert "B1" in reply.entities["labels"]
+    assert "有 3 件商品有問題" not in reply.text
+    assert "有 1 件商品有問題" not in reply.text
