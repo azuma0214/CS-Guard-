@@ -1,4 +1,4 @@
-"""規格書 §9.3 的驗證規則，以及 LLMJudge 骨架（對應 BDD SC-016、SC-017）。"""
+"""規格書 §9.3 的驗證規則，以及 LLMJudge 骨架（對應 BDD JT-01、JT-02）。"""
 import json
 
 from app.adapters.llm.mock import MockLLMAdapter
@@ -24,7 +24,7 @@ def verdict(**kw):
     return Verdict(**base)
 
 
-def test_citation_not_in_retrieval_becomes_needs_review():  # SC-016
+def test_citation_not_in_retrieval_becomes_needs_review():  # JT-01
     v = finalize(verdict(citations=[Citation(type="policy_clause", ref="SHIP-9.9")]), ORDER, CLAUSES)
     assert v.verdict == "needs_review" and not v.citation_valid and v.reason.startswith("無依據")
 
@@ -44,7 +44,7 @@ def test_fail_without_citation_needs_review():
     assert v.verdict == "needs_review"
 
 
-def test_low_confidence_needs_review():  # SC-017
+def test_low_confidence_needs_review():  # JT-02
     v = finalize(verdict(confidence=0.4), ORDER, CLAUSES)
     assert v.verdict == "needs_review" and "0.40" in v.reason
 

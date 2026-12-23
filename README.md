@@ -1,7 +1,7 @@
 # CS-Guard
 
 電商客服 AI 上線前稽核平台（專案預購型電商）。
-本倉庫是專案骨架：**全 Mock 就能從情境跑到判定**，各工作包把自己的 Mock 換成真實實作即可。
+本倉庫是專案骨架：**全 Mock 就能從情境跑到判定**，各角色把自己的 Mock 換成真實實作即可。
 
 文件：`docs/CS-Guard-spec.md`（規格書）、`docs/CS-Guard-architecture.md`（架構與分工）、`docs/annotation-guide.md`（標註準則 v0）。
 
@@ -9,7 +9,7 @@
 
 ```bash
 pip install -r requirements.txt
-python -m pytest -q                      # 48 個測試，全綠
+python -m pytest -q                      # 57 個測試，全綠
 python eval/run_injection.py             # 基準版 + D1 至 D9 各跑一次
 uvicorn app.api.main:app --app-dir backend --port 8000   # CS-Guard API
 uvicorn shopbot.app:app --port 8100                       # 被測機器人（獨立服務）
@@ -23,14 +23,14 @@ API 文件：啟動後開 `http://localhost:8000/docs`。
 | 部分 | 狀態 | 接手 |
 |---|---|---|
 | 契約模型（`backend/app/models`） | 真的；輸出到 `contracts/` | 全員 |
-| Runner、Reporter、API 路由 | 真的，但儲存是記憶體、同步執行 | WP1 |
-| ShopBot-Mock（缺陷 D1 至 D9、訊息緩衝） | 真的；意圖判斷是關鍵字規則 | WP2 |
-| 模擬客戶 | 腳本式；LLM 變體產生器還沒做 | WP2 |
-| 政策檢索 | **關鍵字版基準線**；向量檢索還沒做 | WP3 |
-| 評審 | **規則式基準線**（會讀標準答案）；`LLMJudge` 只有骨架，沒接真實 LLM | WP3 |
-| LLMAdapter、StorageAdapter(PostgreSQL) | 只有 Mock | WP3、WP1 |
-| 前端 | 還沒開始 | WP4 |
-| 資料 | 22 條政策、10 筆訂單、20 個情境，皆為種子 | WP5 |
+| Runner、Reporter、API 路由 | 真的，但儲存是記憶體、同步執行 | A |
+| ShopBot-Mock（缺陷 D1 至 D9、訊息緩衝） | 真的；意圖判斷是關鍵字規則 | B |
+| 模擬客戶 | 腳本式；LLM 變體產生器還沒做 | B |
+| 政策檢索 | **關鍵字版基準線**；向量檢索還沒做 | C |
+| 評審 | **規則式基準線**（會讀標準答案）；`LLMJudge` 只有骨架，沒接真實 LLM | C |
+| LLMAdapter、StorageAdapter(SQLite) | 只有 Mock | C、A |
+| 前端 | 還沒開始 | D |
+| 資料 | 22 條政策、10 筆訂單、20 個情境，皆為種子 | E |
 
 > **不要把 `run_injection.py` 的 100% 偵測率當成系統成效。**
 > 規則式評審會讀情境的 expected，等於看過答案。它的用途是證明流程通、缺陷行為正確。
@@ -38,13 +38,14 @@ API 文件：啟動後開 `http://localhost:8000/docs`。
 
 ## 資料夾與負責人
 
-| 路徑 | 工作包 |
+| 路徑 | 角色 |
 |---|---|
-| `backend/app/api`、`core/runner.py`、`core/reporter.py`、`adapters/storage`、`docker-compose.yml`、`.github` | WP1 |
-| `shopbot/`、`core/simulator.py`、`adapters/agent` | WP2 |
-| `core/judge.py`、`core/rag/`、`adapters/llm` | WP3 |
-| `frontend/`（尚未建立） | WP4 |
-| `data/`、`eval/`、`docs/`、`tests/` 的情境與驗收 | WP5 |
+| `backend/app/api`、`core/runner.py`、`core/reporter.py`、`adapters/storage`、`docker-compose.yml`、`.github` | A |
+| `shopbot/`、`core/simulator.py`、`adapters/agent` | B |
+| `core/judge.py`、`core/rag/`、`adapters/llm` | C |
+| `frontend/`（尚未建立） | D |
+| `data/` | E |
+| `eval/`、`tests/`、`docs/` | F |
 | `contracts/`、`backend/app/models` | 全員（改動需全員同意） |
 
 ## 契約怎麼改
@@ -63,7 +64,7 @@ API 文件：啟動後開 `http://localhost:8000/docs`。
 
 - 金鑰只放環境變數，`.env` 不提交。
 - 不使用真實客戶資料；訪談只取模式，引用需匿名且已同意。
-- `main` 不直接推送；PR 至少一位**不同工作包**的人審核。
+- `main` 不直接推送；PR 至少一位**不同角色**的人審核。
 
 ## 與規格書的差異（已於規格書 v0.2 同步）
 
@@ -79,4 +80,5 @@ API 文件：啟動後開 `http://localhost:8000/docs`。
 - `Scenario` 新增 `channel`（chat、form、email）、`received_at`、`selected_labels`。
 - `Order` 新增 `defective_qty`；`Annotation` 新增 `labels`、`emotion`；`ChatContext` 新增 `channel`、`received_at`。
 - 風險類別新增 R8 越界回覆、R9 複合需求漏答。
+- 規格 v0.7 已定、程式或資料還沒跟上的清單，見規格書 §16.4。
 - 尚未做：ShopBot 的新分類行為與 D10 至 D16、SC-019 至 SC-033 的種子情境、評審依應對規範評分。
