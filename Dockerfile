@@ -1,6 +1,12 @@
 FROM python:3.12-slim
 WORKDIR /srv
+ENV PYTHONPATH=/srv/backend:/srv PYTHONDONTWRITEBYTECODE=1
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
-COPY . .
-ENV PYTHONPATH=/srv/backend:/srv
+RUN pip install --no-cache-dir -r requirements.txt && mkdir /srv/state && chown 10001:10001 /srv/state
+COPY backend/ backend/
+COPY shopbot/ shopbot/
+COPY eval/ eval/
+COPY data/orders/ data/orders/
+COPY data/policies/ data/policies/
+COPY data/scenarios/ data/scenarios/
+USER 10001:10001

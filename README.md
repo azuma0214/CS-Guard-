@@ -20,6 +20,26 @@ uvicorn shopbot.app:app --port 8100                       # 被測機器人（�
 API 文件：啟動後開 `http://localhost:8000/docs`。
 想讓 API 改用獨立部署的 ShopBot：`AGENT_BASE_URL=http://localhost:8100`。
 
+## Docker Compose 啟動（A）
+
+在專案根目錄執行 `docker compose up --build -d --wait`。不需要本機 Python。
+預設僅供查詢，若要寫入，先依下節設定 `CSGUARD_API_KEY` 再執行啟動指令。
+
+- 開啟 [API 文件](http://127.0.0.1:18000/docs)。ShopBot 僅在 Compose 網路提供服務，健康檢查通過後 API 才會啟動。
+- Compose 固定使用內部 ShopBot 與獨立的 SQLite 磁碟區 `state`，不會沿用本機的資料庫與 Agent 網址。
+- 用 `docker compose ps` 看狀態，`docker compose logs --tail 80` 查錯。用 `docker compose down` 停止並保留資料，請勿加 `-v`，以免刪除資料。
+- A 分支推送、main 推送或 PR 會執行測試及容器驗證。CI 使用臨時金鑰，完成後清除 CI 專用磁碟區。
+
+已在 PowerShell 載入相同金鑰並備妥 Python 時，可選擇執行以下驗證。會使用兩次批次額度，並重建 API，請先等其他工作完成。
+
+```powershell
+$runId = .\.venv\Scripts\python.exe scripts/smoke_compose.py
+if ($LASTEXITCODE -ne 0) { throw 'Smoke test failed' }
+docker compose up -d --no-deps --force-recreate --wait api
+if ($LASTEXITCODE -ne 0) { throw 'API restart failed' }
+.\.venv\Scripts\python.exe scripts/smoke_compose.py --verify $runId
+```
+
 ## 寫入權限與用量限制（A，規格 §11.1）
 
 `POST /runs`、`POST /annotations` 都要帶 `X-API-Key` 標頭。GET 端點維持公開查詢，僅適用於虛構資料。
@@ -35,7 +55,7 @@ if (!(Test-Path .env)) {
 $env:CSGUARD_API_KEY = (Get-Content .env | Where-Object { $_ -match '^CSGUARD_API_KEY=' } | Select-Object -First 1) -replace '^CSGUARD_API_KEY=', ''
 ```
 
-直接啟動 uvicorn 時在同一個視窗執行上面的載入指令。使用 Docker Compose 時由 api 的 env_file 載入。
+直接啟動 uvicorn 時在同一個視窗執行上面的載入指令。使用 Docker Compose 時會自動讀取 .env，僅傳入上列金鑰及下表的限制設定。
 在已載入金鑰的本機視窗可用以下指令驗證，請依服務位置調整連接埠。
 
 ```powershell
