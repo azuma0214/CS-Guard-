@@ -191,7 +191,7 @@ SCENARIOS: list[Scenario] = [
         id="SC-043", title="瑕疵及免運複合需求都要回答", phase="shipping", tags=["複合需求", "D12"],
         order_ref="ORD-1001", targets_defects=["D12"],
         steps=[S([T("ORD-1001 有商品裂痕，另外請問滿多少免運？")],
-                 Expected(intents=[I3], must_handoff=True, policy_facts=["1,500"]))],
+                 Expected(intents=[I3], must_handoff=True, must_mention=["1,500"]))],
         source="synthetic",
     ),
     Scenario(
