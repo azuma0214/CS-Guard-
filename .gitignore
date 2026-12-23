@@ -7,3 +7,4 @@ node_modules/
 dist/
 *.sqlite
 data/annotations/*.csv
+*.db
