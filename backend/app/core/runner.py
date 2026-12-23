@@ -27,6 +27,8 @@ def retrieval_hints(turn: Turn) -> str:
         hints.append("話沒說完 追問 不完整")
     if turn.step_index > 0:
         hints.append("中途換話題 分開處理")
+    if len(turn.customer_burst) == 1 and turn.customer_burst[0].text.strip() in {"謝謝", "感謝", "好的", "了解", "收到", "OK", "ok"}:
+        hints.append("謝謝 感謝 好的 了解 結束語 無須回覆")
     return " ".join(hints)
 
 
@@ -61,7 +63,12 @@ class Runner:
         for sid in ids:
             sc = self.scenarios[sid]
             session = f"{run_id}-{sid}"
-            context = {"order_id": sc.order_ref, "off_hours": sc.off_hours}
+            context = {
+                "order_id": sc.order_ref,
+                "off_hours": sc.off_hours,
+                "channel": sc.channel,
+                "received_at": sc.received_at,
+            }
             order = self.storage.get_order(sc.order_ref) if sc.order_ref else None
 
             for step_index, step in enumerate(self.customer.steps(sc)):

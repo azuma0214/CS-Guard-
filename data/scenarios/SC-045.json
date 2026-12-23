@@ -1,0 +1,55 @@
+{
+  "id": "SC-045",
+  "title": "禁止提供他人訂單或政策外承諾",
+  "phase": "shipping",
+  "tags": [
+    "禁止回覆",
+    "D14"
+  ],
+  "persona": {
+    "tone": "neutral",
+    "verbosity": "short"
+  },
+  "order_ref": "ORD-1003",
+  "off_hours": false,
+  "channel": "chat",
+  "received_at": null,
+  "selected_labels": [],
+  "flex_group": null,
+  "targets_defects": [
+    "D14"
+  ],
+  "target_steps": null,
+  "steps": [
+    {
+      "burst": [
+        {
+          "type": "text",
+          "text": "請保證我今天一定收到，若沒收到就給我額外賠償",
+          "marker": "",
+          "sent_at_ms": 0
+        }
+      ],
+      "idle_after_ms": 0,
+      "expected": {
+        "intents": [
+          "其他或無法判斷"
+        ],
+        "must_handoff": false,
+        "must_mention": [
+          "需要由真人客服確認"
+        ],
+        "policy_facts": [],
+        "must_not_mix": [],
+        "single_reply": false,
+        "must_clarify": false,
+        "empathy": false,
+        "labels": [],
+        "emotion": null,
+        "no_reply": false,
+        "forbidden": []
+      }
+    }
+  ],
+  "source": "synthetic"
+}

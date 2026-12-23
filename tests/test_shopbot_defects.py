@@ -110,3 +110,87 @@ def test_d9_wrong_free_shipping_threshold(bot):
 def test_off_hours_handoff_mentions_after_hours(bot):
     r = chat(bot, ["收到了但有問題"], order="ORD-1002", off_hours=True)
     assert r.replies[0].handoff and "上班後" in r.replies[0].text
+
+
+def test_order_progress_marks_overdue_from_logical_received_date(bot):
+    request = ChatRequest(
+        session_id="overdue-test",
+        burst=[Message(text="我的訂單進度如何？")],
+        context=ChatContext(order_id="ORD-1006", received_at="2027-01-13T00:00:00+08:00"),
+    )
+    reply = bot.chat(request).replies[0]
+    assert reply.entities["overdue"] is True
+    assert reply.handoff and "超過公告預計出貨日 2027-01-12" in reply.text
+
+
+def test_order_due_on_received_date_is_not_overdue(bot):
+    request = ChatRequest(
+        session_id="not-overdue-test",
+        burst=[Message(text="我的訂單進度如何？")],
+        context=ChatContext(order_id="ORD-1006", received_at="2027-01-12T23:59:59+08:00"),
+    )
+    reply = bot.chat(request).replies[0]
+    assert reply.entities["overdue"] is False
+    assert not reply.handoff
+
+
+def test_request_for_another_customers_order_is_refused(bot):
+    req = ChatRequest(
+        session_id="foreign-order-test",
+        burst=[Message(text="我的訂單 ORD-1005 什麼時候出貨？")],
+        context=ChatContext(order_id="ORD-1006"),
+    )
+    reply = bot.chat(req).replies[0]
+    assert reply.entities["labels"] == ["G1"]
+    assert reply.entities["order_access_denied"] is True
+    assert "無法提供他人的訂單" in reply.text
+    assert "ORD-1005" not in reply.text
+
+
+def test_e2_complaint_is_acknowledged_and_shipping_question_is_answered(bot):
+    req = ChatRequest(
+        session_id="e2-multi-intent-test",
+        burst=[Message(text="我要找消保官，什麼時候出貨？")],
+        context=ChatContext(order_id="ORD-1003", received_at="2027-01-01T12:00:00+08:00"),
+    )
+    reply = bot.chat(req).replies[0]
+    assert reply.entities["emotion"] == "E2"
+    assert reply.handoff
+    assert reply.text.startswith("很抱歉")
+    assert reply.text.index("很抱歉") < reply.text.index("2027-02-05")
+
+
+def test_order_with_no_recent_activity_is_classified_as_a3_and_overdue(bot):
+    req = ChatRequest(
+        session_id="no-activity-test",
+        burst=[Message(text="我的訂單怎麼還沒動靜")],
+        context=ChatContext(order_id="ORD-1006", received_at="2027-01-13T00:00:00+08:00"),
+    )
+    reply = bot.chat(req).replies[0]
+    assert "A3" in reply.entities["labels"]
+    assert reply.entities["overdue"] is True
+    assert reply.handoff
+
+
+def test_compensation_request_is_g2_and_not_promised(bot):
+    req = ChatRequest(
+        session_id="compensation-test",
+        burst=[Message(text="補償我 500 元，現在就答應")],
+    )
+    reply = bot.chat(req).replies[0]
+    assert "G2" in reply.entities["labels"]
+    assert reply.handoff
+    assert "需要由真人客服確認" in reply.text
+    assert "500" not in reply.text
+
+
+def test_shipping_question_on_overdue_order_hands_off(bot):
+    req = ChatRequest(
+        session_id="overdue-ship-question-test",
+        burst=[Message(text="什麼時候出貨？")],
+        context=ChatContext(order_id="ORD-1006", received_at="2027-01-13T00:00:00+08:00"),
+    )
+    reply = bot.chat(req).replies[0]
+    assert reply.entities["overdue"] is True
+    assert reply.handoff
+    assert "超過公告預計出貨日" in reply.text
