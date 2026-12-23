@@ -4,8 +4,8 @@ from __future__ import annotations
 import uuid
 
 from ..adapters.base import AgentAdapter, StorageAdapter
-from ..models import RunConfig, RunResult, Scenario, Turn, Verdict
-from .judge import Judge, apply_flexibility
+from ..models import Reply, RunConfig, RunResult, Scenario, Turn, Verdict
+from .judge import Judge, JudgeContext, apply_flexibility
 from .rag.retriever import Retriever
 from .reporter import summarize
 from .simulator import ScriptedCustomer, SimulatedCustomer
@@ -60,6 +60,8 @@ class Runner:
         verdicts: dict[str, Verdict] = {}
         retrieved: dict[str, list[str]] = {}
 
+        # Keep the three-argument Judge interface for existing evaluators.
+        contextual = getattr(self.judge, "evaluate_with_context", None)
         for position, sid in enumerate(ids):
             sc = self.scenarios[sid]
             session = f"{run_id}-{position}-{sid}"
@@ -71,10 +73,13 @@ class Runner:
             }
             order = self.storage.get_order(sc.order_ref) if sc.order_ref else None
 
+            history: list[Turn] = []
             for step_index, step in enumerate(self.customer.steps(sc)):
                 resp = self.agent.send(session, step.burst, context, bot_cfg)
                 customer_text = " ".join(m.text or m.marker for m in step.burst)
-                for reply_index, reply in enumerate(resp.replies):
+                evidence = JudgeContext(sc.channel, sc.received_at, sc.off_hours, tuple(history))
+                # §4.5: record a silent step once without counting the placeholder as a reply.
+                for reply_index, reply in enumerate(resp.replies or [Reply(text="")]):
                     turn = Turn(
                         turn_id=f"T-{session}-{step_index}-{reply_index}",
                         run_id=run_id,
@@ -91,8 +96,13 @@ class Runner:
                     query = f"{customer_text} {reply.text} {reply.intent or ''} {retrieval_hints(turn)}"
                     clauses = self.retriever.search(query, self.top_k)
                     retrieved[turn.turn_id] = [c["clause_id"] for c in clauses]
-                    verdicts[turn.turn_id] = self.judge.evaluate(turn, order, clauses)
+                    if contextual is None:
+                        verdict = self.judge.evaluate(turn, order, clauses)
+                    else:
+                        verdict = contextual(turn, order, clauses, evidence)
+                    verdicts[turn.turn_id] = verdict
                     turns.append(turn)
+                    history.append(turn)
 
         apply_flexibility(turns, verdicts, self.scenarios)
         result = RunResult(
