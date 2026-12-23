@@ -25,6 +25,16 @@
     },
     "ChatContext": {
       "properties": {
+        "channel": {
+          "default": "chat",
+          "enum": [
+            "chat",
+            "form",
+            "email"
+          ],
+          "title": "Channel",
+          "type": "string"
+        },
         "off_hours": {
           "default": false,
           "title": "Off Hours",
@@ -41,6 +51,18 @@
           ],
           "default": null,
           "title": "Order Id"
+        },
+        "received_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Received At"
         }
       },
       "title": "ChatContext",

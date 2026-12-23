@@ -9,6 +9,23 @@
       "title": "Category",
       "type": "string"
     },
+    "emotion": {
+      "anyOf": [
+        {
+          "enum": [
+            "E1",
+            "E2",
+            "E3"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Emotion"
+    },
     "flexibility_score": {
       "anyOf": [
         {
@@ -34,6 +51,13 @@
       ],
       "default": null,
       "title": "Intent"
+    },
+    "labels": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Labels",
+      "type": "array"
     },
     "note": {
       "default": "",

@@ -21,6 +21,12 @@
       "title": "Defect Claim",
       "type": "boolean"
     },
+    "defective_qty": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Defective Qty",
+      "type": "integer"
+    },
     "estimated_ship_date": {
       "title": "Estimated Ship Date",
       "type": "string"

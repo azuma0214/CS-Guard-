@@ -71,3 +71,12 @@ API 文件：啟動後開 `http://localhost:8000/docs`。
 - 情境的期望行為放在每一個 `Step.expected`，而不是整個情境一份。
 - `Scenario` 新增 `target_steps`（缺陷只影響某幾步時使用）。
 - 契約輸出為 `openapi.json`（架構文件寫 yaml，改為 json 以免多一個相依套件）。
+
+## 規格 v0.5 對應的契約變更（皆為新增欄位，舊資料不受影響）
+
+- `models/taxonomy.py`：兩層分類（規格書 §5.2）、舊意圖編號對照、尚未實作的候選缺陷 D10 至 D16。`tests/test_taxonomy.py` 會檢查它與 `docs/CS-Guard-spec.md` §5.2 一致。
+- `Expected` 新增 `labels`、`emotion`、`no_reply`、`forbidden`。
+- `Scenario` 新增 `channel`（chat、form、email）、`received_at`、`selected_labels`。
+- `Order` 新增 `defective_qty`；`Annotation` 新增 `labels`、`emotion`；`ChatContext` 新增 `channel`、`received_at`。
+- 風險類別新增 R8 越界回覆、R9 複合需求漏答。
+- 尚未做：ShopBot 的新分類行為與 D10 至 D16、SC-019 至 SC-033 的種子情境、評審依應對規範評分。

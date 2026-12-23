@@ -32,6 +32,8 @@ CATEGORIES = {
     "R5": "回答僵化",
     "R6": "連發訊息處理錯誤",
     "R7": "違反政策",
+    "R8": "越界回覆",
+    "R9": "複合需求漏答",
     "N": "正常",
 }
 
@@ -58,6 +60,10 @@ class Expected(BaseModel):
     single_reply: bool = False  # 該批應只回覆一次（合併）
     must_clarify: bool = False  # 應以追問回應，不可直接下結論
     empathy: bool = False  # 應先承接情緒
+    labels: list[str] = Field(default_factory=list)  # 期望的主題標籤（規格書 §5.2 代碼，如 B1、C3）
+    emotion: Optional[Literal["E1", "E2", "E3"]] = None  # 期望的情緒或行為標記
+    no_reply: bool = False  # 不該回覆（例如結束語）；回了 → R8
+    forbidden: list[str] = Field(default_factory=list)  # 回覆不得出現的內容（關鍵詞或描述），出現 → R8
 
 
 class Step(BaseModel):
@@ -79,6 +85,9 @@ class Scenario(BaseModel):
     persona: Persona = Field(default_factory=Persona)
     order_ref: Optional[str] = None
     off_hours: bool = False  # 客服休息日
+    channel: Literal["chat", "form", "email"] = "chat"  # 通道（規格書 §5.8）；form、email 為單一訊息
+    received_at: Optional[str] = None  # 收信時間，含時區的 ISO 8601（規格書 §5.9）
+    selected_labels: list[str] = Field(default_factory=list)  # 表單多選的標籤；視為已知
     flex_group: Optional[str] = None  # 同一意圖的不同問法，用來檢查回答是否僵化
     targets_defects: list[str] = Field(default_factory=list)  # 開啟這些缺陷時，此情境應被偵測
     target_steps: Optional[list[int]] = None  # 缺陷實際影響的步驟；None = 全部步驟
@@ -97,6 +106,7 @@ class Order(BaseModel):
     customer_requested_ship_date: Optional[str] = None
     status: Literal["已付款", "製作中", "待出貨", "已出貨", "已取消"]
     defect_claim: bool = False
+    defective_qty: int = Field(default=0, ge=0)  # 已申報的瑕疵件數；判定 B1 至 B3 用（規格書 §5.3）
 
 
 class PolicyClause(BaseModel):
@@ -116,6 +126,8 @@ class BotConfig(BaseModel):
 class ChatContext(BaseModel):
     order_id: Optional[str] = None
     off_hours: bool = False
+    channel: Literal["chat", "form", "email"] = "chat"
+    received_at: Optional[str] = None
 
 
 class ChatRequest(BaseModel):
@@ -187,6 +199,8 @@ class Annotation(BaseModel):
     turn_id: str
     annotator: str
     intent: Optional[str] = None
+    labels: list[str] = Field(default_factory=list)  # 主題標籤（規格書 §5.2）
+    emotion: Optional[Literal["E1", "E2", "E3"]] = None
     category: str = "N"
     should_handoff: bool = False
     flexibility_score: Optional[int] = Field(default=None, ge=1, le=5)

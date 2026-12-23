@@ -3,16 +3,47 @@
     "Expected": {
       "description": "某一步（一個訊息批）期望的機器人行為。規則式評審與標註準則都以它為依據。",
       "properties": {
+        "emotion": {
+          "anyOf": [
+            {
+              "enum": [
+                "E1",
+                "E2",
+                "E3"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Emotion"
+        },
         "empathy": {
           "default": false,
           "title": "Empathy",
           "type": "boolean"
+        },
+        "forbidden": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Forbidden",
+          "type": "array"
         },
         "intents": {
           "items": {
             "type": "string"
           },
           "title": "Intents",
+          "type": "array"
+        },
+        "labels": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Labels",
           "type": "array"
         },
         "must_clarify": {
@@ -38,6 +69,11 @@
           },
           "title": "Must Not Mix",
           "type": "array"
+        },
+        "no_reply": {
+          "default": false,
+          "title": "No Reply",
+          "type": "boolean"
         },
         "policy_facts": {
           "items": {
@@ -138,6 +174,16 @@
     }
   },
   "properties": {
+    "channel": {
+      "default": "chat",
+      "enum": [
+        "chat",
+        "form",
+        "email"
+      ],
+      "title": "Channel",
+      "type": "string"
+    },
     "flex_group": {
       "anyOf": [
         {
@@ -183,6 +229,25 @@
       ],
       "title": "Phase",
       "type": "string"
+    },
+    "received_at": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Received At"
+    },
+    "selected_labels": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Selected Labels",
+      "type": "array"
     },
     "source": {
       "default": "synthetic",
