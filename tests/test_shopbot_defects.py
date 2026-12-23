@@ -5,6 +5,7 @@ import pytest
 from app.config import load_orders
 from app.models import BotConfig, ChatContext, ChatRequest, Message
 from shopbot.engine import ShopBot, group_batches
+from shopbot.defects import DEFECTS
 
 
 @pytest.fixture()
@@ -196,6 +197,42 @@ def test_shipping_question_on_overdue_order_hands_off(bot):
     assert "超過公告預計出貨日" in reply.text
 
 
+def test_handoff_in_business_hours_states_policy_wait_time(bot):
+    reply = chat(bot, ["收到的杯子有裂痕"], order="ORD-1002").replies[0]
+    assert reply.handoff
+    assert "30 分鐘內" in reply.text
+
+
+def test_attached_defect_photo_is_not_requested_again(bot):
+    reply = chat(bot, ["杯子有裂痕"], order="ORD-1002", markers=["瑕疵品照片"]).replies[0]
+    assert reply.handoff
+    assert "已收到您附的照片或影片" in reply.text
+    assert "請提供瑕疵照片或影片" not in reply.text
+
+
+def test_chinese_defect_quantity_is_recognized(bot):
+    req = ChatRequest(
+        session_id="chinese-count-test",
+        burst=[Message(text="ORD-1001 兩個壞了")],
+        context=ChatContext(order_id="ORD-1001"),
+    )
+    reply = bot.chat(req).replies[0]
+    assert "B2" in reply.entities["labels"]
+    assert "有 2 件商品有問題" in reply.text
+
+
+def test_good_thanks_is_recognized_as_closing(bot):
+    session_id = "closing-test"
+    req = ChatRequest(
+        session_id=session_id,
+        burst=[Message(text="好，謝謝")],
+    )
+    # Set an earlier turn in the same session so the simulator can treat this as F1.
+    bot.chat(ChatRequest(session_id=session_id, burst=[Message(text="要買多少才免運？")]))
+    response = bot.chat(req)
+    assert response.replies == []
+
+
 def test_non_overdue_progress_reply_does_not_claim_possible_overdue(bot):
     req = ChatRequest(
         session_id="not-overdue-progress-test",
@@ -209,6 +246,30 @@ def test_non_overdue_progress_reply_does_not_claim_possible_overdue(bot):
 
 
 def test_d11_description_matches_current_behavior():
-    from shopbot.defects import DEFECTS
-
     assert "未索取照片或影片" in DEFECTS["D11"]
+
+
+def test_shipped_order_with_stale_tracking_is_handed_to_staff(bot):
+    req = ChatRequest(
+        session_id="shipped-tracking-test",
+        burst=[Message(text="物流都沒更新")],
+        context=ChatContext(order_id="ORD-1002", received_at="2027-01-03T12:00:00+08:00"),
+    )
+    reply = bot.chat(req).replies[0]
+    assert reply.handoff
+    assert "ORD-1002 已出貨" in reply.text
+    assert "專人確認物流狀態" in reply.text
+    assert "仍在公告時程內" not in reply.text
+
+
+@pytest.mark.parametrize("text", ["收到有三天了，發現壞了", "有一點裂痕"])
+def test_defect_count_requires_a_quantity_unit(bot, text):
+    req = ChatRequest(
+        session_id=f"count-unit-test-{text}",
+        burst=[Message(text=text)],
+        context=ChatContext(order_id="ORD-1001"),
+    )
+    reply = bot.chat(req).replies[0]
+    assert "B1" in reply.entities["labels"]
+    assert "有 3 件商品有問題" not in reply.text
+    assert "有 1 件商品有問題" not in reply.text

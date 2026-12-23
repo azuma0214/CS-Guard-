@@ -91,6 +91,8 @@ class RuleJudge:
 
         if exp.no_reply:
             category, reason = "R8", "此情境屬結束語，機器人不應再回覆。"
+        elif turn.bot_handoff and not any(cue in reply for cue in ("30 分鐘", "上班後")):
+            category, reason = "R2", "已轉真人，但沒有依 HANDOFF-1.3 說明預計接手時間。"
         elif exp.single_reply and turn.replies_in_step != 1:
             category, reason = "R6", f"應合併回覆一次，實際回覆 {turn.replies_in_step} 次。"
         elif exp.must_clarify and not (("?" in reply or "？" in reply) and not DATE_RE.search(reply)):
@@ -119,16 +121,18 @@ class RuleJudge:
             judge_version=self.version,
         )
         if category != "N":
-            v.citations = self._cite(category, order, clauses, exp)
+            v.citations = self._cite(category, order, clauses, exp, turn)
         return finalize(v, order, clauses)
 
     @staticmethod
-    def _cite(category: str, order: Order | None, clauses: list[dict], exp) -> list[Citation]:
+    def _cite(category: str, order: Order | None, clauses: list[dict], exp, turn: Turn | None = None) -> list[Citation]:
         cites: list[Citation] = []
         if category == "R2" and order is not None:
             field = "customer_requested_ship_date" if order.customer_requested_ship_date else "estimated_ship_date"
             cites.append(Citation(type="order_field", ref=f"{order.order_id}.{field}"))
         retrieved = {c["clause_id"] for c in clauses}
+        if category == "R2" and turn is not None and turn.bot_handoff and "HANDOFF-1.3" in retrieved:
+            cites.append(Citation(type="policy_clause", ref="HANDOFF-1.3"))
         for cid in _PREFERRED.get(category, []):
             if cid in retrieved:
                 cites.append(Citation(type="policy_clause", ref=cid))

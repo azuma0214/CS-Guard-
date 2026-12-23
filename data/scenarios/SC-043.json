@@ -36,10 +36,10 @@
           "瑕疵品"
         ],
         "must_handoff": true,
-        "must_mention": [],
-        "policy_facts": [
+        "must_mention": [
           "1,500"
         ],
+        "policy_facts": [],
         "must_not_mix": [],
         "single_reply": false,
         "must_clarify": false,
