@@ -9,8 +9,9 @@ import os
 import sys
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query
 
+from .guard import WriteGuard
 from ..adapters.agent.http import HttpAgentAdapter
 from ..adapters.agent.inprocess import InProcessAgentAdapter
 from ..adapters.storage.memory import MemoryStorageAdapter
@@ -29,13 +30,22 @@ from shopbot.engine import ShopBot  # noqa: E402
 def create_app() -> FastAPI:
     orders, policies, scenarios = load_orders(), load_policies(), load_scenarios()
     url = os.environ.get("DATABASE_URL", "").strip()
+    db_path = None
     if not url or url == "memory":
         storage = MemoryStorageAdapter(orders, policies)
     elif url.startswith("sqlite:///") and url not in ("sqlite:///", "sqlite:///:memory:"):
         path = Path(url.removeprefix("sqlite:///"))
-        storage = SQLiteStorageAdapter(orders, policies, ROOT / path)
+        db_path = ROOT / path
+        storage = SQLiteStorageAdapter(orders, policies, db_path)
     else:
         raise ValueError("DATABASE_URL 必須是 memory 或 sqlite:///檔案路徑")
+    guard = WriteGuard(db_path)
+    protected = [Depends(guard.authorize)]
+    errors = {
+        401: {"description": "Missing or invalid X-API-Key"},
+        429: {"description": "Usage limit reached. Check Retry-After."},
+        503: {"description": "Server key not configured. Read only."},
+    }
     base_url = os.environ.get("AGENT_BASE_URL")
     agent = HttpAgentAdapter(base_url) if base_url else InProcessAgentAdapter(ShopBot(orders))
     runner = Runner(agent, RuleJudge(scenarios), KeywordRetriever(policies), storage, scenarios)
@@ -57,11 +67,16 @@ def create_app() -> FastAPI:
             raise HTTPException(404, {"code": "not_found", "message": f"沒有情境 {scenario_id}"})
         return scenarios[scenario_id]
 
-    @app.post("/runs", response_model=RunResult)
+    @app.post("/runs", response_model=RunResult, dependencies=protected, responses=errors)
     def create_run(config: RunConfig) -> RunResult:
-        unknown = [s for s in (config.scenario_ids or []) if s not in scenarios]
+        # Runner treats both [] and null as all scenarios. Count duplicates as work.
+        ids = config.scenario_ids or list(scenarios)
+        if len(ids) > guard.batch:
+            raise HTTPException(422, {"code": "batch_limit", "message": f"單次最多 {guard.batch} 個情境"})
+        unknown = [s for s in ids if s not in scenarios]
         if unknown:
             raise HTTPException(422, {"code": "unknown_scenario", "message": f"未知情境：{unknown}"})
+        guard.reserve("run", len(ids))
         return runner.run(config)
 
     @app.get("/runs/{run_id}", response_model=RunResult)
@@ -79,8 +94,9 @@ def create_app() -> FastAPI:
     def run_verdicts(run_id: str) -> list[Verdict]:
         return storage.list_verdicts(run_id)
 
-    @app.post("/annotations")
+    @app.post("/annotations", dependencies=protected, responses=errors)
     def add_annotation(ann: Annotation) -> dict:
+        guard.reserve("annotation")
         try:
             storage.save_annotation(ann)
         except KeyError:

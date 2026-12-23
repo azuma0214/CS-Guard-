@@ -7,6 +7,8 @@
 
 ## 現在能跑什麼
 
+若需執行測試或寫入人工標註，啟動前請先依下方「寫入權限與用量限制」設定權杖。
+
 ```bash
 pip install -r requirements.txt
 python -m pytest -q
@@ -17,6 +19,40 @@ uvicorn shopbot.app:app --port 8100                       # 被測機器人（�
 
 API 文件：啟動後開 `http://localhost:8000/docs`。
 想讓 API 改用獨立部署的 ShopBot：`AGENT_BASE_URL=http://localhost:8100`。
+
+## 寫入權限與用量限制（A，規格 §11.1）
+
+`POST /runs`、`POST /annotations` 都要帶 `X-API-Key` 標頭。GET 端點維持公開查詢，僅適用於虛構資料。
+未設定 `CSGUARD_API_KEY` 時服務只讀。請勿將權杖寫入程式、瀏覽器前端、網址、截圖或版控。
+D 組公開展示頁只讀取結果。受信任的後端由環境變數讀取金鑰。網路部署須使用 HTTPS。
+
+本機首次設定時在專案根目錄執行下列 PowerShell。若已有 .env，請直接在該檔新增獨立隨機金鑰，保留其他設定。
+
+```powershell
+if (!(Test-Path .env)) {
+    .\.venv\Scripts\python.exe -c "import secrets; open('.env','x',encoding='utf8').write('CSGUARD_API_KEY='+secrets.token_urlsafe(32)+'\n')"
+}
+$env:CSGUARD_API_KEY = (Get-Content .env | Where-Object { $_ -match '^CSGUARD_API_KEY=' } | Select-Object -First 1) -replace '^CSGUARD_API_KEY=', ''
+```
+
+直接啟動 uvicorn 時在同一個視窗執行上面的載入指令。使用 Docker Compose 時由 api 的 env_file 載入。
+在已載入金鑰的本機視窗可用以下指令驗證，請依服務位置調整連接埠。
+
+```powershell
+Invoke-RestMethod -Uri 'http://127.0.0.1:8001/runs' -Method Post -ContentType 'application/json' -Headers @{'X-API-Key'=$env:CSGUARD_API_KEY} -Body '{"scenario_ids":["SC-001"]}'
+```
+
+| 環境變數 | 預設值 | 計算方式 |
+|---|---:|---|
+| CSGUARD_MAX_SCENARIOS | 30 | 每批情境數，重複項也計算。省略、null、空陣列均指全部 |
+| CSGUARD_WRITES_PER_MINUTE | 60 | 全服務最近 60 秒內獲准執行及標註的請求合計 |
+| CSGUARD_RUNS_PER_DAY | 100 | 全服務台灣時間每日 00:00 重算的測試批次數，不含標註 |
+
+上限須為正整數。401 表示缺少或錯誤金鑰，503 表示未設定服務金鑰，422 包含批次過大或情境錯誤。
+429 的 `detail.code` 為 `minute_limit` 或 `daily_limit`，`Retry-After` 單位為秒。
+通過驗證和格式檢查後先扣額度再執行，後續錯誤仍計次。模型呼叫與費用另由 C 組管理。
+SQLite 的 api_usage 只記時間、操作和情境數，跨程序共用，下一次獲准寫入時清除超過 30 天的紀錄。
+記憶體模式只在同一程序內計數，重啟即清空。正式展示請用同一份 SQLite，勿讓舊版未驗證的服務對外開放。
 
 ## SQLite 執行紀錄（A）
 

@@ -10,12 +10,12 @@ from app.models import Annotation, RunResult
 
 
 @pytest.mark.parametrize("backend", ["memory", "sqlite"])
-def test_repeated_scenario_isolation(tmp_path, monkeypatch, backend):
+def test_repeated_scenario_isolation(tmp_path, monkeypatch, api_headers, backend):
     monkeypatch.delenv("AGENT_BASE_URL", raising=False)
     url = "memory" if backend == "memory" else f"sqlite:///{tmp_path / '測試.sqlite'}"
     monkeypatch.setenv("DATABASE_URL", url)
     runs = []
-    with TestClient(create_app()) as client:
+    with TestClient(create_app(), headers=api_headers) as client:
         for defects in ([], ["D1"]):
             response = client.post("/runs", json={"scenario_ids": ["SC-001"], "defects": defects})
             assert response.status_code == 200, response.text
@@ -30,7 +30,7 @@ def test_repeated_scenario_isolation(tmp_path, monkeypatch, backend):
             assert client.post("/annotations", json=ann).status_code == 200
         check_results(client, runs)
     if backend == "sqlite":
-        with TestClient(create_app()) as client:
+        with TestClient(create_app(), headers=api_headers) as client:
             check_results(client, runs)
 
 
@@ -45,10 +45,10 @@ def check_results(client, runs):
         assert scores["agreement"] == 1
 
 
-def test_atomic_write_and_annotation_order(tmp_path, monkeypatch):
+def test_atomic_write_and_annotation_order(tmp_path, monkeypatch, api_headers):
     monkeypatch.delenv("AGENT_BASE_URL", raising=False)
     monkeypatch.setenv("DATABASE_URL", "memory")
-    with TestClient(create_app()) as client:
+    with TestClient(create_app(), headers=api_headers) as client:
         assert client.post("/annotations", json={"turn_id": "missing", "annotator": "D"}).status_code == 404
         run = RunResult.model_validate(client.post("/runs", json={"scenario_ids": ["SC-001"] * 2}).json())
     db = SQLiteStorageAdapter({}, [], tmp_path / "test.sqlite")
