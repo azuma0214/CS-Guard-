@@ -78,15 +78,30 @@ Invoke-RestMethod -Uri 'http://127.0.0.1:8001/runs' -Method Post -ContentType 'a
 
 | 環境變數 | 預設值 | 計算方式 |
 |---|---:|---|
+| CSGUARD_JUDGE_MODE | rule | rule 為規則基準，mock 為離線串接測試，llm 依 LLM_PROVIDER 選用供應商 |
 | CSGUARD_MAX_SCENARIOS | 100 | 每批情境數，重複項也計算。省略、null、空陣列均指全部 |
 | CSGUARD_WRITES_PER_MINUTE | 60 | 全服務最近 60 秒內獲准執行、標註及考題寫入的請求合計 |
 | CSGUARD_RUNS_PER_DAY | 100 | 全服務台灣時間每日 00:00 重算的測試批次數，不含標註 |
 
-上限須為正整數。401 表示缺少或錯誤金鑰，503 表示未設定服務金鑰，422 包含批次過大或情境錯誤。
+上限須為正整數。401 表示缺少或錯誤金鑰，503 表示未設定服務金鑰、評審或背景服務不可用，422 包含批次過大或情境錯誤。
 429 的 `detail.code` 為 `minute_limit` 或 `daily_limit`，`Retry-After` 單位為秒。
 通過驗證和格式檢查後先扣額度再執行，後續錯誤仍計次。模型呼叫與費用另由 C 組管理。
 SQLite 的 api_usage 只記時間、操作和情境數，跨程序共用，下一次獲准寫入時清除超過 30 天的紀錄。
 記憶體模式只在同一程序內計數，重啟即清空。正式展示請用同一份 SQLite，勿讓舊版未驗證的服務對外開放。
+
+## 評審切換與錯誤處理（A、C、D、F）
+
+啟動前設定 `CSGUARD_JUDGE_MODE`，切換後重啟 API。直接啟動 Uvicorn 時需把變數載入程序環境。
+
+- `rule` 讀取題目的預期答案，僅供流程驗證。
+- `mock` 使用離線固定輸出，判定為待覆核，版本為 `mock-llm-v1`。此模式不呼叫外部服務。
+- `llm` 在 API 啟動時呼叫 `make_llm()`。使用 Gemini 時設定 `CSGUARD_JUDGE_MODE=llm`、`LLM_PROVIDER=gemini`、`LLM_MODEL`、`LLM_API_KEY` 和 `LLM_DAILY_CALL_LIMIT`。缺少模型或金鑰時，執行端點回傳 503 `judge_unavailable`。供應商留空或設為 mock 時只使用離線模擬，判定版本標為 `mock-llm-v1`。
+- Docker Compose 從本機 .env 傳入設定，只提供給 API 容器。重建請執行 `docker compose up -d --build`。映像檔包含考官讀取的 `docs/CS-Guard-spec.md`，每日用量存於持久化的 `/srv/state/.llm_usage.json`。
+- 平台每個回合只呼叫一次 Adapter。逾時、HTTP 429 及伺服器錯誤由 Gemini Adapter 負責重試，平台不另行重送。無法解析的評審輸出交人工覆核。
+
+評審例外會保留對話及檢索紀錄。請用 `turn_id` 關聯 turns 與 verdicts，兩個陣列可能長度不同。
+批次的 `summary.errors` 和報告的 `errors` 會列出該回合的 turn_id、stage=judge、status=error 及 code（timeout、rate_limit 或 judge_error）。
+後續回合仍可看到先前對話。錯誤回合沒有判定，統計時排除。若整批都無法判定，批次為 error。
 
 ## 背景測試與進度（A、D）
 
@@ -101,10 +116,10 @@ Invoke-RestMethod -Uri "$base/runs/$($job.run_id)" | Select-Object status, summa
 
 - 收到 202 後依 Location 或 run_id 每秒查詢一次 GET /runs/{run_id}。queued 等待中，running 執行中，done 和 error 都停止輪詢。
 - summary.total 是要求的情境數，processed 包含已嘗試但失敗的情境，progress_pct 是整數百分比。完成後才提供對話及判定。
-- 部分失敗時仍為 done，前端應檢查 summary.errors，每項含 position（從 0 起算）、scenario_id、code（timeout 或 scenario_error）。失敗情境整段排除，不計入通過率。客服回覆被判為 fail 仍屬執行成功。
+- 部分失敗時仍為 done，前端應檢查 summary.errors，每項含 position（從 0 起算）、scenario_id、code（情境層級為 timeout 或 scenario_error）。客服連線等情境層級錯誤會排除整題，評審錯誤只排除該回合。客服回覆被判為 fail 仍屬執行成功。
 - 全部情境執行失敗時為 error。工作程序異常時 summary.error 為 worker_failed。SQLite 重啟將未完成批次標為 interrupted，保存最後進度，不自動重送或還原未完成批次的對話。記憶體模式重啟後不保留任務。
 - 同一份 SQLite 僅允許一個 API 程序。背景工作依序執行，CSGUARD_QUEUE_CAPACITY 預設 8（含執行中的一批），滿載回 429 queue_full，不扣每日額度。同步請求不進佇列，兩種模式共用 API 配額。
-- CSGUARD_AGENT_TIMEOUT_SECONDS 預設 30，適用於 ShopBot HTTP 單次網路操作。連線失敗、連線或連線池等待逾時、HTTP 429/502/503/504 最多重試兩次。讀寫逾時不重送，避免重複處理對話。模型呼叫另由 LLMAdapter 控制。
+- CSGUARD_AGENT_TIMEOUT_SECONDS 預設 30，適用於 ShopBot HTTP 單次網路操作。連線失敗、連線或連線池等待逾時、HTTP 429/502/503/504 最多重試兩次。讀寫逾時不重送，避免重複處理對話。評審重試規則見上方說明。
 
 ## SQLite 執行紀錄（A）
 

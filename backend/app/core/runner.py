@@ -8,6 +8,7 @@ from collections.abc import Callable
 import httpx
 
 from ..adapters.base import AgentAdapter, StorageAdapter
+from ..adapters.llm.gemini import LLMQuotaExceeded
 from ..models import Reply, RunConfig, RunResult, Scenario, Turn, Verdict
 from .judge import Judge, JudgeContext, apply_flexibility
 from .rag.retriever import Retriever
@@ -76,9 +77,9 @@ class Runner:
 
         for position, sid in enumerate(ids):
             try:
-                batch, scores, refs = self._scenario(run_id, position, sid, bot_cfg)
+                batch, scores, refs, errors = self._scenario(run_id, position, sid, bot_cfg)
             except Exception as exc:
-                # Keep a failed scenario out of every metric, including partial turns.
+                # A failed agent session cannot safely continue the conversation.
                 timeout = isinstance(exc, (TimeoutError, httpx.TimeoutException))
                 code = "timeout" if timeout else "scenario_error"
                 failures.append({"position": position, "scenario_id": sid, "code": code})
@@ -89,14 +90,16 @@ class Runner:
                 turns.extend(batch)
                 verdicts.update(scores)
                 retrieved.update(refs)
+                failures.extend(errors)
             if progress and position + 1 < len(ids):
                 progress(snapshot(position + 1))
 
-        apply_flexibility(turns, verdicts, self.scenarios)
+        graded = [t for t in turns if t.turn_id in verdicts]
+        apply_flexibility(graded, verdicts, self.scenarios)
         result = RunResult(
             run_id=run_id, config=config,
-            status="error" if failures and len(failures) == len(ids) else "done",
-            turns=turns, verdicts=[verdicts[t.turn_id] for t in turns], retrieved=retrieved,
+            status="error" if failures and not graded else "done",
+            turns=turns, verdicts=[verdicts[t.turn_id] for t in graded], retrieved=retrieved,
         )
         result.summary = {**summarize(result, self.scenarios), **snapshot(len(ids))}
         self.storage.save_run(result)
@@ -104,7 +107,8 @@ class Runner:
 
     def _scenario(
         self, run_id: str, position: int, sid: str, bot_cfg: dict,
-    ) -> tuple[list[Turn], dict[str, Verdict], dict[str, list[str]]]:
+    ) -> tuple[list[Turn], dict[str, Verdict], dict[str, list[str]], list[dict]]:
+        errors = []
         verdicts: dict[str, Verdict] = {}
         retrieved: dict[str, list[str]] = {}
         sc = self.scenarios[sid]
@@ -141,10 +145,23 @@ class Runner:
                 query = f"{customer_text} {reply.text} {reply.intent or ''} {retrieval_hints(turn)}"
                 clauses = self.retriever.search(query, self.top_k)
                 retrieved[turn.turn_id] = [c["clause_id"] for c in clauses]
-                if contextual is None:
-                    verdict = self.judge.evaluate(turn, order, clauses)
-                else:
-                    verdict = contextual(turn, order, clauses, evidence)
-                verdicts[turn.turn_id] = verdict
+                # A failed assessment must not erase the observed conversation.
                 history.append(turn)
-        return history, verdicts, retrieved
+                try:
+                    if contextual is None:
+                        verdict = self.judge.evaluate(turn, order, clauses)
+                    else:
+                        verdict = contextual(turn, order, clauses, evidence)
+                except Exception as exc:
+                    code = "judge_error"
+                    if isinstance(exc, (TimeoutError, httpx.TimeoutException)):
+                        code = "timeout"
+                    elif isinstance(exc, LLMQuotaExceeded) or (
+                        isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code == 429
+                    ):
+                        code = "rate_limit"
+                    errors.append({"position": position, "scenario_id": sid, "turn_id": turn.turn_id,
+                                   "stage": "judge", "status": "error", "code": code})
+                    continue
+                verdicts[turn.turn_id] = verdict
+        return history, verdicts, retrieved, errors

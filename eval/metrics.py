@@ -55,7 +55,8 @@ def detection_rate(result: RunResult, scenarios: dict[str, Scenario], defect_id:
         steps = scenarios[t.scenario_id].target_steps
         return steps is None or t.step_index in steps
 
-    turns = [t for t in result.turns if t.scenario_id in target_ids and affected(t)]
+    turns = [t for t in result.turns
+             if t.turn_id in verdict_by_turn and t.scenario_id in target_ids and affected(t)]
     detected = sum(verdict_by_turn[t.turn_id].verdict == "fail" for t in turns)
     review = sum(verdict_by_turn[t.turn_id].verdict == "needs_review" for t in turns)
     return {

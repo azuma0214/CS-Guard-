@@ -112,9 +112,13 @@ def test_missing_key_or_model_gives_clear_error():
         GeminiLLMAdapter("k", "")
 
 
-def test_factory_switches_by_env():
+def test_factory_switches_by_env(monkeypatch):
+    # This test only selects the provider. Avoid creating a real proxy transport.
     assert isinstance(make_llm({}), MockLLMAdapter)
-    assert isinstance(make_llm({"LLM_PROVIDER": "gemini", "LLM_API_KEY": "k", "LLM_MODEL": "m"}), GeminiLLMAdapter)
+    with httpx.Client(transport=httpx.MockTransport(lambda _: pytest.fail("unexpected HTTP request"))) as client:
+        monkeypatch.setattr(httpx, "Client", lambda **kwargs: client)
+        env = {"LLM_PROVIDER": "gemini", "LLM_API_KEY": "k", "LLM_MODEL": "m"}
+        assert isinstance(make_llm(env), GeminiLLMAdapter)
     with pytest.raises(LLMError):
         make_llm({"LLM_PROVIDER": "nope"})
 

@@ -35,6 +35,6 @@ def make_llm(env: dict | None = None):
         return GeminiLLMAdapter(
             env.get("LLM_API_KEY", ""),
             env.get("LLM_MODEL", ""),
-            limiter=DailyCallLimiter(limit, USAGE_FILE),
+            limiter=DailyCallLimiter(limit, Path(env.get("LLM_USAGE_FILE") or USAGE_FILE)),
         )
     raise LLMError(f"不支援的 LLM_PROVIDER：{provider}（目前有 gemini、mock）")
