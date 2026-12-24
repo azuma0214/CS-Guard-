@@ -9,6 +9,7 @@ from typing import Callable
 
 from fastapi import HTTPException
 
+from ..adapters.base import StorageAdapter
 from ..adapters.storage.sqlite import SQLiteStorageAdapter
 from ..core.runner import Runner
 from ..models import RunConfig, RunResult
@@ -36,14 +37,14 @@ def worker_lock(storage):
 
 
 class RunQueue:
-    def __init__(self, runner: Runner, capacity: int):
-        self.runner = runner
+    def __init__(self, storage: StorageAdapter, capacity: int):
+        self.storage = storage
         self.slots = threading.BoundedSemaphore(capacity)
         self.pool = None
 
     @asynccontextmanager
     async def lifespan(self, app):
-        with worker_lock(self.runner.storage), ThreadPoolExecutor(
+        with worker_lock(self.storage), ThreadPoolExecutor(
             max_workers=1, thread_name_prefix="csguard"
         ) as pool:
             self.pool = pool
@@ -52,7 +53,7 @@ class RunQueue:
             finally:
                 self.pool = None
 
-    def submit(self, config: RunConfig, total: int, reserve: Callable[[], None]) -> RunResult:
+    def submit(self, runner: Runner, config: RunConfig, total: int, reserve: Callable[[], None]) -> RunResult:
         pool = self.pool
         if pool is None:
             raise HTTPException(503, {"code": "worker_unavailable"})
@@ -64,9 +65,9 @@ class RunQueue:
                 run_id=f"R-{uuid.uuid4().hex}", config=config, status="queued",
                 summary={"total": total, "processed": 0, "progress_pct": 0, "errors": []},
             )
-            self.runner.storage.save_run(job)
+            self.storage.save_run(job)
             try:
-                pool.submit(self._execute, job)
+                pool.submit(self._execute, job, runner)
             except RuntimeError:
                 self._failed(job)
                 raise HTTPException(503, {"code": "worker_unavailable"}) from None
@@ -77,19 +78,19 @@ class RunQueue:
 
     def _failed(self, job: RunResult) -> None:
         log.error("Background run failed: %s", job.run_id)
-        self.runner.storage.save_run(job.model_copy(update={
+        self.storage.save_run(job.model_copy(update={
             "status": "error", "summary": {**job.summary, "error": "worker_failed"},
         }))
 
-    def _execute(self, job: RunResult) -> None:
+    def _execute(self, job: RunResult, runner: Runner) -> None:
         def checkpoint(summary: dict):
             nonlocal job
             job = job.model_copy(update={"status": "running", "summary": summary})
-            self.runner.storage.save_run(job)
+            self.storage.save_run(job)
 
         try:
             checkpoint(job.summary)
-            self.runner.run(job.config, run_id=job.run_id, progress=checkpoint)
+            runner.run(job.config, run_id=job.run_id, progress=checkpoint)
         except Exception:
             self._failed(job)
         finally:

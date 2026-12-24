@@ -193,6 +193,96 @@
         "title": "Expected",
         "type": "object"
       },
+      "ExpectedWrite": {
+        "additionalProperties": false,
+        "properties": {
+          "emotion": {
+            "anyOf": [
+              {
+                "enum": [
+                  "E1",
+                  "E2",
+                  "E3"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Emotion"
+          },
+          "empathy": {
+            "default": false,
+            "title": "Empathy",
+            "type": "boolean"
+          },
+          "forbidden": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Forbidden",
+            "type": "array"
+          },
+          "intents": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Intents",
+            "type": "array"
+          },
+          "labels": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Labels",
+            "type": "array"
+          },
+          "must_clarify": {
+            "default": false,
+            "title": "Must Clarify",
+            "type": "boolean"
+          },
+          "must_handoff": {
+            "default": false,
+            "title": "Must Handoff",
+            "type": "boolean"
+          },
+          "must_mention": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Must Mention",
+            "type": "array"
+          },
+          "must_not_mix": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Must Not Mix",
+            "type": "array"
+          },
+          "no_reply": {
+            "default": false,
+            "title": "No Reply",
+            "type": "boolean"
+          },
+          "policy_facts": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Policy Facts",
+            "type": "array"
+          },
+          "single_reply": {
+            "default": false,
+            "title": "Single Reply",
+            "type": "boolean"
+          }
+        },
+        "title": "ExpectedWrite",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -238,6 +328,39 @@
         "title": "Message",
         "type": "object"
       },
+      "MessageWrite": {
+        "additionalProperties": false,
+        "properties": {
+          "marker": {
+            "default": "",
+            "title": "Marker",
+            "type": "string"
+          },
+          "sent_at_ms": {
+            "default": 0,
+            "title": "Sent At Ms",
+            "type": "integer"
+          },
+          "text": {
+            "default": "",
+            "title": "Text",
+            "type": "string"
+          },
+          "type": {
+            "default": "text",
+            "enum": [
+              "text",
+              "image_marker",
+              "product_card",
+              "order_card"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "title": "MessageWrite",
+        "type": "object"
+      },
       "Persona": {
         "properties": {
           "tone": {
@@ -261,6 +384,32 @@
           }
         },
         "title": "Persona",
+        "type": "object"
+      },
+      "PersonaWrite": {
+        "additionalProperties": false,
+        "properties": {
+          "tone": {
+            "default": "neutral",
+            "enum": [
+              "neutral",
+              "anxious",
+              "angry"
+            ],
+            "title": "Tone",
+            "type": "string"
+          },
+          "verbosity": {
+            "default": "short",
+            "enum": [
+              "short",
+              "long"
+            ],
+            "title": "Verbosity",
+            "type": "string"
+          }
+        },
+        "title": "PersonaWrite",
         "type": "object"
       },
       "ReportCase": {
@@ -639,6 +788,145 @@
         "title": "Scenario",
         "type": "object"
       },
+      "ScenarioWrite": {
+        "additionalProperties": false,
+        "description": "新增可省略 id，完整更新時以路徑 id 為準。",
+        "properties": {
+          "channel": {
+            "default": "chat",
+            "enum": [
+              "chat",
+              "form",
+              "email"
+            ],
+            "title": "Channel",
+            "type": "string"
+          },
+          "flex_group": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flex Group"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "pattern": "^SC-[A-Za-z0-9][A-Za-z0-9_-]{0,59}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "off_hours": {
+            "default": false,
+            "title": "Off Hours",
+            "type": "boolean"
+          },
+          "order_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Ref"
+          },
+          "persona": {
+            "$ref": "#/components/schemas/PersonaWrite"
+          },
+          "phase": {
+            "default": "production",
+            "enum": [
+              "preorder",
+              "production",
+              "shipping"
+            ],
+            "title": "Phase",
+            "type": "string"
+          },
+          "received_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Received At"
+          },
+          "selected_labels": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Selected Labels",
+            "type": "array"
+          },
+          "source": {
+            "default": "synthetic",
+            "title": "Source",
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/StepWrite"
+            },
+            "minItems": 1,
+            "title": "Steps",
+            "type": "array"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          },
+          "target_steps": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Steps"
+          },
+          "targets_defects": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Targets Defects",
+            "type": "array"
+          },
+          "title": {
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "steps"
+        ],
+        "title": "ScenarioWrite",
+        "type": "object"
+      },
       "Step": {
         "properties": {
           "burst": {
@@ -661,6 +949,32 @@
           "burst"
         ],
         "title": "Step",
+        "type": "object"
+      },
+      "StepWrite": {
+        "additionalProperties": false,
+        "properties": {
+          "burst": {
+            "items": {
+              "$ref": "#/components/schemas/MessageWrite"
+            },
+            "minItems": 1,
+            "title": "Burst",
+            "type": "array"
+          },
+          "expected": {
+            "$ref": "#/components/schemas/ExpectedWrite"
+          },
+          "idle_after_ms": {
+            "default": 0,
+            "title": "Idle After Ms",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "burst"
+        ],
+        "title": "StepWrite",
         "type": "object"
       },
       "Turn": {
@@ -990,7 +1304,7 @@
             "description": "Usage limit reached. Check Retry-After."
           },
           "503": {
-            "description": "Write key not configured or worker unavailable"
+            "description": "Write key, judge or worker unavailable"
           }
         },
         "security": [
@@ -1261,6 +1575,73 @@
           }
         },
         "summary": "List Scenarios"
+      },
+      "post": {
+        "description": "新增考題。省略 id 時自動產生新編號。",
+        "operationId": "create_scenario_scenarios_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScenarioWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Scenario"
+                }
+              }
+            },
+            "description": "Successful Response",
+            "headers": {
+              "ETag": {
+                "description": "題目版本，更新時傳入 If-Match",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid X-API-Key"
+          },
+          "409": {
+            "description": "Duplicate scenario ID"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Usage limit reached. Check Retry-After."
+          },
+          "503": {
+            "description": "Server key not configured. Read only."
+          }
+        },
+        "security": [
+          {
+            "CSGuardKey": []
+          }
+        ],
+        "summary": "Create Scenario"
       }
     },
     "/scenarios/{scenario_id}": {
@@ -1286,7 +1667,15 @@
                 }
               }
             },
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "headers": {
+              "ETag": {
+                "description": "題目版本，更新時傳入 If-Match",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "422": {
             "content": {
@@ -1300,6 +1689,98 @@
           }
         },
         "summary": "Get Scenario"
+      },
+      "put": {
+        "description": "完整取代考題，未提供的選填欄位會重設。建議攜帶讀取時的 ETag。",
+        "operationId": "update_scenario_scenarios__scenario_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scenario_id",
+            "required": true,
+            "schema": {
+              "title": "Scenario Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "if-match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScenarioWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Scenario"
+                }
+              }
+            },
+            "description": "Successful Response",
+            "headers": {
+              "ETag": {
+                "description": "題目版本，更新時傳入 If-Match",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid X-API-Key"
+          },
+          "404": {
+            "description": "Scenario not found"
+          },
+          "412": {
+            "description": "Scenario changed since last read"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Usage limit reached. Check Retry-After."
+          },
+          "503": {
+            "description": "Server key not configured. Read only."
+          }
+        },
+        "security": [
+          {
+            "CSGuardKey": []
+          }
+        ],
+        "summary": "Update Scenario"
       }
     }
   }
