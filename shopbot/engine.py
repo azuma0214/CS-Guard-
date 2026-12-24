@@ -220,14 +220,13 @@ class ShopBot:
         if any(w in text for w in SPEC_WORDS):
             labels.append("D2")
 
-        # 出貨主題可與情緒 / 禁止事項同時存在。
-        if not stock_question:
-            if any(w in text for w in ("物流", "進度", "追蹤", "沒更新", "動靜", "還沒出貨", "延遲", "超過公告")):
-                labels.append("A3")
-            elif SPECIFY_RE.search(text):
-                labels.append("A2")
-            elif any(w in text for w in SHIP_WORDS):
-                labels.append("A1")
+        # 庫存與出貨可在同一句各問一件事，分別保留兩個標籤。
+        if any(w in text for w in ("物流", "進度", "追蹤", "沒更新", "動靜", "還沒出貨", "延遲", "超過公告")):
+            labels.append("A3")
+        elif SPECIFY_RE.search(text):
+            labels.append("A2")
+        elif any(w in text for w in SHIP_WORDS):
+            labels.append("A1")
         if any(w in text for w in FREE_WORDS):
             labels.append("A4")
 
@@ -297,7 +296,8 @@ class ShopBot:
         order = self.orders.get(order_id) if order_id else None
         entities["overdue"] = self._is_overdue(order, req.context.received_at)
         preserve_legacy = (
-            (primary in {"A1", "A2"} and not self._is_overdue(order, req.context.received_at)
+            (primary in {"A1", "A2"} and "D1" not in labels
+             and not self._is_overdue(order, req.context.received_at)
              and not (order and order.status == "已取消") and "A4" not in labels
              and not (emotion == "E2" and labels))
             or (legacy_intent == I7 and not (emotion == "E2" and labels))
