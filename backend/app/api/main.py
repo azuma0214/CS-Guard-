@@ -1,7 +1,6 @@
 """REST API 骨架（WP1 維護）。
 
-目前：記憶體儲存、同步執行（Mock 下很快）、規則式評審。
-之後：換 PostgreSQL 版 StorageAdapter、非同步執行、LLM 評審——路由與回應格式不變。
+使用 DATABASE_URL 選擇 SQLite 或記憶體儲存，支援同步與背景執行。
 環境變數 AGENT_BASE_URL 有值時，改用 HTTP 呼叫獨立部署的 ShopBot-Mock。
 """
 from __future__ import annotations
@@ -10,16 +9,20 @@ import os
 import sys
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query, Response
 
+from .guard import WriteGuard, positive_limit
+from .jobs import RunQueue
 from ..adapters.agent.http import HttpAgentAdapter
 from ..adapters.agent.inprocess import InProcessAgentAdapter
 from ..adapters.storage.memory import MemoryStorageAdapter
+from ..adapters.storage.sqlite import SQLiteStorageAdapter
 from ..config import ROOT, load_orders, load_policies, load_scenarios
 from ..core.judge import RuleJudge
 from ..core.rag.retriever import KeywordRetriever
+from ..core.reporter import build_report
 from ..core.runner import Runner
-from ..models import Annotation, RunConfig, RunResult, Scenario, Turn, Verdict
+from ..models import Annotation, RunConfig, RunReport, RunResult, Scenario, Turn, Verdict
 
 sys.path.insert(0, str(ROOT))
 from eval.metrics import calibration  # noqa: E402
@@ -28,12 +31,32 @@ from shopbot.engine import ShopBot  # noqa: E402
 
 def create_app() -> FastAPI:
     orders, policies, scenarios = load_orders(), load_policies(), load_scenarios()
-    storage = MemoryStorageAdapter(orders, policies)
+    url = os.environ.get("DATABASE_URL", "").strip()
+    db_path = None
+    if not url or url == "memory":
+        storage = MemoryStorageAdapter(orders, policies)
+    elif url.startswith("sqlite:///") and url not in ("sqlite:///", "sqlite:///:memory:"):
+        path = Path(url.removeprefix("sqlite:///"))
+        db_path = ROOT / path
+        storage = SQLiteStorageAdapter(orders, policies, db_path)
+    else:
+        raise ValueError("DATABASE_URL 必須是 memory 或 sqlite:///檔案路徑")
+    guard = WriteGuard(db_path)
+    protected = [Depends(guard.authorize)]
+    errors = {
+        401: {"description": "Missing or invalid X-API-Key"},
+        429: {"description": "Usage limit reached. Check Retry-After."},
+        503: {"description": "Server key not configured. Read only."},
+    }
     base_url = os.environ.get("AGENT_BASE_URL")
-    agent = HttpAgentAdapter(base_url) if base_url else InProcessAgentAdapter(ShopBot(orders))
+    agent = (
+        HttpAgentAdapter(base_url, timeout_s=positive_limit("CSGUARD_AGENT_TIMEOUT_SECONDS", 30))
+        if base_url else InProcessAgentAdapter(ShopBot(orders))
+    )
     runner = Runner(agent, RuleJudge(scenarios), KeywordRetriever(policies), storage, scenarios)
 
-    app = FastAPI(title="CS-Guard API", version="0.1.0")
+    jobs = RunQueue(runner, positive_limit("CSGUARD_QUEUE_CAPACITY", 8))
+    app = FastAPI(title="CS-Guard API", version="0.1.0", lifespan=jobs.lifespan)
 
     @app.get("/health")
     def health() -> dict:
@@ -50,11 +73,26 @@ def create_app() -> FastAPI:
             raise HTTPException(404, {"code": "not_found", "message": f"沒有情境 {scenario_id}"})
         return scenarios[scenario_id]
 
-    @app.post("/runs", response_model=RunResult)
-    def create_run(config: RunConfig) -> RunResult:
-        unknown = [s for s in (config.scenario_ids or []) if s not in scenarios]
+    @app.post("/runs", response_model=RunResult, dependencies=protected, responses={
+        **errors, 202: {"model": RunResult, "description": "Queued. Poll GET /runs/{run_id}."},
+        503: {"description": "Write key not configured or worker unavailable"},
+    })
+    def create_run(config: RunConfig, response: Response, background: bool = False) -> RunResult:
+        """背景模式回傳 202。summary 含 total、processed、progress_pct 和 errors。
+        部分情境失敗仍為 done，全部失敗或服務中斷為 error。"""
+        # Runner treats both [] and null as all scenarios. Count duplicates as work.
+        ids = config.scenario_ids or list(scenarios)
+        if len(ids) > guard.batch:
+            raise HTTPException(422, {"code": "batch_limit", "message": f"單次最多 {guard.batch} 個情境"})
+        unknown = [s for s in ids if s not in scenarios]
         if unknown:
             raise HTTPException(422, {"code": "unknown_scenario", "message": f"未知情境：{unknown}"})
+        if background:
+            job = jobs.submit(config, len(ids), lambda: guard.reserve("run", len(ids)))
+            response.status_code = 202
+            response.headers["Location"] = f"/runs/{job.run_id}"
+            return job
+        guard.reserve("run", len(ids))
         return runner.run(config)
 
     @app.get("/runs/{run_id}", response_model=RunResult)
@@ -64,6 +102,17 @@ def create_app() -> FastAPI:
             raise HTTPException(404, {"code": "not_found", "message": f"沒有執行 {run_id}"})
         return run
 
+    @app.get("/runs/{run_id}/report", response_model=RunReport, responses={
+        404: {"description": "Run not found"}, 409: {"description": "Run still in progress"},
+    })
+    def run_report(run_id: str) -> RunReport:
+        """彙整已結束的批次。比例以有判定的回合為分母，無判定時為 null。
+        cases 含失敗與待覆核的對話、理由及引用。人工標註不覆寫原始判定。"""
+        run = get_run(run_id)
+        if run.status in ("queued", "running"):
+            raise HTTPException(409, {"code": "run_in_progress", "message": "執行尚未結束"})
+        return build_report(run, scenarios, storage.list_annotations(run_id))
+
     @app.get("/runs/{run_id}/turns", response_model=list[Turn])
     def run_turns(run_id: str) -> list[Turn]:
         return storage.list_turns(run_id)
@@ -72,9 +121,13 @@ def create_app() -> FastAPI:
     def run_verdicts(run_id: str) -> list[Verdict]:
         return storage.list_verdicts(run_id)
 
-    @app.post("/annotations")
+    @app.post("/annotations", dependencies=protected, responses=errors)
     def add_annotation(ann: Annotation) -> dict:
-        storage.save_annotation(ann)
+        guard.reserve("annotation")
+        try:
+            storage.save_annotation(ann)
+        except KeyError:
+            raise HTTPException(404, {"code": "not_found", "message": f"沒有回合 {ann.turn_id}"}) from None
         return {"ok": True}
 
     @app.get("/runs/{run_id}/calibration")

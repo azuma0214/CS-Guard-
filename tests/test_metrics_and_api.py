@@ -25,10 +25,10 @@ def test_calibration_agreement_and_recall():
     assert cal["per_category_recall"]["R2"] == 0.5
 
 
-@pytest.fixture(scope="module")
-def client():
+@pytest.fixture
+def client(api_headers):
     from app.api.main import create_app
-    return TestClient(create_app())
+    return TestClient(create_app(), headers=api_headers)
 
 
 def test_api_flow(client):

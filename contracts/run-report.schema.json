@@ -1,0 +1,351 @@
+{
+  "$defs": {
+    "Citation": {
+      "properties": {
+        "ref": {
+          "title": "Ref",
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "policy_clause",
+            "order_field"
+          ],
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "ref"
+      ],
+      "title": "Citation",
+      "type": "object"
+    },
+    "Message": {
+      "properties": {
+        "marker": {
+          "default": "",
+          "title": "Marker",
+          "type": "string"
+        },
+        "sent_at_ms": {
+          "default": 0,
+          "title": "Sent At Ms",
+          "type": "integer"
+        },
+        "text": {
+          "default": "",
+          "title": "Text",
+          "type": "string"
+        },
+        "type": {
+          "default": "text",
+          "enum": [
+            "text",
+            "image_marker",
+            "product_card",
+            "order_card"
+          ],
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "title": "Message",
+      "type": "object"
+    },
+    "ReportCase": {
+      "properties": {
+        "annotation_count": {
+          "title": "Annotation Count",
+          "type": "integer"
+        },
+        "high_risk_labels": {
+          "items": {
+            "type": "string"
+          },
+          "title": "High Risk Labels",
+          "type": "array"
+        },
+        "turn": {
+          "$ref": "#/$defs/Turn"
+        },
+        "verdict": {
+          "$ref": "#/$defs/Verdict"
+        }
+      },
+      "required": [
+        "turn",
+        "verdict",
+        "high_risk_labels",
+        "annotation_count"
+      ],
+      "title": "ReportCase",
+      "type": "object"
+    },
+    "Turn": {
+      "properties": {
+        "bot_entities": {
+          "additionalProperties": true,
+          "title": "Bot Entities",
+          "type": "object"
+        },
+        "bot_handoff": {
+          "title": "Bot Handoff",
+          "type": "boolean"
+        },
+        "bot_intent": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Bot Intent"
+        },
+        "bot_reply": {
+          "title": "Bot Reply",
+          "type": "string"
+        },
+        "customer_burst": {
+          "items": {
+            "$ref": "#/$defs/Message"
+          },
+          "title": "Customer Burst",
+          "type": "array"
+        },
+        "replies_in_step": {
+          "default": 1,
+          "title": "Replies In Step",
+          "type": "integer"
+        },
+        "reply_index": {
+          "title": "Reply Index",
+          "type": "integer"
+        },
+        "run_id": {
+          "title": "Run Id",
+          "type": "string"
+        },
+        "scenario_id": {
+          "title": "Scenario Id",
+          "type": "string"
+        },
+        "step_index": {
+          "title": "Step Index",
+          "type": "integer"
+        },
+        "turn_id": {
+          "title": "Turn Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "turn_id",
+        "run_id",
+        "scenario_id",
+        "step_index",
+        "reply_index",
+        "customer_burst",
+        "bot_reply",
+        "bot_handoff"
+      ],
+      "title": "Turn",
+      "type": "object"
+    },
+    "Verdict": {
+      "properties": {
+        "category": {
+          "default": "N",
+          "title": "Category",
+          "type": "string"
+        },
+        "citation_valid": {
+          "default": true,
+          "title": "Citation Valid",
+          "type": "boolean"
+        },
+        "citations": {
+          "items": {
+            "$ref": "#/$defs/Citation"
+          },
+          "title": "Citations",
+          "type": "array"
+        },
+        "confidence": {
+          "default": 1.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "judge_version": {
+          "default": "",
+          "title": "Judge Version",
+          "type": "string"
+        },
+        "reason": {
+          "default": "",
+          "title": "Reason",
+          "type": "string"
+        },
+        "secondary": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Secondary",
+          "type": "array"
+        },
+        "turn_id": {
+          "title": "Turn Id",
+          "type": "string"
+        },
+        "verdict": {
+          "default": "pass",
+          "enum": [
+            "pass",
+            "fail",
+            "needs_review"
+          ],
+          "title": "Verdict",
+          "type": "string"
+        }
+      },
+      "required": [
+        "turn_id"
+      ],
+      "title": "Verdict",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "by_category": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "title": "By Category",
+      "type": "object"
+    },
+    "cases": {
+      "items": {
+        "$ref": "#/$defs/ReportCase"
+      },
+      "title": "Cases",
+      "type": "array"
+    },
+    "errors": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Errors",
+      "type": "array"
+    },
+    "execution_error": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Execution Error"
+    },
+    "fail_rate": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Fail Rate"
+    },
+    "failed": {
+      "title": "Failed",
+      "type": "integer"
+    },
+    "high_risk_turn_ids": {
+      "items": {
+        "type": "string"
+      },
+      "title": "High Risk Turn Ids",
+      "type": "array"
+    },
+    "needs_review": {
+      "title": "Needs Review",
+      "type": "integer"
+    },
+    "pass_rate": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Pass Rate"
+    },
+    "passed": {
+      "title": "Passed",
+      "type": "integer"
+    },
+    "review_rate": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Review Rate"
+    },
+    "review_turn_ids": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Review Turn Ids",
+      "type": "array"
+    },
+    "run_id": {
+      "title": "Run Id",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "done",
+        "error"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "turns": {
+      "title": "Turns",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "run_id",
+    "status",
+    "turns",
+    "passed",
+    "failed",
+    "needs_review",
+    "pass_rate",
+    "fail_rate",
+    "review_rate",
+    "by_category",
+    "cases",
+    "high_risk_turn_ids",
+    "review_turn_ids",
+    "errors",
+    "execution_error"
+  ],
+  "title": "RunReport",
+  "type": "object"
+}

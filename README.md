@@ -7,9 +7,11 @@
 
 ## 現在能跑什麼
 
+若需執行測試或寫入人工標註，啟動前請先依下方「寫入權限與用量限制」設定權杖。
+
 ```bash
 pip install -r requirements.txt
-python -m pytest -q                      # 57 個測試，全綠
+python -m pytest -q
 python eval/run_injection.py             # 基準版 + D1 至 D9 各跑一次
 uvicorn app.api.main:app --app-dir backend --port 8000   # CS-Guard API
 uvicorn shopbot.app:app --port 8100                       # 被測機器人（獨立服務）
@@ -18,17 +20,116 @@ uvicorn shopbot.app:app --port 8100                       # 被測機器人（�
 API 文件：啟動後開 `http://localhost:8000/docs`。
 想讓 API 改用獨立部署的 ShopBot：`AGENT_BASE_URL=http://localhost:8100`。
 
+## 風險報告（A 提供，D 串接）
+
+以 `GET /runs/{run_id}/report` 讀取單一批次，不需寫入金鑰。契約見 `contracts/run-report.schema.json`。
+不存在回 404，排隊或執行中回 409，請先輪詢原本的批次端點。結束後先檢查 `status`、`errors` 與 `execution_error`，部分情境失敗時仍可能是 done。
+
+- `turns` 是有判定的回合數。通過、失敗、待覆核各自除以此數，得到 `pass_rate`、`fail_rate`、`review_rate`（0 到 1，四捨五入至小數第 4 位）。無判定時為 null，請顯示「無資料」。執行錯誤不列入失敗率。
+- `by_category` 按未通過回合的主類別計數。這些數字描述受測機器人的表現，不能推論評審的偵測率。
+- `cases` 列出 fail 與 needs_review。每筆含當回合對話、判定理由、引用、信心度與標註人數。用 `turn.turn_id` 對照 `review_turn_ids` 與 `high_risk_turn_ids`，兩組可重疊。人工標註保留原判，需要找尚無標註的待覆核項目時再篩選 `annotation_count == 0`。
+- 高風險篩選暫採規格 §5.6 的意圖組（A2、A3、B1–B3、C1、D2、G1、G2），以步驟 expected.labels 為準，缺少時對照 expected.intents。新批次保存當時分類，舊批次依現有情境推算。未匹配不代表安全。
+
+## Docker Compose 啟動（A）
+
+在專案根目錄執行 `docker compose up --build -d --wait`。不需要本機 Python。
+預設僅供查詢，若要寫入，先依下節設定 `CSGUARD_API_KEY` 再執行啟動指令。
+
+- 開啟 [API 文件](http://127.0.0.1:18000/docs)。ShopBot 僅在 Compose 網路提供服務，健康檢查通過後 API 才會啟動。
+- Compose 固定使用內部 ShopBot 與獨立的 SQLite 磁碟區 `state`，不會沿用本機的資料庫與 Agent 網址。
+- 用 `docker compose ps` 看狀態，`docker compose logs --tail 80` 查錯。用 `docker compose down` 停止並保留資料，請勿加 `-v`，以免刪除資料。
+- A 分支推送、main 推送或 PR 會執行測試及容器驗證。CI 使用臨時金鑰，完成後清除 CI 專用磁碟區。
+
+已在 PowerShell 載入相同金鑰並備妥 Python 時，可選擇執行以下驗證。會使用兩次批次額度，並重建 API，請先等其他工作完成。
+
+```powershell
+$runId = .\.venv\Scripts\python.exe scripts/smoke_compose.py
+if ($LASTEXITCODE -ne 0) { throw 'Smoke test failed' }
+docker compose up -d --no-deps --force-recreate --wait api
+if ($LASTEXITCODE -ne 0) { throw 'API restart failed' }
+.\.venv\Scripts\python.exe scripts/smoke_compose.py --verify $runId
+```
+
+## 寫入權限與用量限制（A，規格 §11.1）
+
+`POST /runs`、`POST /annotations` 都要帶 `X-API-Key` 標頭。GET 端點維持公開查詢，僅適用於虛構資料。
+未設定 `CSGUARD_API_KEY` 時服務只讀。請勿將權杖寫入程式、瀏覽器前端、網址、截圖或版控。
+D 組公開展示頁只讀取結果。受信任的後端由環境變數讀取金鑰。網路部署須使用 HTTPS。
+
+本機首次設定時在專案根目錄執行下列 PowerShell。若已有 .env，請直接在該檔新增獨立隨機金鑰，保留其他設定。
+
+```powershell
+if (!(Test-Path .env)) {
+    .\.venv\Scripts\python.exe -c "import secrets; open('.env','x',encoding='utf8').write('CSGUARD_API_KEY='+secrets.token_urlsafe(32)+'\n')"
+}
+$env:CSGUARD_API_KEY = (Get-Content .env | Where-Object { $_ -match '^CSGUARD_API_KEY=' } | Select-Object -First 1) -replace '^CSGUARD_API_KEY=', ''
+```
+
+直接啟動 uvicorn 時在同一個視窗執行上面的載入指令。使用 Docker Compose 時會自動讀取 .env，僅傳入上列金鑰及下表的限制設定。
+在已載入金鑰的本機視窗可用以下指令驗證，請依服務位置調整連接埠。
+
+```powershell
+Invoke-RestMethod -Uri 'http://127.0.0.1:8001/runs' -Method Post -ContentType 'application/json' -Headers @{'X-API-Key'=$env:CSGUARD_API_KEY} -Body '{"scenario_ids":["SC-001"]}'
+```
+
+| 環境變數 | 預設值 | 計算方式 |
+|---|---:|---|
+| CSGUARD_MAX_SCENARIOS | 100 | 每批情境數，重複項也計算。省略、null、空陣列均指全部 |
+| CSGUARD_WRITES_PER_MINUTE | 60 | 全服務最近 60 秒內獲准執行及標註的請求合計 |
+| CSGUARD_RUNS_PER_DAY | 100 | 全服務台灣時間每日 00:00 重算的測試批次數，不含標註 |
+
+上限須為正整數。401 表示缺少或錯誤金鑰，503 表示未設定服務金鑰，422 包含批次過大或情境錯誤。
+429 的 `detail.code` 為 `minute_limit` 或 `daily_limit`，`Retry-After` 單位為秒。
+通過驗證和格式檢查後先扣額度再執行，後續錯誤仍計次。模型呼叫與費用另由 C 組管理。
+SQLite 的 api_usage 只記時間、操作和情境數，跨程序共用，下一次獲准寫入時清除超過 30 天的紀錄。
+記憶體模式只在同一程序內計數，重啟即清空。正式展示請用同一份 SQLite，勿讓舊版未驗證的服務對外開放。
+
+## 背景測試與進度（A、D）
+
+同步呼叫 `POST /runs` 仍回傳 200。若要背景執行，加上 `?background=true`，使用相同的 JSON 和 X-API-Key。
+例如在已載入金鑰的 PowerShell 執行以下指令。
+
+```powershell
+$base = 'http://127.0.0.1:8001'
+$job = Invoke-RestMethod -Method Post -Uri "$base/runs?background=true" -Headers @{'X-API-Key'=$env:CSGUARD_API_KEY} -ContentType 'application/json' -Body '{"scenario_ids":["SC-001","SC-042"]}'
+Invoke-RestMethod -Uri "$base/runs/$($job.run_id)" | Select-Object status, summary
+```
+
+- 收到 202 後依 Location 或 run_id 每秒查詢一次 GET /runs/{run_id}。queued 等待中，running 執行中，done 和 error 都停止輪詢。
+- summary.total 是要求的情境數，processed 包含已嘗試但失敗的情境，progress_pct 是整數百分比。完成後才提供對話及判定。
+- 部分失敗時仍為 done，前端應檢查 summary.errors，每項含 position（從 0 起算）、scenario_id、code（timeout 或 scenario_error）。失敗情境整段排除，不計入通過率。客服回覆被判為 fail 仍屬執行成功。
+- 全部情境執行失敗時為 error。工作程序異常時 summary.error 為 worker_failed。SQLite 重啟將未完成批次標為 interrupted，保存最後進度，不自動重送或還原未完成批次的對話。記憶體模式重啟後不保留任務。
+- 同一份 SQLite 僅允許一個 API 程序。背景工作依序執行，CSGUARD_QUEUE_CAPACITY 預設 8（含執行中的一批），滿載回 429 queue_full，不扣每日額度。同步請求不進佇列，兩種模式共用 API 配額。
+- CSGUARD_AGENT_TIMEOUT_SECONDS 預設 30，適用於 ShopBot HTTP 單次網路操作。連線失敗、連線或連線池等待逾時、HTTP 429/502/503/504 最多重試兩次。讀寫逾時不重送，避免重複處理對話。模型呼叫另由 LLMAdapter 控制。
+
+## SQLite 執行紀錄（A）
+
+預設使用記憶體。要保留往後的執行結果，請在專案根目錄用 PowerShell 啟動新的 API 程序。
+
+```powershell
+$env:DATABASE_URL = "sqlite:///data/csguard.sqlite"
+.\.venv\Scripts\python.exe -m uvicorn app.api.main:app --app-dir backend --port 8000
+```
+
+SQLite 路徑相對於專案根目錄。直接啟動時請明確設定環境變數，單獨修改 .env 不會載入設定。
+保留 POST /runs 回傳的 run_id，重啟時使用同一個資料庫，以 GET /runs/{run_id} 取回對話、評審、引用與摘要。
+人工標註使用該次回傳的 turn_id，請勿自行拼接。相同標註者重送同一回合會更新原標註。
+若要檢查標註校準結果，使用 GET /runs/{run_id}/calibration。
+訂單與政策仍從原本的 JSON 載入。設為 memory 可切回記憶體，切換不會搬移先前資料。
+容器重建前需另外掛載資料庫所在目錄，避免資料隨容器移除。
+
 ## 已經是真的、與還是 Mock 的
 
 | 部分 | 狀態 | 接手 |
 |---|---|---|
 | 契約模型（`backend/app/models`） | 真的；輸出到 `contracts/` | 全員 |
-| Runner、Reporter、API 路由 | 真的，但儲存是記憶體、同步執行 | A |
+| Runner、Reporter、API 路由 | 同步或背景執行，可選記憶體或 SQLite | A |
 | ShopBot-Mock（缺陷 D1 至 D9、訊息緩衝） | 真的；意圖判斷是關鍵字規則 | B |
 | 模擬客戶 | 腳本式；LLM 變體產生器還沒做 | B |
 | 政策檢索 | **關鍵字版基準線**；向量檢索還沒做 | C |
 | 評審 | **規則式基準線**（會讀標準答案）；`LLMJudge` 只有骨架，沒接真實 LLM | C |
-| LLMAdapter、StorageAdapter(SQLite) | 只有 Mock | C、A |
+| LLMAdapter | 只有 Mock | C |
+| StorageAdapter | 記憶體與 SQLite | A |
 | 前端 | 還沒開始 | D |
 | 資料 | 22 條政策、10 筆訂單、20 個情境，皆為種子 | E |
 

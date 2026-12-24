@@ -2,7 +2,11 @@ name: ci
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, feature/wp1-platform-integration]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   test:
@@ -15,3 +19,27 @@ jobs:
       - run: pip install -r requirements.txt
       - name: 測試（含契約同步檢查與全 Mock 端到端）
         run: python -m pytest -q
+
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 啟動雙服務並驗證重建後的 SQLite 資料
+        shell: bash
+        run: |
+          export CSGUARD_API_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+          echo "::add-mask::$CSGUARD_API_KEY"
+          docker compose config --quiet
+          docker compose up --build -d --wait --wait-timeout 120
+          run_id="$(python scripts/smoke_compose.py)"
+          test -n "$run_id"
+          docker compose up -d --no-deps --force-recreate --wait --wait-timeout 90 api
+          python scripts/smoke_compose.py --verify "$run_id"
+      - if: failure()
+        run: docker compose logs --tail 80
+      - if: always()
+        run: docker compose down --volumes

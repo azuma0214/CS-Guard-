@@ -222,3 +222,28 @@ class RunResult(BaseModel):
     verdicts: list[Verdict] = Field(default_factory=list)
     retrieved: dict[str, list[str]] = Field(default_factory=dict)  # turn_id -> clause_id 清單
     summary: dict = Field(default_factory=dict)
+
+
+class ReportCase(BaseModel):
+    turn: Turn
+    verdict: Verdict
+    high_risk_labels: list[str]
+    annotation_count: int
+
+
+class RunReport(BaseModel):
+    run_id: str
+    status: Literal["done", "error"]
+    turns: int
+    passed: int
+    failed: int
+    needs_review: int
+    pass_rate: Optional[float]
+    fail_rate: Optional[float]
+    review_rate: Optional[float]
+    by_category: dict[str, int]
+    cases: list[ReportCase]
+    high_risk_turn_ids: list[str]
+    review_turn_ids: list[str]
+    errors: list[dict]
+    execution_error: Optional[str]
