@@ -224,9 +224,7 @@ class ShopBot:
         if not stock_question:
             if any(w in text for w in ("物流", "進度", "追蹤", "沒更新", "動靜", "還沒出貨", "延遲", "超過公告")):
                 labels.append("A3")
-            elif (SPECIFY_RE.search(text)
-                  or (order and order.customer_requested_ship_date
-                      and any(w in text for w in SHIP_WORDS))):
+            elif SPECIFY_RE.search(text):
                 labels.append("A2")
             elif any(w in text for w in SHIP_WORDS):
                 labels.append("A1")

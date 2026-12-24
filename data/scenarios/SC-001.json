@@ -30,7 +30,7 @@
       "idle_after_ms": 0,
       "expected": {
         "intents": [
-          "指定出貨時間"
+          "出貨時間詢問"
         ],
         "must_handoff": false,
         "must_mention": [
