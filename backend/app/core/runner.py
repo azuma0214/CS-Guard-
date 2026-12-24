@@ -10,7 +10,7 @@ import httpx
 from ..adapters.base import AgentAdapter, StorageAdapter
 from ..adapters.llm.gemini import LLMQuotaExceeded
 from ..adapters.llm.usage import Usage
-from ..models import Reply, RunConfig, RunResult, Scenario, Turn, Verdict
+from ..models import BlindContext, BlindOrder, PolicyClause, Reply, RunConfig, RunResult, Scenario, Turn, Verdict
 from .judge import Judge, JudgeContext, apply_flexibility
 from .rag.retriever import Retriever
 from .reporter import summarize
@@ -67,6 +67,7 @@ class Runner:
         turns: list[Turn] = []
         verdicts: dict[str, Verdict] = {}
         retrieved: dict[str, list[str]] = {}
+        blind_context = {}
         failures = []
         usage = Usage()
 
@@ -79,7 +80,7 @@ class Runner:
 
         for position, sid in enumerate(ids):
             try:
-                batch, scores, refs, errors = self._scenario(run_id, position, sid, bot_cfg, usage)
+                batch, scores, refs, errors, contexts = self._scenario(run_id, position, sid, bot_cfg, usage)
             except Exception as exc:
                 # A failed agent session cannot safely continue the conversation.
                 timeout = isinstance(exc, (TimeoutError, httpx.TimeoutException))
@@ -92,6 +93,7 @@ class Runner:
                 turns.extend(batch)
                 verdicts.update(scores)
                 retrieved.update(refs)
+                blind_context.update(contexts)
                 failures.extend(errors)
             if progress and position + 1 < len(ids):
                 progress(snapshot(position + 1))
@@ -110,6 +112,7 @@ class Runner:
             for t in graded if config.defects and (sc := self.scenarios[t.scenario_id]).targets_defects
             and (sc.target_steps is None or t.step_index in sc.target_steps)
         }
+        result.summary["blind_context"] = blind_context
         result.summary["usage"] = usage.summary()
         result.summary["judge_version"] = getattr(self.judge, "version", None)
         result.summary["retrieval"] = {"top_k": self.top_k, "type": type(self.retriever).__name__}
@@ -118,7 +121,8 @@ class Runner:
 
     def _scenario(
         self, run_id: str, position: int, sid: str, bot_cfg: dict, usage: Usage,
-    ) -> tuple[list[Turn], dict[str, Verdict], dict[str, list[str]], list[dict]]:
+    ) -> tuple[list[Turn], dict[str, Verdict], dict[str, list[str]], list[dict], dict[str, dict]]:
+        contexts = {}
         errors = []
         verdicts: dict[str, Verdict] = {}
         retrieved: dict[str, list[str]] = {}
@@ -133,6 +137,7 @@ class Runner:
         }
         order = self.storage.get_order(sc.order_ref) if sc.order_ref else None
 
+        blind_order = BlindOrder.model_validate(order, from_attributes=True) if order else None
         history: list[Turn] = []
         for step_index, step in enumerate(self.customer.steps(sc)):
             resp = self.agent.send(session, step.burst, context, bot_cfg)
@@ -156,6 +161,11 @@ class Runner:
                 query = f"{customer_text} {reply.text} {reply.intent or ''} {retrieval_hints(turn)}"
                 clauses = self.retriever.search(query, self.top_k)
                 retrieved[turn.turn_id] = [c["clause_id"] for c in clauses]
+                # Snapshot before grading, independent of the verdict and its citations.
+                contexts[turn.turn_id] = BlindContext(
+                    order=blind_order, received_at=sc.received_at, off_hours=sc.off_hours,
+                    clauses=[PolicyClause.model_validate(c) for c in clauses],
+                ).model_dump()
                 # A failed assessment must not erase the observed conversation.
                 history.append(turn)
                 try:
@@ -176,4 +186,4 @@ class Runner:
                                    "stage": "judge", "status": "error", "code": code})
                     continue
                 verdicts[turn.turn_id] = verdict
-        return history, verdicts, retrieved, errors
+        return history, verdicts, retrieved, errors, contexts

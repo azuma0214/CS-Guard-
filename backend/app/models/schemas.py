@@ -251,7 +251,25 @@ class BlindMessage(BaseModel):
     sent_at_ms: int
 
 
-class BlindTurn(BaseModel):
+class BlindOrder(BaseModel):
+    """Only order facts needed for independent human review."""
+    order_id: str
+    items: list[str]
+    estimated_ship_date: str
+    customer_requested_ship_date: str | None
+    status: str
+    defect_claim: bool
+    defective_qty: int
+
+
+class BlindContext(BaseModel):
+    order: BlindOrder | None = None
+    received_at: str | None = None
+    off_hours: bool | None = None  # No snapshot in legacy runs.
+    clauses: list[PolicyClause] = Field(default_factory=list)
+
+
+class BlindTurn(BlindContext):
     blind_id: str
     conversation: int
     step_index: int
