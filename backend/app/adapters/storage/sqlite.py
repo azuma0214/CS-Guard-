@@ -6,7 +6,7 @@ import sqlite3
 from contextlib import closing, contextmanager
 from pathlib import Path
 
-from ...models import Annotation, Order, PolicyClause, RunResult, Turn, Verdict
+from ...models import Annotation, Order, PolicyClause, RunResult, Scenario, Turn, Verdict
 
 
 class SQLiteStorageAdapter:
@@ -18,6 +18,10 @@ class SQLiteStorageAdapter:
         with self._connection() as db:
             db.executescript("""
                 BEGIN;
+                CREATE TABLE IF NOT EXISTS scenario_overrides (
+                    id TEXT PRIMARY KEY NOT NULL,
+                    payload TEXT NOT NULL
+                );
                 CREATE TABLE IF NOT EXISTS runs (
                     run_id TEXT PRIMARY KEY NOT NULL,
                     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -49,6 +53,17 @@ class SQLiteStorageAdapter:
             db.execute("PRAGMA foreign_keys = ON")
             with db:
                 yield db
+
+    def scenario_overrides(self) -> dict[str, Scenario]:
+        with self._connection() as db:
+            return {key: Scenario.model_validate_json(payload) for key, payload in
+                    db.execute("SELECT id, payload FROM scenario_overrides ORDER BY rowid")}
+
+    def save_scenario(self, item: Scenario) -> None:
+        with self._connection() as db:
+            db.execute("INSERT INTO scenario_overrides(id, payload) VALUES (?, ?) "
+                       "ON CONFLICT(id) DO UPDATE SET payload=excluded.payload",
+                       (item.id, item.model_dump_json()))
 
     def get_order(self, order_id: str) -> Order | None:
         return self._orders.get(order_id)

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from ..models import Annotation, ChatResponse, Message, Order, PolicyClause, RunResult, Turn, Verdict
+from ..models import Annotation, ChatResponse, Message, Order, PolicyClause, RunResult, Scenario, Turn, Verdict
 
 
 class AgentAdapter(Protocol):
@@ -36,6 +36,8 @@ class LLMAdapter(Protocol):
 
 
 class StorageAdapter(Protocol):
+    def scenario_overrides(self) -> dict[str, Scenario]: ...
+    def save_scenario(self, item: Scenario) -> None: ...
     def get_order(self, order_id: str) -> Order | None: ...
     def list_policies(self) -> list[PolicyClause]: ...
     def save_run(self, run: RunResult) -> str: ...
