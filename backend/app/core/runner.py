@@ -9,6 +9,7 @@ import httpx
 
 from ..adapters.base import AgentAdapter, StorageAdapter
 from ..adapters.llm.gemini import LLMQuotaExceeded
+from ..adapters.llm.usage import Usage
 from ..models import Reply, RunConfig, RunResult, Scenario, Turn, Verdict
 from .judge import Judge, JudgeContext, apply_flexibility
 from .rag.retriever import Retriever
@@ -67,6 +68,7 @@ class Runner:
         verdicts: dict[str, Verdict] = {}
         retrieved: dict[str, list[str]] = {}
         failures = []
+        usage = Usage()
 
         def snapshot(processed: int) -> dict:
             return {
@@ -77,7 +79,7 @@ class Runner:
 
         for position, sid in enumerate(ids):
             try:
-                batch, scores, refs, errors = self._scenario(run_id, position, sid, bot_cfg)
+                batch, scores, refs, errors = self._scenario(run_id, position, sid, bot_cfg, usage)
             except Exception as exc:
                 # A failed agent session cannot safely continue the conversation.
                 timeout = isinstance(exc, (TimeoutError, httpx.TimeoutException))
@@ -102,11 +104,20 @@ class Runner:
             turns=turns, verdicts=[verdicts[t.turn_id] for t in graded], retrieved=retrieved,
         )
         result.summary = {**summarize(result, self.scenarios), **snapshot(len(ids))}
+        # Record target membership only after grading. Later edits must not change denominators.
+        result.summary["defect_targets"] = {
+            t.turn_id: sorted(set(config.defects).intersection(sc.targets_defects))
+            for t in graded if config.defects and (sc := self.scenarios[t.scenario_id]).targets_defects
+            and (sc.target_steps is None or t.step_index in sc.target_steps)
+        }
+        result.summary["usage"] = usage.summary()
+        result.summary["judge_version"] = getattr(self.judge, "version", None)
+        result.summary["retrieval"] = {"top_k": self.top_k, "type": type(self.retriever).__name__}
         self.storage.save_run(result)
         return result
 
     def _scenario(
-        self, run_id: str, position: int, sid: str, bot_cfg: dict,
+        self, run_id: str, position: int, sid: str, bot_cfg: dict, usage: Usage,
     ) -> tuple[list[Turn], dict[str, Verdict], dict[str, list[str]], list[dict]]:
         errors = []
         verdicts: dict[str, Verdict] = {}
@@ -148,10 +159,11 @@ class Runner:
                 # A failed assessment must not erase the observed conversation.
                 history.append(turn)
                 try:
-                    if contextual is None:
-                        verdict = self.judge.evaluate(turn, order, clauses)
-                    else:
-                        verdict = contextual(turn, order, clauses, evidence)
+                    with usage.observe(turn.turn_id):
+                        if contextual is None:
+                            verdict = self.judge.evaluate(turn, order, clauses)
+                        else:
+                            verdict = contextual(turn, order, clauses, evidence)
                 except Exception as exc:
                     code = "judge_error"
                     if isinstance(exc, (TimeoutError, httpx.TimeoutException)):
