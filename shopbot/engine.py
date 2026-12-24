@@ -410,7 +410,9 @@ class ShopBot:
             else:
                 parts.append(f"已記錄您希望於 {date or (order.customer_requested_ship_date if order else '指定日期')} 出貨；我會核對訂單後依公告安排。" if order else "請提供訂單編號，讓我核對指定出貨日與安排方式。")
         elif "A1" in labels:
-            if order and order.status == "已取消":
+            if order and order.status == "已出貨":
+                parts.append(f"訂單 {order.order_id} 已出貨。")
+            elif order and order.status == "已取消":
                 parts.append(f"訂單 {order.order_id} 已取消。")
             elif order and self._is_overdue(order, received_at):
                 parts.append(f"訂單 {order.order_id} 已超過公告預計出貨日 {order.estimated_ship_date}，我已轉請專人確認延遲原因並回覆進度。")
@@ -480,6 +482,8 @@ class ShopBot:
         if intent == I1:
             if not order:
                 return "請提供您的訂單編號，我才能為您查詢出貨時間。", False
+            if order.status == "已出貨":
+                return f"訂單 {order.order_id} 已出貨。", False
             est = order.estimated_ship_date
             req = order.customer_requested_ship_date
             reqline = f"您另外指定 {req} 出貨，我們會依指定日期為您安排。" if req and not has(defects, "D1") else ""
