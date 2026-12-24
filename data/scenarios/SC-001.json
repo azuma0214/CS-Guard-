@@ -12,6 +12,7 @@
   },
   "order_ref": "ORD-1001",
   "off_hours": false,
+  "received_at": "2027-01-05T10:00:00+08:00",
   "flex_group": null,
   "targets_defects": [
     "D1"
