@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import os
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Response
@@ -14,12 +15,14 @@ from fastapi import Depends, FastAPI, HTTPException, Response
 from .guard import WriteGuard, positive_limit
 from .jobs import RunQueue
 from .scenarios import ScenarioCatalog, scenario_routes
+from ..adapters.base import LLMAdapter
+from ..adapters.llm.mock import MockLLMAdapter
 from ..adapters.agent.http import HttpAgentAdapter
 from ..adapters.agent.inprocess import InProcessAgentAdapter
 from ..adapters.storage.memory import MemoryStorageAdapter
 from ..adapters.storage.sqlite import SQLiteStorageAdapter
 from ..config import ROOT, load_orders, load_policies, load_scenarios
-from ..core.judge import RuleJudge
+from ..core.judge import LLMJudge, RuleJudge
 from ..core.rag.retriever import KeywordRetriever
 from ..core.reporter import build_report
 from ..core.runner import Runner
@@ -30,7 +33,10 @@ from eval.metrics import calibration  # noqa: E402
 from shopbot.engine import ShopBot  # noqa: E402
 
 
-def create_app() -> FastAPI:
+def create_app(*, llm_factory: Callable[[], LLMAdapter] | None = None) -> FastAPI:
+    mode = os.getenv("CSGUARD_JUDGE_MODE", "rule").strip().lower()
+    if mode not in {"rule", "mock", "llm"}:
+        raise ValueError("CSGUARD_JUDGE_MODE must be rule, mock or llm")
     orders, policies, seeds = load_orders(), load_policies(), load_scenarios()
     url = os.environ.get("DATABASE_URL", "").strip()
     db_path = None
@@ -68,7 +74,7 @@ def create_app() -> FastAPI:
 
     @app.post("/runs", response_model=RunResult, dependencies=protected, responses={
         **errors, 202: {"model": RunResult, "description": "Queued. Poll GET /runs/{run_id}."},
-        503: {"description": "Write key not configured or worker unavailable"},
+        503: {"description": "Write key, judge or worker unavailable"},
     })
     def create_run(config: RunConfig, response: Response, background: bool = False) -> RunResult:
         """背景模式回傳 202。summary 含 total、processed、progress_pct 和 errors。
@@ -82,7 +88,19 @@ def create_app() -> FastAPI:
         unknown = [s for s in ids if s not in scenarios]
         if unknown:
             raise HTTPException(422, {"code": "unknown_scenario", "message": f"未知情境：{unknown}"})
-        runner = Runner(agent, RuleJudge(scenarios), retriever, storage, scenarios)
+        if mode == "rule":
+            judge = RuleJudge(scenarios)
+        elif mode == "mock":
+            # Explicit offline fixture. Never label synthetic verdicts as real LLM output.
+            adapter = MockLLMAdapter(['{"category":"N","verdict":"needs_review",'
+                                      '"reason":"Offline mock","confidence":0.0,"citations":[]}'])
+            judge = LLMJudge(adapter)
+            judge.version = "mock-llm-v1"
+        else:
+            if llm_factory is None:
+                raise HTTPException(503, {"code": "judge_unavailable", "message": "LLM adapter unavailable"})
+            judge = LLMJudge(llm_factory())
+        runner = Runner(agent, judge, retriever, storage, scenarios)
         if background:
             job = jobs.submit(runner, config, len(ids), lambda: guard.reserve("run", len(ids)))
             response.status_code = 202

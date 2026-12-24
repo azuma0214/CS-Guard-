@@ -1304,7 +1304,7 @@
             "description": "Usage limit reached. Check Retry-After."
           },
           "503": {
-            "description": "Write key not configured or worker unavailable"
+            "description": "Write key, judge or worker unavailable"
           }
         },
         "security": [

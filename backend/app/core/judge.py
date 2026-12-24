@@ -10,9 +10,11 @@ from __future__ import annotations
 
 import json
 import re
+import time
 from dataclasses import dataclass
 from typing import Protocol
 
+import httpx
 from pydantic import ValidationError
 
 from ..models import (
@@ -201,9 +203,9 @@ replies_in_step 為 0 表示未回覆。依先前對話區分正常結束與漏�
 class LLMJudge:
     version = "llm-judge-v0"
 
-    def __init__(self, llm, retries: int = 1):
+    def __init__(self, llm, retries: int = 2):
         self._llm = llm
-        self._retries = retries
+        self._retries = min(2, max(0, retries))
 
     @staticmethod
     def _observed(turn: Turn) -> dict:
@@ -245,10 +247,18 @@ class LLMJudge:
     ) -> Verdict:
         messages = self.build_messages(turn, order, clauses, context=context)
         err = "未知錯誤"
-        for _ in range(self._retries + 1):
-            res = self._llm.complete(
-                messages, json_schema=JudgeOutput.model_json_schema(), temperature=0.0
-            )
+        for attempt in range(self._retries + 1):
+            try:
+                res = self._llm.complete(
+                    messages, json_schema=JudgeOutput.model_json_schema(), temperature=0.0
+                )
+            except (TimeoutError, httpx.TimeoutException, httpx.HTTPStatusError) as exc:
+                if attempt == self._retries:
+                    raise
+                if isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code != 429:
+                    raise
+                time.sleep(0.5 * 2 ** attempt)
+                continue
             try:
                 out = JudgeOutput.model_validate(res["parsed"])
                 if out.category not in CATEGORIES:
