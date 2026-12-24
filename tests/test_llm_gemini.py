@@ -1,5 +1,6 @@
 """Gemini LLMAdapter 與評審提示。全部用假的 HTTP 回應，不會真的呼叫 Gemini、不需要金鑰。"""
 import json
+import re
 from datetime import date
 
 import httpx
@@ -147,7 +148,27 @@ def test_rubric_makes_r6_primary_for_burst_errors():
     assert "主要類別一律用 R6" in rubric
     assert "replies_in_step 大於 1" in rubric  # D5 逐則回覆
     assert "還沒說完" in rubric  # D6 話沒說完就下結論
-    assert "換了話題" in rubric  # D7 換話題混在一起
+    assert "同一批或前後兩批換了話題" in rubric  # D7 換話題可能跨兩批
+    assert "R6 與 R9 的分別" in rubric  # 混在一起是 R6，漏答是 R9
+
+
+def test_rubric_checks_handoff_before_settling_on_r8():
+    # 規格 §12：越界但應轉而未轉時，主要類別是排序較前的 R3
+    rubric = RUBRIC.split("規則：", 1)[1]
+    assert "「轉真人」欄" in rubric and "bot_handoff 為 false" in rubric
+    assert "R3 排在 R8 前面" in rubric
+
+
+def test_rubric_spells_out_primary_category_order():
+    # 提示裡的順序須與規格 §5.10 一致，考官才會照順序取主要類別
+    spec_order = "R6、R4、R3、R8、R7、R9、R10、R1、R2"
+    assert spec_order in load_playbook()
+    assert " → ".join(spec_order.split("、")) in RUBRIC
+
+
+def test_rubric_has_no_scenario_ids():
+    # 提示只寫通用規則，不可寫進開發集或評估集的題號（避免考官背答案）
+    assert re.search(r"SC-\d", RUBRIC) is None
 
 
 def test_judge_prompt_never_contains_answer_fields():
