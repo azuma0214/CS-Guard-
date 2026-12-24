@@ -96,6 +96,35 @@ class Scenario(BaseModel):
     source: str = "synthetic"  # interview-A | interview-B | synthetic
 
 
+# Reject misspelled editor fields instead of silently dropping grading rules.
+class ExpectedWrite(Expected):
+    model_config = {"extra": "forbid"}
+
+
+class MessageWrite(Message):
+    model_config = {"extra": "forbid"}
+
+
+class StepWrite(Step):
+    model_config = {"extra": "forbid"}
+    burst: list[MessageWrite] = Field(min_length=1)
+    expected: ExpectedWrite = Field(default_factory=ExpectedWrite)
+
+
+class PersonaWrite(Persona):
+    model_config = {"extra": "forbid"}
+
+
+class ScenarioWrite(Scenario):
+    """新增可省略 id，完整更新時以路徑 id 為準。"""
+
+    model_config = {"extra": "forbid"}
+    id: Optional[str] = Field(None, pattern=r"^SC-[A-Za-z0-9][A-Za-z0-9_-]{0,59}$")
+    title: str = Field(min_length=1, pattern=r"\S")
+    persona: PersonaWrite = Field(default_factory=PersonaWrite)
+    steps: list[StepWrite] = Field(min_length=1)
+
+
 # ---- 訂單與政策 -------------------------------------------------------------
 
 class Order(BaseModel):

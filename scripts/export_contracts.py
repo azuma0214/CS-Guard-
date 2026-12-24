@@ -14,12 +14,13 @@ sys.path.insert(0, str(ROOT / "backend"))
 sys.path.insert(0, str(ROOT))
 
 from app.models import (  # noqa: E402
-    Annotation, ChatRequest, ChatResponse, Order, PolicyClause, RunReport, Scenario, Turn, Verdict,
+    Annotation, ChatRequest, ChatResponse, Order, PolicyClause, RunReport, Scenario, ScenarioWrite, Turn, Verdict,
 )
 
 SCHEMAS = {
     "run-report": RunReport,
     "scenario": Scenario,
+    "scenario-write": ScenarioWrite,
     "turn": Turn,
     "verdict": Verdict,
     "annotation": Annotation,

@@ -20,6 +20,10 @@ uvicorn shopbot.app:app --port 8100                       # 被測機器人（�
 API 文件：啟動後開 `http://localhost:8000/docs`。
 想讓 API 改用獨立部署的 ShopBot：`AGENT_BASE_URL=http://localhost:8100`。
 
+## 考題管理（A、D）
+
+用 `POST /scenarios` 新增、`PUT /scenarios/{scenario_id}` 完整編輯。兩者都需寫入金鑰。請先讀取單題並將 ETag 帶入 If-Match，避免覆蓋其他人的編輯。詳見[表單與 API 串接說明](docs/scenario-api.md)及[前端範例](docs/scenario-client.mjs)。
+
 ## 風險報告（A 提供，D 串接）
 
 以 `GET /runs/{run_id}/report` 讀取單一批次，不需寫入金鑰。契約見 `contracts/run-report.schema.json`。
@@ -52,7 +56,7 @@ if ($LASTEXITCODE -ne 0) { throw 'API restart failed' }
 
 ## 寫入權限與用量限制（A，規格 §11.1）
 
-`POST /runs`、`POST /annotations` 都要帶 `X-API-Key` 標頭。GET 端點維持公開查詢，僅適用於虛構資料。
+`POST /runs`、`POST /annotations`、新增與編輯考題都要帶 `X-API-Key` 標頭。GET 端點維持公開查詢，僅適用於虛構資料。
 未設定 `CSGUARD_API_KEY` 時服務只讀。請勿將權杖寫入程式、瀏覽器前端、網址、截圖或版控。
 D 組公開展示頁只讀取結果。受信任的後端由環境變數讀取金鑰。網路部署須使用 HTTPS。
 
@@ -75,7 +79,7 @@ Invoke-RestMethod -Uri 'http://127.0.0.1:8001/runs' -Method Post -ContentType 'a
 | 環境變數 | 預設值 | 計算方式 |
 |---|---:|---|
 | CSGUARD_MAX_SCENARIOS | 100 | 每批情境數，重複項也計算。省略、null、空陣列均指全部 |
-| CSGUARD_WRITES_PER_MINUTE | 60 | 全服務最近 60 秒內獲准執行及標註的請求合計 |
+| CSGUARD_WRITES_PER_MINUTE | 60 | 全服務最近 60 秒內獲准執行、標註及考題寫入的請求合計 |
 | CSGUARD_RUNS_PER_DAY | 100 | 全服務台灣時間每日 00:00 重算的測試批次數，不含標註 |
 
 上限須為正整數。401 表示缺少或錯誤金鑰，503 表示未設定服務金鑰，422 包含批次過大或情境錯誤。
