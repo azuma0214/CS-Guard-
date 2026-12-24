@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Literal, Optional
 
 from pydantic import BaseModel, Field
@@ -243,14 +244,64 @@ class RunConfig(BaseModel):
     buffer_window_ms: int = 4000
 
 
+RunStatus = Literal["queued", "running", "done", "error"]
+
+
 class RunResult(BaseModel):
     run_id: str
     config: RunConfig
-    status: Literal["queued", "running", "done", "error"] = "done"
+    status: RunStatus = "done"
     turns: list[Turn] = Field(default_factory=list)
     verdicts: list[Verdict] = Field(default_factory=list)
     retrieved: dict[str, list[str]] = Field(default_factory=dict)  # turn_id -> clause_id 清單
     summary: dict = Field(default_factory=dict)
+
+
+class RunListItem(BaseModel):
+    run_id: str
+    created_at: datetime
+    status: RunStatus
+    total: int
+    processed: int
+    progress_pct: int
+    error_count: int
+
+    @classmethod
+    def from_run(cls, run: RunResult, created_at: datetime):
+        summary = run.summary
+        return cls(run_id=run.run_id, created_at=created_at, status=run.status,
+                   total=summary.get("total", 0), processed=summary.get("processed", 0),
+                   progress_pct=summary.get("progress_pct", 0),
+                   error_count=len(summary.get("errors", [])) + int(bool(summary.get("error"))))
+
+
+class RunPage(BaseModel):
+    items: list[RunListItem]
+    total: int
+    offset: int
+    limit: int
+
+
+class AnnotationPage(BaseModel):
+    items: list[Annotation]
+    total: int
+    offset: int
+    limit: int
+
+
+class TurnDetail(BaseModel):
+    turn: Turn
+    verdict: Verdict | None
+    retrieved: list[str]
+    error: dict | None
+    annotation_count: int
+
+    @classmethod
+    def from_run(cls, run: RunResult, turn: Turn, count: int):
+        tid = turn.turn_id
+        return cls(turn=turn, verdict=next((v for v in run.verdicts if v.turn_id == tid), None),
+                   retrieved=run.retrieved.get(tid, []), annotation_count=count,
+                   error=next((e for e in run.summary.get("errors", []) if e.get("turn_id") == tid), None))
 
 
 class ReportCase(BaseModel):

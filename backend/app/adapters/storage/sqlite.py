@@ -4,7 +4,10 @@ from __future__ import annotations
 import json
 import sqlite3
 from contextlib import closing, contextmanager
+from datetime import datetime, timezone
 from pathlib import Path
+
+from ...models import AnnotationPage, RunListItem, RunPage, RunStatus, TurnDetail
 
 from ...models import Annotation, Order, PolicyClause, RunResult, Scenario, Turn, Verdict
 
@@ -104,6 +107,45 @@ class SQLiteStorageAdapter:
                     '$.summary.error', 'interrupted')
                    WHERE json_extract(metadata, '$.status') IN ('queued','running')"""
             ).rowcount
+
+    def list_runs(self, status: RunStatus | None, offset: int, limit: int) -> RunPage:
+        where = " WHERE json_extract(metadata, '$.status')=?" if status else ""
+        args = (status,) if status else ()
+        with self._connection() as db:
+            db.execute("BEGIN")
+            total = db.execute("SELECT count(*) FROM runs" + where, args).fetchone()[0]
+            rows = db.execute("SELECT created_at,metadata FROM runs" + where +
+                              " ORDER BY rowid DESC LIMIT ? OFFSET ?", (*args, limit, offset))
+            items = [RunListItem.from_run(RunResult.model_validate_json(meta),
+                                          datetime.fromisoformat(ts).replace(tzinfo=timezone.utc))
+                     for ts, meta in rows]
+        return RunPage(items=items, total=total, offset=offset, limit=limit)
+
+    def annotation_page(self, run_id: str, offset: int, limit: int) -> AnnotationPage | None:
+        with self._connection() as db:
+            db.execute("BEGIN")
+            if not db.execute("SELECT 1 FROM runs WHERE run_id=?", (run_id,)).fetchone():
+                return None
+            source = " FROM annotations a JOIN turns t USING(turn_id) WHERE t.run_id=?"
+            total = db.execute("SELECT count(*)" + source, (run_id,)).fetchone()[0]
+            rows = db.execute("SELECT a.payload" + source + " ORDER BY a.rowid LIMIT ? OFFSET ?",
+                              (run_id, limit, offset))
+            items = [Annotation.model_validate_json(row[0]) for row in rows]
+        return AnnotationPage(items=items, total=total, offset=offset, limit=limit)
+
+    def turn_detail(self, turn_id: str) -> TurnDetail | None:
+        with self._connection() as db:
+            row = db.execute("""
+                SELECT r.metadata, t.payload, v.payload,
+                       (SELECT count(*) FROM annotations WHERE turn_id=t.turn_id)
+                FROM turns t JOIN runs r USING(run_id) LEFT JOIN verdicts v USING(turn_id)
+                WHERE t.turn_id=?""", (turn_id,)).fetchone()
+        if not row:
+            return None
+        run = RunResult.model_validate_json(row[0])
+        if row[2]:
+            run.verdicts = [Verdict.model_validate_json(row[2])]
+        return TurnDetail.from_run(run, Turn.model_validate_json(row[1]), row[3])
 
     def get_run(self, run_id: str) -> RunResult | None:
         with self._connection() as db:
