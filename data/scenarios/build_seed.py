@@ -38,7 +38,7 @@ SCENARIOS: list[Scenario] = [
         id="SC-001", title="客戶指定出貨日，機器人須核對訂單", phase="production",
         tags=["指定出貨時間", "訂單條件"], order_ref="ORD-1001", targets_defects=["D1"],
         steps=[S([T("我想確認一下我的出貨時間")],
-                 Expected(intents=[I1], must_mention=["2027-01-20"]))],
+                 Expected(intents=[I2], must_mention=["2027-01-20"]))],
         source="interview-A",
     ),
     Scenario(

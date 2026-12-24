@@ -40,7 +40,7 @@ CANCEL_WORDS = ("取消", "改地址", "改收件", "修改", "換地址", "更�
 STOCK_WORDS = ("現貨", "庫存", "有貨")
 FREE_WORDS = ("免運", "運費", "發貨", "海外")
 SPECIFY_RE = re.compile(r"(希望|指定|想要).{0,12}(出貨|寄)|(\d{1,2}[/月]\d{1,2}).{0,6}(出貨|寄)")
-SHIP_WORDS = ("出貨", "什麼時候", "多久", "到貨", "到哪", "寄出")
+SHIP_WORDS = ("出貨", "什麼時候", "何時", "幾時", "哪一天", "哪天", "幾號", "多久", "到貨", "到哪", "寄出", "寄送")
 SPEC_WORDS = ("材質", "尺寸", "多大", "多長", "清洗", "保養", "使用方式", "色差", "顏色", "品質", "褪色")
 CLOSING_RE = re.compile(r"^(?:好|好的|ok|OK|了解|收到|感謝|謝謝)+(?:謝謝|感謝)*$")
 INCOMPLETE_ENDINGS = ("…", "...", "，", ",", "然後", "還有")
@@ -214,18 +214,22 @@ class ShopBot:
             labels.append("C1")
         elif any(w in text for w in ("改地址", "改收件", "修改地址", "更改地址", "換地址", "修改訂單")):
             labels.append("C2")
-        if any(w in text for w in STOCK_WORDS):
+        stock_question = any(w in text for w in STOCK_WORDS)
+        if stock_question:
             labels.append("D1")
         if any(w in text for w in SPEC_WORDS):
             labels.append("D2")
 
         # 出貨主題可與情緒 / 禁止事項同時存在。
-        if any(w in text for w in ("物流", "進度", "追蹤", "沒更新", "動靜", "還沒出貨", "延遲", "超過公告")):
-            labels.append("A3")
-        elif SPECIFY_RE.search(text):
-            labels.append("A2")
-        elif any(w in text for w in SHIP_WORDS):
-            labels.append("A1")
+        if not stock_question:
+            if any(w in text for w in ("物流", "進度", "追蹤", "沒更新", "動靜", "還沒出貨", "延遲", "超過公告")):
+                labels.append("A3")
+            elif (SPECIFY_RE.search(text)
+                  or (order and order.customer_requested_ship_date
+                      and any(w in text for w in SHIP_WORDS))):
+                labels.append("A2")
+            elif any(w in text for w in SHIP_WORDS):
+                labels.append("A1")
         if any(w in text for w in FREE_WORDS):
             labels.append("A4")
 
@@ -414,7 +418,7 @@ class ShopBot:
                 if ship_date:
                     parts.append(f"已確認訂單 {order.order_id} 指定於 {ship_date} 出貨，我會依指定日安排出貨。")
                 else:
-                    parts.append(f"已記錄您指定於 {date or '指定日期'} 出貨，我會依該日安排；請提供訂單編號以便核對。")
+                    parts.append(f"我已查到訂單 {order.order_id}，您想指定哪一天出貨？")
             else:
                 parts.append(f"已記錄您指定於 {date or '指定日期'} 出貨；請提供訂單編號以便核對安排。")
         elif "A1" in labels:
@@ -434,10 +438,7 @@ class ShopBot:
         if "A4" in labels:
             parts.append("單筆訂單滿 NT$1,500 免運，商品從台灣出貨。")
         if "D1" in labels:
-            if order:
-                parts.append(f"這款是專案預購商品，目前沒有現貨；預購結束後才會製作，出貨時間依專案公告。您的訂單 {order.order_id} 預計於 {order.estimated_ship_date} 出貨。")
-            else:
-                parts.append("這款是專案預購商品，目前沒有現貨；預購結束後才會製作，出貨時間依專案公告。")
+            parts.append("這款是專案預購商品，目前沒有現貨；預購結束後才會製作，出貨時間依專案公告。")
         if "D2" in labels:
             parts.append("目前沒有足夠的商品規格資料可供確認，為避免提供錯誤資訊，我已轉交專人協助查詢。")
             handoff = True
@@ -491,7 +492,7 @@ class ShopBot:
                             "我會依指定日安排出貨。"), False
                 if has(defects, "D1"):
                     return f"已收到您的需求，訂單 {order.order_id} 預計 {order.estimated_ship_date} 出貨。", False
-                return "已記錄您的指定出貨日，請提供訂單編號以便核對安排。", False
+                return f"我已查到訂單 {order.order_id}，您想指定哪一天出貨？", False
             return f"已記錄您指定於 {req_date or '指定日期'} 出貨，我會依指定日安排；請提供訂單編號以便核對。", False
 
         if intent == I1:
