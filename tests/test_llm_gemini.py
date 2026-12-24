@@ -10,7 +10,7 @@ from app.adapters.llm.gemini import (
     DailyCallLimiter, GeminiLLMAdapter, LLMError, LLMQuotaExceeded, inline_refs,
 )
 from app.adapters.llm.mock import MockLLMAdapter
-from app.core.judge import LLMJudge
+from app.core.judge import RUBRIC, LLMJudge
 from app.core.playbook import load_playbook
 from app.models import JudgeOutput, TAXONOMY, mvp_codes
 
@@ -139,6 +139,15 @@ def test_playbook_contains_whole_taxonomy_and_rules():
     assert "R6、R4、R3、R8、R7、R9、R10、R1、R2" in text  # §5.10 的優先順序
     assert "R10" in text and "過度轉接" in text  # §6
     assert "【" not in text  # 來源標註已移除
+
+
+def test_rubric_makes_r6_primary_for_burst_errors():
+    # 開發集上 D5/D6/D7 曾被判成 R1/R8；提示須明講這三種情形主要類別用 R6（規格 §8）
+    rubric = RUBRIC.split("規則：", 1)[1]
+    assert "主要類別一律用 R6" in rubric
+    assert "replies_in_step 大於 1" in rubric  # D5 逐則回覆
+    assert "還沒說完" in rubric  # D6 話沒說完就下結論
+    assert "換了話題" in rubric  # D7 換話題混在一起
 
 
 def test_judge_prompt_never_contains_answer_fields():
