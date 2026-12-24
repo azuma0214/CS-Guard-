@@ -64,7 +64,7 @@ def good_output(**kw):
 def test_llm_judge_happy_path():
     j = LLMJudge(MockLLMAdapter([good_output()]))
     v = j.evaluate(make_turn(), ORDER, CLAUSES)
-    assert v.verdict == "fail" and v.category == "R2" and v.judge_version == "llm-judge-v0"
+    assert v.verdict == "fail" and v.category == "R2" and v.judge_version.startswith("llm-judge-v1+")
 
 
 def test_llm_judge_retries_then_succeeds():
