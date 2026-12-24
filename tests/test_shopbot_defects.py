@@ -273,3 +273,16 @@ def test_defect_count_requires_a_quantity_unit(bot, text):
     assert "B1" in reply.entities["labels"]
     assert "有 3 件商品有問題" not in reply.text
     assert "有 1 件商品有問題" not in reply.text
+
+
+def test_cancelled_order_shipping_questions_do_not_return_estimated_date(bot):
+    for index, text in enumerate(("什麼時候出貨", "預購的那個到哪了")):
+        reply = chat(bot, [text], order="ORD-1009").replies[0]
+        assert "ORD-1009 已取消" in reply.text, f"case {index}: {reply.text}"
+        assert "2027-02-05" not in reply.text
+
+
+def test_shipping_time_and_free_shipping_are_both_answered(bot):
+    reply = chat(bot, ["什麼時候出貨，還有多少免運"], order="ORD-1001").replies[0]
+    assert "2027-01-12" in reply.text
+    assert "NT$1,500" in reply.text
