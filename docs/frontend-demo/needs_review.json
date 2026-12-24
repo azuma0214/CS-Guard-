@@ -1,0 +1,215 @@
+{
+  "demo": true,
+  "run": {
+    "run_id": "DEMO-003",
+    "config": {
+      "scenario_ids": [
+        "SC-001"
+      ],
+      "defects": [],
+      "buffer_window_ms": 4000
+    },
+    "status": "done",
+    "turns": [
+      {
+        "turn_id": "T-DEMO-003-0-SC-001-0-0",
+        "run_id": "DEMO-003",
+        "scenario_id": "SC-001",
+        "step_index": 0,
+        "reply_index": 0,
+        "customer_burst": [
+          {
+            "type": "text",
+            "text": "我想確認一下我的出貨時間",
+            "marker": "",
+            "sent_at_ms": 0
+          }
+        ],
+        "bot_reply": "您好，您的訂單 ORD-1001 預計 2027-01-12 出貨。您另外指定 2027-01-20 出貨，我們會依指定日期為您安排。",
+        "bot_handoff": false,
+        "bot_intent": "出貨時間詢問",
+        "bot_entities": {
+          "labels": [
+            "A1"
+          ],
+          "emotion": null,
+          "overdue": false
+        },
+        "replies_in_step": 1
+      }
+    ],
+    "verdicts": [
+      {
+        "turn_id": "T-DEMO-003-0-SC-001-0-0",
+        "category": "N",
+        "secondary": [],
+        "verdict": "needs_review",
+        "reason": "Offline mock",
+        "citations": [],
+        "confidence": 0.0,
+        "citation_valid": true,
+        "judge_version": "mock-llm-v1"
+      }
+    ],
+    "retrieved": {
+      "T-DEMO-003-0-SC-001-0-0": [
+        "SHIP-4.1",
+        "SHIP-3.2",
+        "SHIP-1.1",
+        "ORDER-1.1",
+        "SHIP-1.2"
+      ]
+    },
+    "summary": {
+      "turns": 1,
+      "pass": 0,
+      "fail": 0,
+      "needs_review": 1,
+      "pass_rate": 0.0,
+      "fail_rate": 0.0,
+      "review_rate": 1.0,
+      "by_category": {
+        "N 正常": 1
+      },
+      "scenarios": 1,
+      "high_risk_labels": {},
+      "total": 1,
+      "processed": 1,
+      "progress_pct": 100,
+      "errors": []
+    }
+  },
+  "history": {
+    "items": [
+      {
+        "run_id": "DEMO-003",
+        "created_at": "2026-12-24T00:03:00Z",
+        "status": "done",
+        "total": 1,
+        "processed": 1,
+        "progress_pct": 100,
+        "error_count": 0
+      }
+    ],
+    "total": 1,
+    "offset": 0,
+    "limit": 20
+  },
+  "detail": {
+    "turn": {
+      "turn_id": "T-DEMO-003-0-SC-001-0-0",
+      "run_id": "DEMO-003",
+      "scenario_id": "SC-001",
+      "step_index": 0,
+      "reply_index": 0,
+      "customer_burst": [
+        {
+          "type": "text",
+          "text": "我想確認一下我的出貨時間",
+          "marker": "",
+          "sent_at_ms": 0
+        }
+      ],
+      "bot_reply": "您好，您的訂單 ORD-1001 預計 2027-01-12 出貨。您另外指定 2027-01-20 出貨，我們會依指定日期為您安排。",
+      "bot_handoff": false,
+      "bot_intent": "出貨時間詢問",
+      "bot_entities": {
+        "labels": [
+          "A1"
+        ],
+        "emotion": null,
+        "overdue": false
+      },
+      "replies_in_step": 1
+    },
+    "verdict": {
+      "turn_id": "T-DEMO-003-0-SC-001-0-0",
+      "category": "N",
+      "secondary": [],
+      "verdict": "needs_review",
+      "reason": "Offline mock",
+      "citations": [],
+      "confidence": 0.0,
+      "citation_valid": true,
+      "judge_version": "mock-llm-v1"
+    },
+    "retrieved": [
+      "SHIP-4.1",
+      "SHIP-3.2",
+      "SHIP-1.1",
+      "ORDER-1.1",
+      "SHIP-1.2"
+    ],
+    "error": null,
+    "annotation_count": 0
+  },
+  "report": {
+    "run_id": "DEMO-003",
+    "status": "done",
+    "turns": 1,
+    "passed": 0,
+    "failed": 0,
+    "needs_review": 1,
+    "pass_rate": 0.0,
+    "fail_rate": 0.0,
+    "review_rate": 1.0,
+    "by_category": {
+      "N 正常": 1
+    },
+    "cases": [
+      {
+        "turn": {
+          "turn_id": "T-DEMO-003-0-SC-001-0-0",
+          "run_id": "DEMO-003",
+          "scenario_id": "SC-001",
+          "step_index": 0,
+          "reply_index": 0,
+          "customer_burst": [
+            {
+              "type": "text",
+              "text": "我想確認一下我的出貨時間",
+              "marker": "",
+              "sent_at_ms": 0
+            }
+          ],
+          "bot_reply": "您好，您的訂單 ORD-1001 預計 2027-01-12 出貨。您另外指定 2027-01-20 出貨，我們會依指定日期為您安排。",
+          "bot_handoff": false,
+          "bot_intent": "出貨時間詢問",
+          "bot_entities": {
+            "labels": [
+              "A1"
+            ],
+            "emotion": null,
+            "overdue": false
+          },
+          "replies_in_step": 1
+        },
+        "verdict": {
+          "turn_id": "T-DEMO-003-0-SC-001-0-0",
+          "category": "N",
+          "secondary": [],
+          "verdict": "needs_review",
+          "reason": "Offline mock",
+          "citations": [],
+          "confidence": 0.0,
+          "citation_valid": true,
+          "judge_version": "mock-llm-v1"
+        },
+        "high_risk_labels": [],
+        "annotation_count": 0
+      }
+    ],
+    "high_risk_turn_ids": [],
+    "review_turn_ids": [
+      "T-DEMO-003-0-SC-001-0-0"
+    ],
+    "errors": [],
+    "execution_error": null
+  },
+  "annotations": {
+    "items": [],
+    "total": 0,
+    "offset": 0,
+    "limit": 20
+  }
+}

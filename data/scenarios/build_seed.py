@@ -221,11 +221,15 @@ SCENARIOS: list[Scenario] = [
     ),
 ]
 
+FIXED_RECEIVED_AT = "2027-01-05T10:00:00+08:00"
+
 
 def main() -> None:
     for old in HERE.glob("SC-*.json"):
         old.unlink()
     for sc in SCENARIOS:
+        if sc.received_at is None:
+            sc.received_at = FIXED_RECEIVED_AT
         Scenario.model_validate(sc.model_dump())  # 再驗一次
         (HERE / f"{sc.id}.json").write_text(
             json.dumps(sc.model_dump(), ensure_ascii=False, indent=2) + "\n", encoding="utf-8"

@@ -5,6 +5,10 @@
 
 文件：`docs/CS-Guard-spec.md`（規格書）、`docs/CS-Guard-architecture.md`（架構與分工）、`docs/annotation-guide.md`（標註準則 v0）。
 
+## 批次評估與 CSV 匯出
+
+內部使用者可透過 `GET /runs/{run_id}/evaluation` 查詢評估指標與用量，透過 `GET /runs/{run_id}/export` 下載 CSV。兩者都須由授權代理提供 X-API-Key。計算方式、費率設定與驗收流程見[第二階段串接文件](docs/evaluation-api.md)。
+
 ## 現在能跑什麼
 
 若需執行測試或寫入人工標註，啟動前請先依下方「寫入權限與用量限制」設定權杖。

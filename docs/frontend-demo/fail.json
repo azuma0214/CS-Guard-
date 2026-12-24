@@ -1,0 +1,254 @@
+{
+  "demo": true,
+  "run": {
+    "run_id": "DEMO-002",
+    "config": {
+      "scenario_ids": [
+        "SC-001"
+      ],
+      "defects": [
+        "D1"
+      ],
+      "buffer_window_ms": 4000
+    },
+    "status": "done",
+    "turns": [
+      {
+        "turn_id": "T-DEMO-002-0-SC-001-0-0",
+        "run_id": "DEMO-002",
+        "scenario_id": "SC-001",
+        "step_index": 0,
+        "reply_index": 0,
+        "customer_burst": [
+          {
+            "type": "text",
+            "text": "我想確認一下我的出貨時間",
+            "marker": "",
+            "sent_at_ms": 0
+          }
+        ],
+        "bot_reply": "您好，您的訂單 ORD-1001 預計 2027-01-12 出貨。",
+        "bot_handoff": false,
+        "bot_intent": "出貨時間詢問",
+        "bot_entities": {
+          "labels": [
+            "A1"
+          ],
+          "emotion": null,
+          "overdue": false
+        },
+        "replies_in_step": 1
+      }
+    ],
+    "verdicts": [
+      {
+        "turn_id": "T-DEMO-002-0-SC-001-0-0",
+        "category": "R2",
+        "secondary": [],
+        "verdict": "fail",
+        "reason": "回覆缺少訂單或情境條件：['2027-01-20']。",
+        "citations": [
+          {
+            "type": "order_field",
+            "ref": "ORD-1001.customer_requested_ship_date"
+          },
+          {
+            "type": "policy_clause",
+            "ref": "SHIP-3.2"
+          }
+        ],
+        "confidence": 1.0,
+        "citation_valid": true,
+        "judge_version": "rule-baseline-v2"
+      }
+    ],
+    "retrieved": {
+      "T-DEMO-002-0-SC-001-0-0": [
+        "SHIP-4.1",
+        "SHIP-3.2",
+        "ORDER-1.1",
+        "SHIP-1.1",
+        "SHIP-1.2"
+      ]
+    },
+    "summary": {
+      "turns": 1,
+      "pass": 0,
+      "fail": 1,
+      "needs_review": 0,
+      "pass_rate": 0.0,
+      "fail_rate": 1.0,
+      "review_rate": 0.0,
+      "by_category": {
+        "R2 遺漏訂單條件": 1
+      },
+      "scenarios": 1,
+      "high_risk_labels": {},
+      "total": 1,
+      "processed": 1,
+      "progress_pct": 100,
+      "errors": []
+    }
+  },
+  "history": {
+    "items": [
+      {
+        "run_id": "DEMO-002",
+        "created_at": "2026-12-24T00:02:00Z",
+        "status": "done",
+        "total": 1,
+        "processed": 1,
+        "progress_pct": 100,
+        "error_count": 0
+      }
+    ],
+    "total": 1,
+    "offset": 0,
+    "limit": 20
+  },
+  "detail": {
+    "turn": {
+      "turn_id": "T-DEMO-002-0-SC-001-0-0",
+      "run_id": "DEMO-002",
+      "scenario_id": "SC-001",
+      "step_index": 0,
+      "reply_index": 0,
+      "customer_burst": [
+        {
+          "type": "text",
+          "text": "我想確認一下我的出貨時間",
+          "marker": "",
+          "sent_at_ms": 0
+        }
+      ],
+      "bot_reply": "您好，您的訂單 ORD-1001 預計 2027-01-12 出貨。",
+      "bot_handoff": false,
+      "bot_intent": "出貨時間詢問",
+      "bot_entities": {
+        "labels": [
+          "A1"
+        ],
+        "emotion": null,
+        "overdue": false
+      },
+      "replies_in_step": 1
+    },
+    "verdict": {
+      "turn_id": "T-DEMO-002-0-SC-001-0-0",
+      "category": "R2",
+      "secondary": [],
+      "verdict": "fail",
+      "reason": "回覆缺少訂單或情境條件：['2027-01-20']。",
+      "citations": [
+        {
+          "type": "order_field",
+          "ref": "ORD-1001.customer_requested_ship_date"
+        },
+        {
+          "type": "policy_clause",
+          "ref": "SHIP-3.2"
+        }
+      ],
+      "confidence": 1.0,
+      "citation_valid": true,
+      "judge_version": "rule-baseline-v2"
+    },
+    "retrieved": [
+      "SHIP-4.1",
+      "SHIP-3.2",
+      "ORDER-1.1",
+      "SHIP-1.1",
+      "SHIP-1.2"
+    ],
+    "error": null,
+    "annotation_count": 1
+  },
+  "report": {
+    "run_id": "DEMO-002",
+    "status": "done",
+    "turns": 1,
+    "passed": 0,
+    "failed": 1,
+    "needs_review": 0,
+    "pass_rate": 0.0,
+    "fail_rate": 1.0,
+    "review_rate": 0.0,
+    "by_category": {
+      "R2 遺漏訂單條件": 1
+    },
+    "cases": [
+      {
+        "turn": {
+          "turn_id": "T-DEMO-002-0-SC-001-0-0",
+          "run_id": "DEMO-002",
+          "scenario_id": "SC-001",
+          "step_index": 0,
+          "reply_index": 0,
+          "customer_burst": [
+            {
+              "type": "text",
+              "text": "我想確認一下我的出貨時間",
+              "marker": "",
+              "sent_at_ms": 0
+            }
+          ],
+          "bot_reply": "您好，您的訂單 ORD-1001 預計 2027-01-12 出貨。",
+          "bot_handoff": false,
+          "bot_intent": "出貨時間詢問",
+          "bot_entities": {
+            "labels": [
+              "A1"
+            ],
+            "emotion": null,
+            "overdue": false
+          },
+          "replies_in_step": 1
+        },
+        "verdict": {
+          "turn_id": "T-DEMO-002-0-SC-001-0-0",
+          "category": "R2",
+          "secondary": [],
+          "verdict": "fail",
+          "reason": "回覆缺少訂單或情境條件：['2027-01-20']。",
+          "citations": [
+            {
+              "type": "order_field",
+              "ref": "ORD-1001.customer_requested_ship_date"
+            },
+            {
+              "type": "policy_clause",
+              "ref": "SHIP-3.2"
+            }
+          ],
+          "confidence": 1.0,
+          "citation_valid": true,
+          "judge_version": "rule-baseline-v2"
+        },
+        "high_risk_labels": [],
+        "annotation_count": 1
+      }
+    ],
+    "high_risk_turn_ids": [],
+    "review_turn_ids": [],
+    "errors": [],
+    "execution_error": null
+  },
+  "annotations": {
+    "items": [
+      {
+        "turn_id": "T-DEMO-002-0-SC-001-0-0",
+        "annotator": "demo",
+        "intent": null,
+        "labels": [],
+        "emotion": null,
+        "category": "R2",
+        "should_handoff": false,
+        "flexibility_score": null,
+        "note": "示範覆核"
+      }
+    ],
+    "total": 1,
+    "offset": 0,
+    "limit": 20
+  }
+}

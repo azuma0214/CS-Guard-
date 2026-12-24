@@ -9,7 +9,7 @@ import os
 import sys
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, HTTPException, Response
+from fastapi import Depends, FastAPI, HTTPException, Query, Response
 
 from .guard import WriteGuard, positive_limit
 from .jobs import RunQueue
@@ -26,9 +26,13 @@ from ..core.judge import LLMJudge, RuleJudge
 from ..core.rag.retriever import KeywordRetriever
 from ..core.reporter import build_report
 from ..core.runner import Runner
+from ..models import BlindAnnotation, BlindPage, BlindTurn
+from ..models import AnnotationPage, RunPage, RunStatus, TurnDetail
 from ..models import Annotation, RunConfig, RunReport, RunResult, Turn, Verdict
 
 sys.path.insert(0, str(ROOT))
+from eval.evaluation import Evaluation, evaluate_run  # noqa: E402
+from eval.export_csv import export_csv  # noqa: E402
 from eval.metrics import calibration  # noqa: E402
 from shopbot.engine import ShopBot  # noqa: E402
 
@@ -83,6 +87,39 @@ def create_app() -> FastAPI:
 
     app.include_router(scenario_routes(catalog, errors))
 
+    internal = {
+        401: errors[401],
+        503: {"description": "Service key not configured"},
+    }
+    missing = {**internal, 404: {"description": "Run or turn not found"}}
+
+    @app.get("/runs", dependencies=protected, responses=internal)
+    def list_runs(response: Response, status: RunStatus | None = None,
+                  offset: int = Query(0, ge=0, le=2147483647),
+                  limit: int = Query(20, ge=1, le=100)) -> RunPage:
+        """內部批次清單，按建立順序由新到舊，created_at 使用 UTC。"""
+        response.headers["Cache-Control"] = "no-store"
+        return storage.list_runs(status, offset, limit)
+
+    @app.get("/runs/{run_id}/annotations", dependencies=protected, responses=missing)
+    def run_annotations(run_id: str, response: Response, offset: int = Query(0, ge=0, le=2147483647),
+                        limit: int = Query(20, ge=1, le=100)) -> AnnotationPage:
+        """內部覆核用。依首次標註順序回傳，修正同一人的標註不增加筆數。"""
+        response.headers["Cache-Control"] = "no-store"
+        page = storage.annotation_page(run_id, offset, limit)
+        if page is None:
+            raise HTTPException(404, {"code": "not_found", "message": "找不到批次"})
+        return page
+
+    @app.get("/turns/{turn_id}", dependencies=protected, responses=missing)
+    def get_turn(turn_id: str, response: Response) -> TurnDetail:
+        """內部單回合詳情。評審失敗保留對話，verdict 為 null，原因見 error。"""
+        response.headers["Cache-Control"] = "no-store"
+        detail = storage.turn_detail(turn_id)
+        if detail is None:
+            raise HTTPException(404, {"code": "not_found", "message": "找不到回合"})
+        return detail
+
     @app.post("/runs", response_model=RunResult, dependencies=protected, responses={
         **errors, 202: {"model": RunResult, "description": "Queued. Poll GET /runs/{run_id}."},
         503: {"description": "Write key, judge or worker unavailable"},
@@ -133,9 +170,7 @@ def create_app() -> FastAPI:
     def run_report(run_id: str) -> RunReport:
         """彙整已結束的批次。比例以有判定的回合為分母，無判定時為 null。
         cases 含失敗與待覆核的對話、理由及引用。人工標註不覆寫原始判定。"""
-        run = get_run(run_id)
-        if run.status in ("queued", "running"):
-            raise HTTPException(409, {"code": "run_in_progress", "message": "執行尚未結束"})
+        run = finished_run(run_id)
         return build_report(run, catalog.items, storage.list_annotations(run_id))
 
     @app.get("/runs/{run_id}/turns", response_model=list[Turn])
@@ -154,6 +189,77 @@ def create_app() -> FastAPI:
         except KeyError:
             raise HTTPException(404, {"code": "not_found", "message": f"沒有回合 {ann.turn_id}"}) from None
         return {"ok": True}
+
+    finished_responses = {**missing, 409: {"description": "Run still in progress"}}
+
+    def finished_run(run_id: str) -> RunResult:
+        run = get_run(run_id)
+        if run.status in ("queued", "running"):
+            raise HTTPException(409, {"code": "run_in_progress", "message": "執行尚未結束"})
+        return run
+
+    @app.get("/runs/{run_id}/blind", dependencies=protected, responses=finished_responses)
+    def blind_turns(run_id: str, response: Response, offset: int = Query(0, ge=0, le=2147483647),
+                    limit: int = Query(20, ge=1, le=100)) -> BlindPage:
+        """Blind proxy only. Include silent and ungraded turns in conversation order."""
+        run = finished_run(run_id)
+        response.headers["Cache-Control"] = "no-store"
+        items = []
+        conversation = 0
+        for index, turn in enumerate(run.turns):
+            if index >= offset + limit:
+                break
+            # Repeated scenarios start new conversations, even across pages.
+            if turn.step_index == 0 and turn.reply_index == 0:
+                conversation += 1
+            if index >= offset:
+                items.append(BlindTurn(
+                    blind_id=guard.blind_id(run_id, turn.turn_id), conversation=conversation,
+                    step_index=turn.step_index, reply_index=turn.reply_index,
+                    customer_burst=[m.model_dump() for m in turn.customer_burst],
+                    bot_reply=turn.bot_reply, bot_handoff=turn.bot_handoff,
+                    replies_in_step=turn.replies_in_step,
+                ))
+        return BlindPage(items=items, total=len(run.turns), offset=offset, limit=limit)
+
+    @app.post("/runs/{run_id}/blind/annotations", dependencies=protected,
+              responses={**finished_responses, 429: errors[429]})
+    def blind_annotation(run_id: str, ann: BlindAnnotation, response: Response) -> dict[str, bool]:
+        """The proxy supplies the authenticated annotator. Never echo grading data."""
+        run = finished_run(run_id)
+        response.headers["Cache-Control"] = "no-store"
+        guard.reserve("annotation")
+        for turn in run.turns:
+            if guard.blind_id(run_id, turn.turn_id) == ann.turn_id:
+                values = ann.model_dump(exclude={"turn_id"})
+                storage.save_annotation(Annotation(**values, turn_id=turn.turn_id))
+                return {"ok": True}
+        raise HTTPException(404, {"code": "not_found", "message": "Blind turn not found"})
+
+    @app.get("/runs/{run_id}/evaluation", dependencies=protected, responses=finished_responses)
+    def evaluation(run_id: str, response: Response, annotator_a: str | None = None,
+                   annotator_b: str | None = None, adjudicator: str | None = None) -> Evaluation:
+        """內部評估。兩人原始類別計算 κ，分歧由第三人裁決。缺少樣本時比例為 null。"""
+        run = finished_run(run_id)
+        names = [x for x in (annotator_a, annotator_b, adjudicator) if x is not None]
+        if ((annotator_a is None) != (annotator_b is None) or len(set(names)) != len(names)
+                or any(not name.strip() for name in names)):
+            raise HTTPException(422, {"code": "invalid_raters", "message": "請成對指定標註員，且三人須相異"})
+        pair = (annotator_a, annotator_b) if annotator_a else None
+        response.headers["Cache-Control"] = "no-store"
+        try:
+            return evaluate_run(run, storage.list_annotations(run_id), pair, adjudicator)
+        except ValueError as exc:
+            raise HTTPException(422, {"code": "invalid_raters", "message": str(exc)}) from None
+
+    @app.get("/runs/{run_id}/export", dependencies=protected, response_class=Response,
+             responses={**finished_responses, 200: {"content": {"text/csv": {"schema": {"type": "string"}}}}})
+    def download_csv(run_id: str) -> Response:
+        """內部 CSV。UTF-8 BOM，逐回合匯出原判、人工標註、用量及錯誤。"""
+        run = finished_run(run_id)
+        return Response(export_csv(run, storage.list_annotations(run_id)), media_type="text/csv",
+                        headers={"Cache-Control": "no-store",
+                                 "Content-Disposition": 'attachment; filename="cs-guard.csv"'})
 
     @app.get("/runs/{run_id}/calibration")
     def run_calibration(run_id: str) -> dict:

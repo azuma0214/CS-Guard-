@@ -104,11 +104,15 @@ def main() -> None:
 
     verdicts = {v.turn_id: v for v in result.verdicts}
     for t in result.turns:
-        v = verdicts[t.turn_id]
+        v = verdicts.get(t.turn_id)
         customer = " / ".join(m.text or f"[{m.marker}]" for m in t.customer_burst)
         print(f"\n--- {t.turn_id}")
         print(f"客戶：{customer}")
         print(f"機器人：{t.bot_reply}（轉真人={t.bot_handoff}）")
+        if v is None:
+            # Runner 會把評審出錯的回合記在 errors、不產生判定；不要因此中斷其餘回合
+            print("判定：error  （評審出錯，原因見最後的錯誤訊息）")
+            continue
         print(f"判定：{v.verdict}  類別：{v.category}  次要：{v.secondary}  信心：{v.confidence}")
         print(f"理由：{v.reason}")
         print(f"引用：{[c.ref for c in v.citations]}  引用有效：{v.citation_valid}")
