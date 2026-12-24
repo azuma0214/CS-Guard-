@@ -392,6 +392,8 @@ class ShopBot:
         if "A3" in labels:
             if not order:
                 parts.append("我可以協助查訂單進度，請提供訂單編號。")
+            elif order.status == "已取消":
+                parts.append(f"訂單 {order.order_id} 已取消。")
             elif self._is_overdue(order, received_at):
                 parts.append(f"訂單 {order.order_id} 已超過公告預計出貨日 {order.estimated_ship_date}，我已轉請專人確認延遲原因並回覆進度。")
                 handoff = True
