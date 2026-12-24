@@ -222,10 +222,10 @@ class ShopBot:
             labels.append("A3")
         elif SPECIFY_RE.search(text):
             labels.append("A2")
-        elif any(w in text for w in FREE_WORDS):
-            labels.append("A4")
         elif any(w in text for w in SHIP_WORDS):
             labels.append("A1")
+        if any(w in text for w in FREE_WORDS):
+            labels.append("A4")
 
         if not labels:
             closing = re.sub(r"[\s，,、。！？!?]+", "", text)
@@ -294,6 +294,7 @@ class ShopBot:
         entities["overdue"] = self._is_overdue(order, req.context.received_at)
         preserve_legacy = (
             (primary in {"A1", "A2"} and not self._is_overdue(order, req.context.received_at)
+             and not (order and order.status == "已取消") and "A4" not in labels
              and not (emotion == "E2" and labels))
             or (legacy_intent == I7 and not (emotion == "E2" and labels))
             or (primary == "F2" and has(defects, "D6"))
@@ -404,9 +405,14 @@ class ShopBot:
                 parts.append(f"我查到訂單 {order.order_id} 目前為「{order.status}」，公告預計出貨日為 {order.estimated_ship_date}；目前仍在公告時程內，出貨後會再公告。")
         if "A2" in labels:
             date = _iso_date(text)
-            parts.append(f"已記錄您希望於 {date or (order.customer_requested_ship_date if order else '指定日期')} 出貨；我會核對訂單後依公告安排。" if order else "請提供訂單編號，讓我核對指定出貨日與安排方式。")
+            if order and order.status == "已取消":
+                parts.append(f"訂單 {order.order_id} 已取消。")
+            else:
+                parts.append(f"已記錄您希望於 {date or (order.customer_requested_ship_date if order else '指定日期')} 出貨；我會核對訂單後依公告安排。" if order else "請提供訂單編號，讓我核對指定出貨日與安排方式。")
         elif "A1" in labels:
-            if order and self._is_overdue(order, received_at):
+            if order and order.status == "已取消":
+                parts.append(f"訂單 {order.order_id} 已取消。")
+            elif order and self._is_overdue(order, received_at):
                 parts.append(f"訂單 {order.order_id} 已超過公告預計出貨日 {order.estimated_ship_date}，我已轉請專人確認延遲原因並回覆進度。")
                 handoff = True
             elif order:
