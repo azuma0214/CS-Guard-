@@ -238,6 +238,37 @@ class Annotation(BaseModel):
     note: str = ""
 
 
+class BlindAnnotation(Annotation, extra="forbid"):
+    turn_id: str = Field(alias="blind_id", pattern=r"^[0-9a-f]{64}$")
+    annotator: str = Field(min_length=1, pattern=r"\S")
+    category: str = Field(pattern=r"^(N|R[1-9]|R10)$")
+
+
+class BlindMessage(BaseModel):
+    type: Literal["text", "image_marker", "product_card", "order_card"]
+    text: str
+    marker: str
+    sent_at_ms: int
+
+
+class BlindTurn(BaseModel):
+    blind_id: str
+    conversation: int
+    step_index: int
+    reply_index: int
+    customer_burst: list[BlindMessage]
+    bot_reply: str
+    bot_handoff: bool
+    replies_in_step: int
+
+
+class BlindPage(BaseModel):
+    items: list[BlindTurn]
+    total: int
+    offset: int
+    limit: int
+
+
 class RunConfig(BaseModel):
     scenario_ids: Optional[list[str]] = None  # None = 全部
     defects: list[str] = Field(default_factory=list)

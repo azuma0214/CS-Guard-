@@ -1,4 +1,5 @@
 """Admission control for CS-Guard writes. Counters measure runs, not LLM calls."""
+import hmac
 import logging
 import math
 import os
@@ -64,6 +65,10 @@ class WriteGuard:
             log.warning("CS-Guard write denied: unauthorized")
             raise HTTPException(401, {"code": "unauthorized", "message": "需要有效的 API 金鑰"},
                                 headers={"WWW-Authenticate": "APIKey"})
+
+    def blind_id(self, run_id: str, turn_id: str) -> str:
+        # Raw turn identifiers embed both the run and the scenario.
+        return hmac.digest(self._key, f"blind-v1\0{run_id}\0{turn_id}".encode(), "sha256").hex()
 
     def reserve(self, operation: str, scenarios: int = 0) -> None:
         # Reserve before dispatch. A failed run may already have consumed model quota.
