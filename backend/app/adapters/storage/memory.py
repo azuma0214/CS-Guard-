@@ -1,15 +1,22 @@
 """StorageAdapter 的記憶體版（Mock）。"""
 from __future__ import annotations
 
-from ...models import Annotation, Order, PolicyClause, RunResult, Turn, Verdict
+from ...models import Annotation, Order, PolicyClause, RunResult, Scenario, Turn, Verdict
 
 
 class MemoryStorageAdapter:
     def __init__(self, orders: dict[str, Order], policies: list[PolicyClause]):
         self._orders = orders
         self._policies = policies
+        self._overrides: dict[str, Scenario] = {}
         self._runs: dict[str, RunResult] = {}
         self._annotations: dict[tuple[str, str], Annotation] = {}
+
+    def scenario_overrides(self) -> dict[str, Scenario]:
+        return self._overrides.copy()
+
+    def save_scenario(self, item: Scenario) -> None:
+        self._overrides[item.id] = item
 
     def get_order(self, order_id: str) -> Order | None:
         return self._orders.get(order_id)

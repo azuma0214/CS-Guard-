@@ -9,10 +9,11 @@ import os
 import sys
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, HTTPException, Query, Response
+from fastapi import Depends, FastAPI, HTTPException, Response
 
 from .guard import WriteGuard, positive_limit
 from .jobs import RunQueue
+from .scenarios import ScenarioCatalog, scenario_routes
 from ..adapters.agent.http import HttpAgentAdapter
 from ..adapters.agent.inprocess import InProcessAgentAdapter
 from ..adapters.storage.memory import MemoryStorageAdapter
@@ -22,7 +23,7 @@ from ..core.judge import RuleJudge
 from ..core.rag.retriever import KeywordRetriever
 from ..core.reporter import build_report
 from ..core.runner import Runner
-from ..models import Annotation, RunConfig, RunReport, RunResult, Scenario, Turn, Verdict
+from ..models import Annotation, RunConfig, RunReport, RunResult, Turn, Verdict
 
 sys.path.insert(0, str(ROOT))
 from eval.metrics import calibration  # noqa: E402
@@ -30,7 +31,7 @@ from shopbot.engine import ShopBot  # noqa: E402
 
 
 def create_app() -> FastAPI:
-    orders, policies, scenarios = load_orders(), load_policies(), load_scenarios()
+    orders, policies, seeds = load_orders(), load_policies(), load_scenarios()
     url = os.environ.get("DATABASE_URL", "").strip()
     db_path = None
     if not url or url == "memory":
@@ -53,25 +54,17 @@ def create_app() -> FastAPI:
         HttpAgentAdapter(base_url, timeout_s=positive_limit("CSGUARD_AGENT_TIMEOUT_SECONDS", 30))
         if base_url else InProcessAgentAdapter(ShopBot(orders))
     )
-    runner = Runner(agent, RuleJudge(scenarios), KeywordRetriever(policies), storage, scenarios)
+    catalog = ScenarioCatalog(seeds, storage, guard)
+    retriever = KeywordRetriever(policies)
 
-    jobs = RunQueue(runner, positive_limit("CSGUARD_QUEUE_CAPACITY", 8))
+    jobs = RunQueue(storage, positive_limit("CSGUARD_QUEUE_CAPACITY", 8))
     app = FastAPI(title="CS-Guard API", version="0.1.0", lifespan=jobs.lifespan)
 
     @app.get("/health")
     def health() -> dict:
         return {"status": "ok"}
 
-    @app.get("/scenarios", response_model=list[Scenario])
-    def list_scenarios(tag: str | None = Query(None)) -> list[Scenario]:
-        items = list(scenarios.values())
-        return [s for s in items if tag in s.tags] if tag else items
-
-    @app.get("/scenarios/{scenario_id}", response_model=Scenario)
-    def get_scenario(scenario_id: str) -> Scenario:
-        if scenario_id not in scenarios:
-            raise HTTPException(404, {"code": "not_found", "message": f"沒有情境 {scenario_id}"})
-        return scenarios[scenario_id]
+    app.include_router(scenario_routes(catalog, errors))
 
     @app.post("/runs", response_model=RunResult, dependencies=protected, responses={
         **errors, 202: {"model": RunResult, "description": "Queued. Poll GET /runs/{run_id}."},
@@ -80,6 +73,8 @@ def create_app() -> FastAPI:
     def create_run(config: RunConfig, response: Response, background: bool = False) -> RunResult:
         """背景模式回傳 202。summary 含 total、processed、progress_pct 和 errors。
         部分情境失敗仍為 done，全部失敗或服務中斷為 error。"""
+        # Keep the same questions and grading rules from admission through completion.
+        scenarios = catalog.items
         # Runner treats both [] and null as all scenarios. Count duplicates as work.
         ids = config.scenario_ids or list(scenarios)
         if len(ids) > guard.batch:
@@ -87,8 +82,9 @@ def create_app() -> FastAPI:
         unknown = [s for s in ids if s not in scenarios]
         if unknown:
             raise HTTPException(422, {"code": "unknown_scenario", "message": f"未知情境：{unknown}"})
+        runner = Runner(agent, RuleJudge(scenarios), retriever, storage, scenarios)
         if background:
-            job = jobs.submit(config, len(ids), lambda: guard.reserve("run", len(ids)))
+            job = jobs.submit(runner, config, len(ids), lambda: guard.reserve("run", len(ids)))
             response.status_code = 202
             response.headers["Location"] = f"/runs/{job.run_id}"
             return job
@@ -111,7 +107,7 @@ def create_app() -> FastAPI:
         run = get_run(run_id)
         if run.status in ("queued", "running"):
             raise HTTPException(409, {"code": "run_in_progress", "message": "執行尚未結束"})
-        return build_report(run, scenarios, storage.list_annotations(run_id))
+        return build_report(run, catalog.items, storage.list_annotations(run_id))
 
     @app.get("/runs/{run_id}/turns", response_model=list[Turn])
     def run_turns(run_id: str) -> list[Turn]:
