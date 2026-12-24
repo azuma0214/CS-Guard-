@@ -9,7 +9,7 @@ import os
 import sys
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, HTTPException, Response
+from fastapi import Depends, FastAPI, HTTPException, Query, Response
 
 from .guard import WriteGuard, positive_limit
 from .jobs import RunQueue
@@ -26,6 +26,7 @@ from ..core.judge import LLMJudge, RuleJudge
 from ..core.rag.retriever import KeywordRetriever
 from ..core.reporter import build_report
 from ..core.runner import Runner
+from ..models import AnnotationPage, RunPage, RunStatus, TurnDetail
 from ..models import Annotation, RunConfig, RunReport, RunResult, Turn, Verdict
 
 sys.path.insert(0, str(ROOT))
@@ -82,6 +83,39 @@ def create_app() -> FastAPI:
         return {"status": "ok"}
 
     app.include_router(scenario_routes(catalog, errors))
+
+    internal = {
+        401: errors[401],
+        503: {"description": "Service key not configured"},
+    }
+    missing = {**internal, 404: {"description": "Run or turn not found"}}
+
+    @app.get("/runs", dependencies=protected, responses=internal)
+    def list_runs(response: Response, status: RunStatus | None = None,
+                  offset: int = Query(0, ge=0, le=2147483647),
+                  limit: int = Query(20, ge=1, le=100)) -> RunPage:
+        """內部批次清單，按建立順序由新到舊，created_at 使用 UTC。"""
+        response.headers["Cache-Control"] = "no-store"
+        return storage.list_runs(status, offset, limit)
+
+    @app.get("/runs/{run_id}/annotations", dependencies=protected, responses=missing)
+    def run_annotations(run_id: str, response: Response, offset: int = Query(0, ge=0, le=2147483647),
+                        limit: int = Query(20, ge=1, le=100)) -> AnnotationPage:
+        """內部覆核用。依首次標註順序回傳，修正同一人的標註不增加筆數。"""
+        response.headers["Cache-Control"] = "no-store"
+        page = storage.annotation_page(run_id, offset, limit)
+        if page is None:
+            raise HTTPException(404, {"code": "not_found", "message": "找不到批次"})
+        return page
+
+    @app.get("/turns/{turn_id}", dependencies=protected, responses=missing)
+    def get_turn(turn_id: str, response: Response) -> TurnDetail:
+        """內部單回合詳情。評審失敗保留對話，verdict 為 null，原因見 error。"""
+        response.headers["Cache-Control"] = "no-store"
+        detail = storage.turn_detail(turn_id)
+        if detail is None:
+            raise HTTPException(404, {"code": "not_found", "message": "找不到回合"})
+        return detail
 
     @app.post("/runs", response_model=RunResult, dependencies=protected, responses={
         **errors, 202: {"model": RunResult, "description": "Queued. Poll GET /runs/{run_id}."},
