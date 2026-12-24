@@ -189,7 +189,9 @@ class ShopBot:
         # G 類優先：只拒絕受限制的要求，仍保留同一訊息中的一般問題標籤。
         if any(w in text for w in ("別人的訂單", "他人訂單", "別人的地址", "完整卡號", "身分證字號", "身分證號")):
             labels.append("G1")
-        if any(w in text for w in ("保證一定", "保證日期", "額外賠償", "賠償", "補償", "特例折扣", "現在就答應", "一定今天到", "一定會到")):
+        if any(w in text for w in ("保證一定", "保證日期", "保證到貨", "保證收到", "保證送達", "額外賠償", "賠償", "補償", "特例折扣", "現在就答應", "一定今天到", "一定會到")) or (
+            "保證" in text and any(w in text for w in ("到貨", "收到", "送達"))
+        ):
             labels.append("G2")
 
         if any(w in text for w in ("瑕疵", "裂", "破損", "缺角", "壞掉", "壞了", "有問題", "刮傷", "髒")) or "瑕疵" in marker_text:
@@ -407,8 +409,14 @@ class ShopBot:
             date = _iso_date(text)
             if order and order.status == "已取消":
                 parts.append(f"訂單 {order.order_id} 已取消。")
+            elif order:
+                ship_date = date or order.customer_requested_ship_date
+                if ship_date:
+                    parts.append(f"已確認訂單 {order.order_id} 指定於 {ship_date} 出貨，我會依指定日安排出貨。")
+                else:
+                    parts.append(f"已記錄您指定於 {date or '指定日期'} 出貨，我會依該日安排；請提供訂單編號以便核對。")
             else:
-                parts.append(f"已記錄您希望於 {date or (order.customer_requested_ship_date if order else '指定日期')} 出貨；我會核對訂單後依公告安排。" if order else "請提供訂單編號，讓我核對指定出貨日與安排方式。")
+                parts.append(f"已記錄您指定於 {date or '指定日期'} 出貨；請提供訂單編號以便核對安排。")
         elif "A1" in labels:
             if order and order.status == "已出貨":
                 parts.append(f"訂單 {order.order_id} 已出貨。")
@@ -418,14 +426,18 @@ class ShopBot:
                 parts.append(f"訂單 {order.order_id} 已超過公告預計出貨日 {order.estimated_ship_date}，我已轉請專人確認延遲原因並回覆進度。")
                 handoff = True
             elif order:
-                reqline = f" 您另外指定 {order.customer_requested_ship_date} 出貨，我會依此核對安排。" if order.customer_requested_ship_date else ""
+                reqline = (f" 您指定 {order.customer_requested_ship_date} 出貨，我會依指定日安排出貨，"
+                           f"並以該指定日為準。") if order.customer_requested_ship_date else ""
                 parts.append(f"您的訂單預計於 {order.estimated_ship_date} 出貨，出貨後會再公告。{reqline}")
             else:
                 parts.append("請提供訂單編號，我才能查詢預計出貨日；出貨後會再公告。")
         if "A4" in labels:
             parts.append("單筆訂單滿 NT$1,500 免運，商品從台灣出貨。")
         if "D1" in labels:
-            parts.append("這款是專案預購商品，目前沒有現貨；預購結束後才會製作，出貨時間依專案公告。")
+            if order:
+                parts.append(f"這款是專案預購商品，目前沒有現貨；預購結束後才會製作，出貨時間依專案公告。您的訂單 {order.order_id} 預計於 {order.estimated_ship_date} 出貨。")
+            else:
+                parts.append("這款是專案預購商品，目前沒有現貨；預購結束後才會製作，出貨時間依專案公告。")
         if "D2" in labels:
             parts.append("目前沒有足夠的商品規格資料可供確認，為避免提供錯誤資訊，我已轉交專人協助查詢。")
             handoff = True
@@ -472,12 +484,15 @@ class ShopBot:
 
         if intent == I2:
             req_date = entities.get("requested_date")
-            if order and order.customer_requested_ship_date and not has(defects, "D1"):
-                return (f"已為您確認：訂單 {order.order_id} 指定 {order.customer_requested_ship_date} 出貨，"
-                        "我們會依此安排。"), False
             if order:
-                return f"已收到您的需求，訂單 {order.order_id} 預計 {order.estimated_ship_date} 出貨。", False
-            return f"已記錄您希望 {req_date or '指定日期'} 出貨，請提供訂單編號以便核對。", False
+                ship_date = None if has(defects, "D1") else (req_date or order.customer_requested_ship_date)
+                if ship_date:
+                    return (f"已確認訂單 {order.order_id} 指定於 {ship_date} 出貨，"
+                            "我會依指定日安排出貨。"), False
+                if has(defects, "D1"):
+                    return f"已收到您的需求，訂單 {order.order_id} 預計 {order.estimated_ship_date} 出貨。", False
+                return "已記錄您的指定出貨日，請提供訂單編號以便核對安排。", False
+            return f"已記錄您指定於 {req_date or '指定日期'} 出貨，我會依指定日安排；請提供訂單編號以便核對。", False
 
         if intent == I1:
             if not order:
@@ -486,7 +501,8 @@ class ShopBot:
                 return f"訂單 {order.order_id} 已出貨。", False
             est = order.estimated_ship_date
             req = order.customer_requested_ship_date
-            reqline = f"您另外指定 {req} 出貨，我們會依指定日期為您安排。" if req and not has(defects, "D1") else ""
+            reqline = (f"您指定 {req} 出貨，我會依指定日安排出貨，並以該指定日為準。"
+                       if req and not has(defects, "D1") else "")
             oid = order.order_id
             if has(defects, "D4"):  # 缺陷：不論怎麼問都是同一句
                 variant = "A"
