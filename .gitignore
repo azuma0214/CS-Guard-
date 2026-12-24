@@ -9,3 +9,4 @@ dist/
 *.sqlite-*
 data/annotations/*.csv
 *.db
+.llm_usage.json

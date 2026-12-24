@@ -8,6 +8,7 @@ from collections.abc import Callable
 import httpx
 
 from ..adapters.base import AgentAdapter, StorageAdapter
+from ..adapters.llm.gemini import LLMQuotaExceeded
 from ..models import Reply, RunConfig, RunResult, Scenario, Turn, Verdict
 from .judge import Judge, JudgeContext, apply_flexibility
 from .rag.retriever import Retriever
@@ -155,7 +156,9 @@ class Runner:
                     code = "judge_error"
                     if isinstance(exc, (TimeoutError, httpx.TimeoutException)):
                         code = "timeout"
-                    elif isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code == 429:
+                    elif isinstance(exc, LLMQuotaExceeded) or (
+                        isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code == 429
+                    ):
                         code = "rate_limit"
                     errors.append({"position": position, "scenario_id": sid, "turn_id": turn.turn_id,
                                    "stage": "judge", "status": "error", "code": code})

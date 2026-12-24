@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import os
 import sys
-from collections.abc import Callable
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Response
@@ -15,7 +14,8 @@ from fastapi import Depends, FastAPI, HTTPException, Response
 from .guard import WriteGuard, positive_limit
 from .jobs import RunQueue
 from .scenarios import ScenarioCatalog, scenario_routes
-from ..adapters.base import LLMAdapter
+from ..adapters.llm.factory import make_llm
+from ..adapters.llm.gemini import LLMError
 from ..adapters.llm.mock import MockLLMAdapter
 from ..adapters.agent.http import HttpAgentAdapter
 from ..adapters.agent.inprocess import InProcessAgentAdapter
@@ -33,10 +33,21 @@ from eval.metrics import calibration  # noqa: E402
 from shopbot.engine import ShopBot  # noqa: E402
 
 
-def create_app(*, llm_factory: Callable[[], LLMAdapter] | None = None) -> FastAPI:
+def create_app() -> FastAPI:
     mode = os.getenv("CSGUARD_JUDGE_MODE", "rule").strip().lower()
     if mode not in {"rule", "mock", "llm"}:
         raise ValueError("CSGUARD_JUDGE_MODE must be rule, mock or llm")
+    llm_judge = None
+    if mode == "llm":
+        try:
+            adapter = make_llm()
+        except (LLMError, ValueError):
+            # Keep read-only endpoints available without exposing provider configuration.
+            pass
+        else:
+            llm_judge = LLMJudge(adapter, retries=0)
+            if isinstance(adapter, MockLLMAdapter):
+                llm_judge.version = "mock-llm-v1"
     orders, policies, seeds = load_orders(), load_policies(), load_scenarios()
     url = os.environ.get("DATABASE_URL", "").strip()
     db_path = None
@@ -94,12 +105,12 @@ def create_app(*, llm_factory: Callable[[], LLMAdapter] | None = None) -> FastAP
             # Explicit offline fixture. Never label synthetic verdicts as real LLM output.
             adapter = MockLLMAdapter(['{"category":"N","verdict":"needs_review",'
                                       '"reason":"Offline mock","confidence":0.0,"citations":[]}'])
-            judge = LLMJudge(adapter)
+            judge = LLMJudge(adapter, retries=0)
             judge.version = "mock-llm-v1"
         else:
-            if llm_factory is None:
+            if llm_judge is None:
                 raise HTTPException(503, {"code": "judge_unavailable", "message": "LLM adapter unavailable"})
-            judge = LLMJudge(llm_factory())
+            judge = llm_judge
         runner = Runner(agent, judge, retriever, storage, scenarios)
         if background:
             job = jobs.submit(runner, config, len(ids), lambda: guard.reserve("run", len(ids)))
