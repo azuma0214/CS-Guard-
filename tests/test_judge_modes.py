@@ -108,6 +108,9 @@ def test_only_adapter_retries(api_headers, gemini, failure, code):
     with TestClient(create_app(), headers=api_headers) as c:
         run = c.post("/runs", json={"scenario_ids": ["SC-001"]}).json()
     assert gemini.call_count == 3
+    usage = run["summary"]["usage"]
+    assert usage["call_count"] == 1 and usage["http_attempts"] == 3
+    assert usage["unknown_usage"] == 1 and usage["estimated_usd"] is None
     assert run["status"] == "error" and run["summary"]["errors"][0]["code"] == code
 
 

@@ -30,6 +30,8 @@ from ..models import AnnotationPage, RunPage, RunStatus, TurnDetail
 from ..models import Annotation, RunConfig, RunReport, RunResult, Turn, Verdict
 
 sys.path.insert(0, str(ROOT))
+from eval.evaluation import Evaluation, evaluate_run  # noqa: E402
+from eval.export_csv import export_csv  # noqa: E402
 from eval.metrics import calibration  # noqa: E402
 from shopbot.engine import ShopBot  # noqa: E402
 
@@ -167,9 +169,7 @@ def create_app() -> FastAPI:
     def run_report(run_id: str) -> RunReport:
         """彙整已結束的批次。比例以有判定的回合為分母，無判定時為 null。
         cases 含失敗與待覆核的對話、理由及引用。人工標註不覆寫原始判定。"""
-        run = get_run(run_id)
-        if run.status in ("queued", "running"):
-            raise HTTPException(409, {"code": "run_in_progress", "message": "執行尚未結束"})
+        run = finished_run(run_id)
         return build_report(run, catalog.items, storage.list_annotations(run_id))
 
     @app.get("/runs/{run_id}/turns", response_model=list[Turn])
@@ -188,6 +188,39 @@ def create_app() -> FastAPI:
         except KeyError:
             raise HTTPException(404, {"code": "not_found", "message": f"沒有回合 {ann.turn_id}"}) from None
         return {"ok": True}
+
+    finished_responses = {**missing, 409: {"description": "Run still in progress"}}
+
+    def finished_run(run_id: str) -> RunResult:
+        run = get_run(run_id)
+        if run.status in ("queued", "running"):
+            raise HTTPException(409, {"code": "run_in_progress", "message": "執行尚未結束"})
+        return run
+
+    @app.get("/runs/{run_id}/evaluation", dependencies=protected, responses=finished_responses)
+    def evaluation(run_id: str, response: Response, annotator_a: str | None = None,
+                   annotator_b: str | None = None, adjudicator: str | None = None) -> Evaluation:
+        """內部評估。兩人原始類別計算 κ，分歧由第三人裁決。缺少樣本時比例為 null。"""
+        run = finished_run(run_id)
+        names = [x for x in (annotator_a, annotator_b, adjudicator) if x is not None]
+        if ((annotator_a is None) != (annotator_b is None) or len(set(names)) != len(names)
+                or any(not name.strip() for name in names)):
+            raise HTTPException(422, {"code": "invalid_raters", "message": "請成對指定標註員，且三人須相異"})
+        pair = (annotator_a, annotator_b) if annotator_a else None
+        response.headers["Cache-Control"] = "no-store"
+        try:
+            return evaluate_run(run, storage.list_annotations(run_id), pair, adjudicator)
+        except ValueError as exc:
+            raise HTTPException(422, {"code": "invalid_raters", "message": str(exc)}) from None
+
+    @app.get("/runs/{run_id}/export", dependencies=protected, response_class=Response,
+             responses={**finished_responses, 200: {"content": {"text/csv": {"schema": {"type": "string"}}}}})
+    def download_csv(run_id: str) -> Response:
+        """內部 CSV。UTF-8 BOM，逐回合匯出原判、人工標註、用量及錯誤。"""
+        run = finished_run(run_id)
+        return Response(export_csv(run, storage.list_annotations(run_id)), media_type="text/csv",
+                        headers={"Cache-Control": "no-store",
+                                 "Content-Disposition": 'attachment; filename="cs-guard.csv"'})
 
     @app.get("/runs/{run_id}/calibration")
     def run_calibration(run_id: str) -> dict:

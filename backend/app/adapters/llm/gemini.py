@@ -26,6 +26,8 @@ from typing import Callable
 
 import httpx
 
+from .usage import sent_request
+
 DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
 
 
@@ -176,6 +178,7 @@ class GeminiLLMAdapter:
     def _send(self, body: dict) -> httpx.Response:
         self._limiter.take()  # 每一次真的送出去都算，包括重試
         self._last_sent = self._clock()
+        sent_request()
         return self._client.post(
             f"/models/{self.model}:generateContent",
             json=body,
@@ -243,6 +246,7 @@ class GeminiLLMAdapter:
         return {
             "text": text,
             "parsed": _parse_json(text),
+            "usage_available": "promptTokenCount" in meta and "candidatesTokenCount" in meta,
             "usage": {
                 "in": meta.get("promptTokenCount", 0),
                 "out": meta.get("candidatesTokenCount", 0) + meta.get("thoughtsTokenCount", 0),

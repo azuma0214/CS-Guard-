@@ -1,6 +1,52 @@
 {
   "components": {
     "schemas": {
+      "Agreement": {
+        "properties": {
+          "agreement": {
+            "$ref": "#/components/schemas/Rate"
+          },
+          "kappa": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kappa"
+          },
+          "kappa_ci95": {
+            "anyOf": [
+              {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kappa Ci95"
+          }
+        },
+        "required": [
+          "agreement",
+          "kappa",
+          "kappa_ci95"
+        ],
+        "title": "Agreement",
+        "type": "object"
+      },
       "Annotation": {
         "properties": {
           "annotator": {
@@ -112,6 +158,101 @@
         "title": "AnnotationPage",
         "type": "object"
       },
+      "CallUsage": {
+        "properties": {
+          "estimated_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Usd"
+          },
+          "http_attempts": {
+            "title": "Http Attempts",
+            "type": "integer"
+          },
+          "input_tokens": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Input Tokens"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "model_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Version"
+          },
+          "output_tokens": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Output Tokens"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "temperature": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temperature"
+          },
+          "turn_id": {
+            "title": "Turn Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "turn_id",
+          "model",
+          "model_version",
+          "temperature",
+          "http_attempts",
+          "input_tokens",
+          "output_tokens",
+          "estimated_usd",
+          "status"
+        ],
+        "title": "CallUsage",
+        "type": "object"
+      },
       "Citation": {
         "properties": {
           "ref": {
@@ -132,6 +273,152 @@
           "ref"
         ],
         "title": "Citation",
+        "type": "object"
+      },
+      "Evaluation": {
+        "properties": {
+          "adjudicator": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adjudicator"
+          },
+          "annotators": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Annotators",
+            "type": "array"
+          },
+          "by_defect": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Rate"
+            },
+            "title": "By Defect",
+            "type": "object"
+          },
+          "detection": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Rate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "errors": {
+            "title": "Errors",
+            "type": "integer"
+          },
+          "false_positive": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Rate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "graded": {
+            "title": "Graded",
+            "type": "integer"
+          },
+          "human_by_field": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Agreement"
+            },
+            "title": "Human By Field",
+            "type": "object"
+          },
+          "human_vs_human": {
+            "$ref": "#/components/schemas/Agreement"
+          },
+          "judge_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Judge Version"
+          },
+          "judge_vs_human": {
+            "$ref": "#/components/schemas/Agreement"
+          },
+          "missed_handoff_recall": {
+            "$ref": "#/components/schemas/Rate"
+          },
+          "per_category_recall": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Rate"
+            },
+            "title": "Per Category Recall",
+            "type": "object"
+          },
+          "retrieval": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retrieval"
+          },
+          "review": {
+            "$ref": "#/components/schemas/Rate"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "unresolved": {
+            "title": "Unresolved",
+            "type": "integer"
+          },
+          "usage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunUsage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "run_id",
+          "judge_version",
+          "retrieval",
+          "usage",
+          "graded",
+          "errors",
+          "review",
+          "detection",
+          "by_defect",
+          "false_positive",
+          "missed_handoff_recall",
+          "annotators",
+          "adjudicator",
+          "unresolved",
+          "human_vs_human",
+          "human_by_field",
+          "judge_vs_human",
+          "per_category_recall"
+        ],
+        "title": "Evaluation",
         "type": "object"
       },
       "Expected": {
@@ -441,6 +728,58 @@
           }
         },
         "title": "PersonaWrite",
+        "type": "object"
+      },
+      "Rate": {
+        "properties": {
+          "ci95": {
+            "anyOf": [
+              {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ci95"
+          },
+          "hits": {
+            "title": "Hits",
+            "type": "integer"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate"
+          }
+        },
+        "required": [
+          "hits",
+          "n",
+          "rate",
+          "ci95"
+        ],
+        "title": "Rate",
         "type": "object"
       },
       "ReportCase": {
@@ -771,6 +1110,88 @@
           "config"
         ],
         "title": "RunResult",
+        "type": "object"
+      },
+      "RunUsage": {
+        "properties": {
+          "call_count": {
+            "title": "Call Count",
+            "type": "integer"
+          },
+          "calls": {
+            "items": {
+              "$ref": "#/components/schemas/CallUsage"
+            },
+            "title": "Calls",
+            "type": "array"
+          },
+          "estimated_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Usd"
+          },
+          "http_attempts": {
+            "title": "Http Attempts",
+            "type": "integer"
+          },
+          "input_tokens": {
+            "title": "Input Tokens",
+            "type": "integer"
+          },
+          "output_tokens": {
+            "title": "Output Tokens",
+            "type": "integer"
+          },
+          "unknown_usage": {
+            "title": "Unknown Usage",
+            "type": "integer"
+          },
+          "usd_per_million": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            ],
+            "title": "Usd Per Million",
+            "type": "array"
+          }
+        },
+        "required": [
+          "calls",
+          "call_count",
+          "http_attempts",
+          "unknown_usage",
+          "input_tokens",
+          "output_tokens",
+          "usd_per_million",
+          "estimated_usd"
+        ],
+        "title": "RunUsage",
         "type": "object"
       },
       "Scenario": {
@@ -1718,6 +2139,168 @@
           }
         },
         "summary": "Run Calibration"
+      }
+    },
+    "/runs/{run_id}/evaluation": {
+      "get": {
+        "description": "內部評估。兩人原始類別計算 κ，分歧由第三人裁決。缺少樣本時比例為 null。",
+        "operationId": "evaluation_runs__run_id__evaluation_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "annotator_a",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Annotator A"
+            }
+          },
+          {
+            "in": "query",
+            "name": "annotator_b",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Annotator B"
+            }
+          },
+          {
+            "in": "query",
+            "name": "adjudicator",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Adjudicator"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Evaluation"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing or invalid X-API-Key"
+          },
+          "404": {
+            "description": "Run or turn not found"
+          },
+          "409": {
+            "description": "Run still in progress"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Service key not configured"
+          }
+        },
+        "security": [
+          {
+            "CSGuardKey": []
+          }
+        ],
+        "summary": "Evaluation"
+      }
+    },
+    "/runs/{run_id}/export": {
+      "get": {
+        "description": "內部 CSV。UTF-8 BOM，逐回合匯出原判、人工標註、用量及錯誤。",
+        "operationId": "download_csv_runs__run_id__export_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing or invalid X-API-Key"
+          },
+          "404": {
+            "description": "Run or turn not found"
+          },
+          "409": {
+            "description": "Run still in progress"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Service key not configured"
+          }
+        },
+        "security": [
+          {
+            "CSGuardKey": []
+          }
+        ],
+        "summary": "Download Csv"
       }
     },
     "/runs/{run_id}/report": {

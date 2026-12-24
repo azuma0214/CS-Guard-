@@ -15,6 +15,7 @@ from typing import Protocol
 
 from pydantic import ValidationError
 
+from ..adapters.llm.usage import complete
 from ..models import (
     CATEGORIES,
     Citation,
@@ -271,7 +272,8 @@ class LLMJudge:
         messages = self.build_messages(turn, order, clauses, context=context)
         err = "未知錯誤"
         for _ in range(self._retries + 1):
-            res = self._llm.complete(
+            res = complete(
+                self._llm,
                 # 會思考的模型，思考 token 也算在輸出上限內，所以上限給寬一點
                 messages, json_schema=JudgeOutput.model_json_schema(), temperature=0.0, max_tokens=4096
             )
