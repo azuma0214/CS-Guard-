@@ -14,6 +14,7 @@
   },
   "order_ref": "ORD-1002",
   "off_hours": true,
+  "received_at": "2027-01-05T10:00:00+08:00",
   "flex_group": null,
   "targets_defects": [
     "D2",
