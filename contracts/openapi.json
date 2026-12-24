@@ -158,6 +158,207 @@
         "title": "AnnotationPage",
         "type": "object"
       },
+      "BlindAnnotation": {
+        "additionalProperties": false,
+        "properties": {
+          "annotator": {
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Annotator",
+            "type": "string"
+          },
+          "blind_id": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Blind Id",
+            "type": "string"
+          },
+          "category": {
+            "pattern": "^(N|R[1-9]|R10)$",
+            "title": "Category",
+            "type": "string"
+          },
+          "emotion": {
+            "anyOf": [
+              {
+                "enum": [
+                  "E1",
+                  "E2",
+                  "E3"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Emotion"
+          },
+          "flexibility_score": {
+            "anyOf": [
+              {
+                "maximum": 5.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flexibility Score"
+          },
+          "intent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Intent"
+          },
+          "labels": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Labels",
+            "type": "array"
+          },
+          "note": {
+            "default": "",
+            "title": "Note",
+            "type": "string"
+          },
+          "should_handoff": {
+            "default": false,
+            "title": "Should Handoff",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "blind_id",
+          "annotator",
+          "category"
+        ],
+        "title": "BlindAnnotation",
+        "type": "object"
+      },
+      "BlindMessage": {
+        "properties": {
+          "marker": {
+            "title": "Marker",
+            "type": "string"
+          },
+          "sent_at_ms": {
+            "title": "Sent At Ms",
+            "type": "integer"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "text",
+              "image_marker",
+              "product_card",
+              "order_card"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "text",
+          "marker",
+          "sent_at_ms"
+        ],
+        "title": "BlindMessage",
+        "type": "object"
+      },
+      "BlindPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BlindTurn"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "offset",
+          "limit"
+        ],
+        "title": "BlindPage",
+        "type": "object"
+      },
+      "BlindTurn": {
+        "properties": {
+          "blind_id": {
+            "title": "Blind Id",
+            "type": "string"
+          },
+          "bot_handoff": {
+            "title": "Bot Handoff",
+            "type": "boolean"
+          },
+          "bot_reply": {
+            "title": "Bot Reply",
+            "type": "string"
+          },
+          "conversation": {
+            "title": "Conversation",
+            "type": "integer"
+          },
+          "customer_burst": {
+            "items": {
+              "$ref": "#/components/schemas/BlindMessage"
+            },
+            "title": "Customer Burst",
+            "type": "array"
+          },
+          "replies_in_step": {
+            "title": "Replies In Step",
+            "type": "integer"
+          },
+          "reply_index": {
+            "title": "Reply Index",
+            "type": "integer"
+          },
+          "step_index": {
+            "title": "Step Index",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "blind_id",
+          "conversation",
+          "step_index",
+          "reply_index",
+          "customer_burst",
+          "bot_reply",
+          "bot_handoff",
+          "replies_in_step"
+        ],
+        "title": "BlindTurn",
+        "type": "object"
+      },
       "CallUsage": {
         "properties": {
           "estimated_usd": {
@@ -2098,6 +2299,161 @@
           }
         ],
         "summary": "Run Annotations"
+      }
+    },
+    "/runs/{run_id}/blind": {
+      "get": {
+        "description": "Blind proxy only. Include silent and ungraded turns in conversation order.",
+        "operationId": "blind_turns_runs__run_id__blind_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 2147483647,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlindPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing or invalid X-API-Key"
+          },
+          "404": {
+            "description": "Run or turn not found"
+          },
+          "409": {
+            "description": "Run still in progress"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Service key not configured"
+          }
+        },
+        "security": [
+          {
+            "CSGuardKey": []
+          }
+        ],
+        "summary": "Blind Turns"
+      }
+    },
+    "/runs/{run_id}/blind/annotations": {
+      "post": {
+        "description": "The proxy supplies the authenticated annotator. Never echo grading data.",
+        "operationId": "blind_annotation_runs__run_id__blind_annotations_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlindAnnotation"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "boolean"
+                  },
+                  "title": "Response Blind Annotation Runs  Run Id  Blind Annotations Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing or invalid X-API-Key"
+          },
+          "404": {
+            "description": "Run or turn not found"
+          },
+          "409": {
+            "description": "Run still in progress"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Usage limit reached. Check Retry-After."
+          },
+          "503": {
+            "description": "Service key not configured"
+          }
+        },
+        "security": [
+          {
+            "CSGuardKey": []
+          }
+        ],
+        "summary": "Blind Annotation"
       }
     },
     "/runs/{run_id}/calibration": {

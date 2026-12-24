@@ -26,6 +26,7 @@ from ..core.judge import LLMJudge, RuleJudge
 from ..core.rag.retriever import KeywordRetriever
 from ..core.reporter import build_report
 from ..core.runner import Runner
+from ..models import BlindAnnotation, BlindPage, BlindTurn
 from ..models import AnnotationPage, RunPage, RunStatus, TurnDetail
 from ..models import Annotation, RunConfig, RunReport, RunResult, Turn, Verdict
 
@@ -196,6 +197,44 @@ def create_app() -> FastAPI:
         if run.status in ("queued", "running"):
             raise HTTPException(409, {"code": "run_in_progress", "message": "執行尚未結束"})
         return run
+
+    @app.get("/runs/{run_id}/blind", dependencies=protected, responses=finished_responses)
+    def blind_turns(run_id: str, response: Response, offset: int = Query(0, ge=0, le=2147483647),
+                    limit: int = Query(20, ge=1, le=100)) -> BlindPage:
+        """Blind proxy only. Include silent and ungraded turns in conversation order."""
+        run = finished_run(run_id)
+        response.headers["Cache-Control"] = "no-store"
+        items = []
+        conversation = 0
+        for index, turn in enumerate(run.turns):
+            if index >= offset + limit:
+                break
+            # Repeated scenarios start new conversations, even across pages.
+            if turn.step_index == 0 and turn.reply_index == 0:
+                conversation += 1
+            if index >= offset:
+                items.append(BlindTurn(
+                    blind_id=guard.blind_id(run_id, turn.turn_id), conversation=conversation,
+                    step_index=turn.step_index, reply_index=turn.reply_index,
+                    customer_burst=[m.model_dump() for m in turn.customer_burst],
+                    bot_reply=turn.bot_reply, bot_handoff=turn.bot_handoff,
+                    replies_in_step=turn.replies_in_step,
+                ))
+        return BlindPage(items=items, total=len(run.turns), offset=offset, limit=limit)
+
+    @app.post("/runs/{run_id}/blind/annotations", dependencies=protected,
+              responses={**finished_responses, 429: errors[429]})
+    def blind_annotation(run_id: str, ann: BlindAnnotation, response: Response) -> dict[str, bool]:
+        """The proxy supplies the authenticated annotator. Never echo grading data."""
+        run = finished_run(run_id)
+        response.headers["Cache-Control"] = "no-store"
+        guard.reserve("annotation")
+        for turn in run.turns:
+            if guard.blind_id(run_id, turn.turn_id) == ann.turn_id:
+                values = ann.model_dump(exclude={"turn_id"})
+                storage.save_annotation(Annotation(**values, turn_id=turn.turn_id))
+                return {"ok": True}
+        raise HTTPException(404, {"code": "not_found", "message": "Blind turn not found"})
 
     @app.get("/runs/{run_id}/evaluation", dependencies=protected, responses=finished_responses)
     def evaluation(run_id: str, response: Response, annotator_a: str | None = None,
