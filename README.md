@@ -74,7 +74,7 @@ Invoke-RestMethod -Uri 'http://127.0.0.1:8001/runs' -Method Post -ContentType 'a
 
 | 環境變數 | 預設值 | 計算方式 |
 |---|---:|---|
-| CSGUARD_MAX_SCENARIOS | 30 | 每批情境數，重複項也計算。省略、null、空陣列均指全部 |
+| CSGUARD_MAX_SCENARIOS | 100 | 每批情境數，重複項也計算。省略、null、空陣列均指全部 |
 | CSGUARD_WRITES_PER_MINUTE | 60 | 全服務最近 60 秒內獲准執行及標註的請求合計 |
 | CSGUARD_RUNS_PER_DAY | 100 | 全服務台灣時間每日 00:00 重算的測試批次數，不含標註 |
 

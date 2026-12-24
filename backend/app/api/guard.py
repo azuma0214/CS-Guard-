@@ -28,7 +28,7 @@ def positive_limit(name: str, default: int) -> int:
 class WriteGuard:
     def __init__(self, path: Path | None):
         self._key = os.environ.get("CSGUARD_API_KEY", "").strip().encode()
-        self.batch = positive_limit("CSGUARD_MAX_SCENARIOS", 30)
+        self.batch = positive_limit("CSGUARD_MAX_SCENARIOS", 100)
         self.minute = positive_limit("CSGUARD_WRITES_PER_MINUTE", 60)
         self.daily = positive_limit("CSGUARD_RUNS_PER_DAY", 100)
         self._path = path

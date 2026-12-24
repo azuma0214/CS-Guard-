@@ -29,6 +29,16 @@ def test_write_auth_required(api_headers, monkeypatch, url, body):
         assert c.get("/health").status_code == 200
 
 
+def test_default_batch_limit(api_headers):
+    with TestClient(create_app(), headers=api_headers) as client:
+        response = client.post("/runs", json={"scenario_ids": ["SC-001"] * 100})
+        assert response.status_code == 200
+        assert len(response.json()["turns"]) == 100
+        rejected = client.post("/runs", json={"scenario_ids": ["SC-001"] * 101})
+        assert rejected.status_code == 422
+        assert rejected.json()["detail"]["code"] == "batch_limit"
+
+
 def test_batch_charges_actual_scenarios(api_headers, monkeypatch):
     monkeypatch.setenv("CSGUARD_MAX_SCENARIOS", "2")
     monkeypatch.setenv("CSGUARD_RUNS_PER_DAY", "1")
