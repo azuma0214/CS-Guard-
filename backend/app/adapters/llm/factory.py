@@ -36,5 +36,6 @@ def make_llm(env: dict | None = None):
             env.get("LLM_API_KEY", ""),
             env.get("LLM_MODEL", ""),
             limiter=DailyCallLimiter(limit, Path(env.get("LLM_USAGE_FILE") or USAGE_FILE)),
+            min_interval_s=float(env.get("LLM_MIN_INTERVAL_SECONDS") or 0),
         )
     raise LLMError(f"不支援的 LLM_PROVIDER：{provider}（目前有 gemini、mock）")

@@ -164,3 +164,94 @@ def test_judge_version_tracks_prompt():
     a, b = LLMJudge(MockLLMAdapter()), LLMJudge(MockLLMAdapter(), playbook="另一版規範")
     assert a.version.startswith("llm-judge-v1+") and a.version != b.version
     assert set(TAXONOMY)  # taxonomy 仍可匯入
+
+
+# ---- 呼叫間隔、重試計次、太平洋時間（免費方案：每分鐘 5 次、每天 20 次）-----------------
+
+class FakeClock:
+    def __init__(self):
+        self.now, self.slept = 1000.0, []
+
+    def __call__(self):
+        return self.now
+
+    def sleep(self, s):
+        self.slept.append(round(s, 2))
+        self.now += s
+
+
+def paced_adapter(handler, clock, **kw):
+    client = httpx.Client(base_url="https://example.test/v1beta", transport=httpx.MockTransport(handler))
+    return GeminiLLMAdapter("KEY", "gemini-test", client=client, sleep=clock.sleep, clock=clock, **kw)
+
+
+def test_min_interval_spaces_requests():
+    clock = FakeClock()
+    a = paced_adapter(lambda req: ok_response(GOOD), clock, min_interval_s=13)
+    a.complete(MESSAGES)  # 第一次不用等
+    clock.now += 4  # 中間做了 4 秒別的事
+    a.complete(MESSAGES)
+    assert clock.slept == [9.0]  # 只補不足的 9 秒
+
+
+def test_retries_count_toward_daily_limit(tmp_path):
+    limiter = DailyCallLimiter(20, tmp_path / "u.json", today=lambda: date(2027, 1, 1))
+    responses = iter([httpx.Response(503), httpx.Response(503), ok_response(GOOD)])
+    make_adapter(lambda req: next(responses), limiter=limiter).complete(MESSAGES)
+    assert limiter.used_today() == 3  # 失敗的兩次也算
+
+
+def test_schema_fallback_counts_both_requests(tmp_path):
+    limiter = DailyCallLimiter(20, tmp_path / "u.json", today=lambda: date(2027, 1, 1))
+
+    def handler(req):
+        if "responseJsonSchema" in json.loads(req.content)["generationConfig"]:
+            return httpx.Response(400, json={"error": {"message": "bad schema"}})
+        return ok_response(GOOD)
+
+    make_adapter(handler, limiter=limiter).complete(MESSAGES, json_schema={"type": "object"})
+    assert limiter.used_today() == 2
+
+
+def test_limit_reached_mid_retry_stops_sending(tmp_path):
+    calls = []
+    limiter = DailyCallLimiter(2, tmp_path / "u.json", today=lambda: date(2027, 1, 1))
+    with pytest.raises(LLMQuotaExceeded):
+        make_adapter(lambda req: calls.append(1) or httpx.Response(503), limiter=limiter).complete(MESSAGES)
+    assert len(calls) == 2  # 第 3 次被每日上限擋下，沒有送出
+
+
+def test_daily_quota_429_is_not_retried():
+    calls = []
+    body = {"error": {"code": 429, "status": "RESOURCE_EXHAUSTED", "details": [{"violations": [
+        {"quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier"}]}]}}
+    with pytest.raises(LLMQuotaExceeded, match="今日"):
+        make_adapter(lambda req: calls.append(1) or httpx.Response(429, json=body)).complete(MESSAGES)
+    assert len(calls) == 1
+
+
+def test_per_minute_429_waits_retry_delay_then_succeeds():
+    clock = FakeClock()
+    body = {"error": {"code": 429, "details": [{"@type": "type.googleapis.com/google.rpc.RetryInfo",
+                                                 "retryDelay": "21s"}]}}
+    responses = iter([httpx.Response(429, json=body), ok_response(GOOD)])
+    assert paced_adapter(lambda req: next(responses), clock).complete(MESSAGES)["parsed"] == GOOD
+    assert clock.slept == [21.0]
+
+
+def test_daily_count_uses_pacific_date(tmp_path):
+    from app.adapters.llm.gemini import pacific_today
+    assert DailyCallLimiter(1).limit == 1 and DailyCallLimiter(1)._today is pacific_today
+    # 台灣 12/25 早上 9 點 = 太平洋時間 12/24 下午 5 點：還算 12/24 的額度
+    from datetime import datetime, timezone, timedelta
+    tw = datetime(2026, 12, 25, 9, 0, tzinfo=timezone(timedelta(hours=8)))
+    from zoneinfo import ZoneInfo
+    assert tw.astimezone(ZoneInfo("America/Los_Angeles")).date() == date(2026, 12, 24)
+
+
+def test_factory_reads_min_interval(monkeypatch):
+    with httpx.Client(transport=httpx.MockTransport(lambda _: pytest.fail("unexpected HTTP request"))) as client:
+        monkeypatch.setattr(httpx, "Client", lambda **kwargs: client)
+        a = make_llm({"LLM_PROVIDER": "gemini", "LLM_API_KEY": "k", "LLM_MODEL": "m",
+                      "LLM_MIN_INTERVAL_SECONDS": "13"})
+        assert a._min_interval == 13.0
