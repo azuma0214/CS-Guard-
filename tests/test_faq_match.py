@@ -1,7 +1,8 @@
 import pytest
 
 from app.core.rag.faq_match import (
-    HIGH_RISK, FaqMatcher, cosine, decide, pick_balanced, pick_capped, sweep,
+    HIGH_RISK, FaqMatcher, build_vectors, cosine, decide, load_vectors, pick_balanced,
+    pick_capped, save_vectors, sweep,
 )
 
 
@@ -88,3 +89,37 @@ def test_pick_capped_limits_wrong_then_minimizes_clarify():
     assert pick_capped(rows, max_wrong=0.30)["tau"] == 0.78  # 0.78、0.85 都合格，0.78 反問少
     assert pick_capped(rows, max_wrong=0.0)["tau"] == 0.85   # 只有 0.85 完全不誤答
     assert pick_capped(rows, max_wrong=-1) is None           # 沒有合格的就不硬選
+
+
+class FakeEmbed:
+    """假的 embed：記下每次送了哪些句子，回傳句子長度當向量。"""
+
+    def __init__(self):
+        self.calls = []
+
+    def __call__(self, texts):
+        self.calls.append(list(texts))
+        return [[float(len(t))] for t in texts]
+
+
+def test_build_vectors_skips_duplicates_and_cached():
+    embed = FakeEmbed()
+    v = build_vectors(["退貨", "運費多少", "退貨"], embed)
+    assert v == {"退貨": [2.0], "運費多少": [4.0]}
+    v = build_vectors(["退貨", "何時出貨"], embed, cache=v)
+    assert embed.calls == [["退貨", "運費多少"], ["何時出貨"]]  # 算過的不再送
+    assert len(v) == 3
+
+
+def test_build_vectors_no_new_text_makes_no_call():
+    embed = FakeEmbed()
+    build_vectors(["退貨"], embed, cache={"退貨": [1.0]})
+    assert embed.calls == []
+
+
+def test_vectors_round_trip_and_model_mismatch(tmp_path):
+    path = tmp_path / "vectors.json"
+    save_vectors(path, "model-a", {"退貨": [0.1, 0.2]})
+    assert load_vectors(path, "model-a") == {"退貨": [0.1, 0.2]}
+    assert load_vectors(path, "model-b") == {}              # 別的模型算的不能用
+    assert load_vectors(tmp_path / "none.json", "model-a") == {}
