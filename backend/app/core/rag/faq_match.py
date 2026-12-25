@@ -19,6 +19,36 @@ def decide(score: float, hi: float, lo: float) -> str:
     return "refuse"
 
 
+def sweep(results: list[dict], taus: list[float]) -> list[dict]:
+    """每題：score、in_scope（是否應回答題）、correct（最像的子類對不對）。"""
+    total = len(results)
+    in_scope = sum(r["in_scope"] for r in results)
+    rows = []
+    for tau in taus:
+        wrong = sum(1 for r in results if r["score"] >= tau and not (r["in_scope"] and r["correct"]))
+        not_answered = sum(1 for r in results if r["in_scope"] and r["score"] < tau)
+        rows.append({
+            "tau": tau,
+            "wrong_rate": wrong / total if total else 0.0,
+            "clarify_rate": not_answered / in_scope if in_scope else 0.0,
+        })
+    return rows
+
+
+def pick_balanced(rows: list[dict]) -> dict:
+    """低風險組：誤答率與反問率最接近的點；一樣接近時取兩者加總較小的。"""
+    return min(rows, key=lambda r: (abs(r["wrong_rate"] - r["clarify_rate"]),
+                                    r["wrong_rate"] + r["clarify_rate"]))
+
+
+def pick_capped(rows: list[dict], max_wrong: float) -> dict | None:
+    """高風險組：誤答率不超過 max_wrong 的門檻中，反問最少的；都超過就回傳 None。"""
+    ok = [r for r in rows if r["wrong_rate"] <= max_wrong]
+    if not ok:
+        return None
+    return min(ok, key=lambda r: (r["clarify_rate"], r["wrong_rate"]))
+
+
 class FaqMatcher:
     """vectors：事先算好的向量，key 是問句文字（測試時不呼叫外部服務）。"""
 
