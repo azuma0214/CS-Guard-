@@ -1,8 +1,8 @@
 import pytest
 
 from app.core.rag.faq_match import (
-    HIGH_RISK, FaqMatcher, build_vectors, cosine, decide, load_vectors, pick_balanced,
-    pick_capped, save_vectors, sweep,
+    HIGH_RISK, FaqMatcher, build_vectors, choose_thresholds, cosine, decide, load_vectors,
+    pick_balanced, pick_capped, save_vectors, sweep,
 )
 
 
@@ -123,3 +123,23 @@ def test_vectors_round_trip_and_model_mismatch(tmp_path):
     assert load_vectors(path, "model-a") == {"退貨": [0.1, 0.2]}
     assert load_vectors(path, "model-b") == {}              # 別的模型算的不能用
     assert load_vectors(tmp_path / "none.json", "model-a") == {}
+
+
+TAUS = [0.60, 0.70, 0.72, 0.78, 0.85]
+
+
+def test_choose_thresholds_low_and_high_risk():
+    low = choose_thresholds(SWEEP_RESULTS, TAUS)
+    high = choose_thresholds(SWEEP_RESULTS, TAUS, max_wrong=0.0)
+    assert low == {"hi": 0.78, "lo": 0.72}
+    assert high == {"hi": 0.85, "lo": 0.72}
+    assert high["hi"] > low["hi"]  # spec：高風險組的 τ_hi 較高
+
+
+def test_choose_thresholds_lo_never_above_hi():
+    t = choose_thresholds(SWEEP_RESULTS, TAUS)
+    assert t["lo"] <= t["hi"]
+
+
+def test_choose_thresholds_none_when_cap_impossible():
+    assert choose_thresholds(SWEEP_RESULTS, TAUS, max_wrong=-1) is None

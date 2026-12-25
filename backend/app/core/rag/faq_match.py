@@ -51,6 +51,17 @@ def pick_capped(rows: list[dict], max_wrong: float) -> dict | None:
     return min(ok, key=lambda r: (r["clarify_rate"], r["wrong_rate"]))
 
 
+def choose_thresholds(results: list[dict], taus: list[float], max_wrong: float | None = None) -> dict | None:
+    """一組的 τ_hi 與 τ_lo。max_wrong 為 None：低風險組取平衡點；有值：高風險組先限誤答率。"""
+    rows = sweep(results, taus)
+    hi = pick_balanced(rows) if max_wrong is None else pick_capped(rows, max_wrong)
+    if hi is None:
+        return None
+    # τ_lo：追問會跟客戶確認子類，所以子類配錯不算錯；只看「超出範圍沒被拒絕」與「應回答被拒絕」
+    lo_rows = sweep([{**r, "correct": True} for r in results], [t for t in taus if t <= hi["tau"]])
+    return {"hi": hi["tau"], "lo": pick_balanced(lo_rows)["tau"]}
+
+
 class FaqMatcher:
     """vectors：事先算好的向量，key 是問句文字（測試時不呼叫外部服務）。"""
 
