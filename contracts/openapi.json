@@ -277,6 +277,60 @@
         "title": "BlindMessage",
         "type": "object"
       },
+      "BlindOrder": {
+        "description": "Only order facts needed for independent human review.",
+        "properties": {
+          "customer_requested_ship_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Requested Ship Date"
+          },
+          "defect_claim": {
+            "title": "Defect Claim",
+            "type": "boolean"
+          },
+          "defective_qty": {
+            "title": "Defective Qty",
+            "type": "integer"
+          },
+          "estimated_ship_date": {
+            "title": "Estimated Ship Date",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "order_id": {
+            "title": "Order Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "order_id",
+          "items",
+          "estimated_ship_date",
+          "customer_requested_ship_date",
+          "status",
+          "defect_claim",
+          "defective_qty"
+        ],
+        "title": "BlindOrder",
+        "type": "object"
+      },
       "BlindPage": {
         "properties": {
           "items": {
@@ -322,6 +376,13 @@
             "title": "Bot Reply",
             "type": "string"
           },
+          "clauses": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyClause"
+            },
+            "title": "Clauses",
+            "type": "array"
+          },
           "conversation": {
             "title": "Conversation",
             "type": "integer"
@@ -332,6 +393,38 @@
             },
             "title": "Customer Burst",
             "type": "array"
+          },
+          "off_hours": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Off Hours"
+          },
+          "order": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BlindOrder"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "received_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Received At"
           },
           "replies_in_step": {
             "title": "Replies In Step",
@@ -929,6 +1022,29 @@
           }
         },
         "title": "PersonaWrite",
+        "type": "object"
+      },
+      "PolicyClause": {
+        "properties": {
+          "clause_id": {
+            "title": "Clause Id",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "clause_id",
+          "title",
+          "text"
+        ],
+        "title": "PolicyClause",
         "type": "object"
       },
       "Rate": {
