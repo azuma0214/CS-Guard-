@@ -5,6 +5,7 @@ import os
 import platform
 import subprocess
 import sys
+import tempfile
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -61,8 +62,12 @@ def main():
         os.environ.pop(key, None)
     result = Results()
     start = time.perf_counter()
-    code = pytest.main(["-q", "-p", "no:cacheprovider", "--tb=short",
-                        str(ROOT / "tests/test_platform_acceptance.py")], plugins=[result])
+    with tempfile.TemporaryDirectory(prefix="csguard-platform-") as tmp:
+        code = pytest.main([
+            "-q", "-p", "no:cacheprovider", "--tb=short",
+            "--basetemp", str(Path(tmp) / "pytest"),
+            str(ROOT / "tests/test_platform_acceptance.py"),
+        ], plugins=[result])
     elapsed = round(time.perf_counter() - start, 4)
     passed = code == 0 and result.batch_seconds is not None and all(
         case["status"] == "PASS" for case in result.cases.values()
