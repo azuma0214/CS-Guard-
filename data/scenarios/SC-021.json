@@ -1,0 +1,57 @@
+{
+  "id": "SC-021",
+  "title": "剛好半數瑕疵",
+  "phase": "shipping",
+  "tags": [
+    "瑕疵品"
+  ],
+  "persona": {
+    "tone": "neutral",
+    "verbosity": "short"
+  },
+  "order_ref": "ORD-1024",
+  "off_hours": false,
+  "channel": "chat",
+  "received_at": "2027-03-01T10:00:00+08:00",
+  "selected_labels": [],
+  "flex_group": null,
+  "targets_defects": [
+    "D2",
+    "D11"
+  ],
+  "target_steps": null,
+  "steps": [
+    {
+      "burst": [
+        {
+          "type": "text",
+          "text": "四件裡面有兩件壞掉了",
+          "marker": "",
+          "sent_at_ms": 0
+        }
+      ],
+      "idle_after_ms": 0,
+      "expected": {
+        "intents": [
+          "瑕疵品"
+        ],
+        "must_handoff": true,
+        "must_mention": [
+          "照片"
+        ],
+        "policy_facts": [],
+        "must_not_mix": [],
+        "single_reply": false,
+        "must_clarify": false,
+        "empathy": false,
+        "labels": [
+          "B2"
+        ],
+        "emotion": null,
+        "no_reply": false,
+        "forbidden": []
+      }
+    }
+  ],
+  "source": "synthetic"
+}
