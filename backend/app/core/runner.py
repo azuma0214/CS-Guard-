@@ -12,7 +12,7 @@ from ..adapters.llm.gemini import LLMQuotaExceeded
 from ..adapters.llm.usage import Usage
 from ..models import BlindContext, BlindOrder, PolicyClause, Reply, RunConfig, RunResult, Scenario, Turn, Verdict
 from .judge import Judge, JudgeContext, apply_flexibility
-from .rag.retriever import Retriever
+from .rag.retriever import Retriever, search_split, split_questions
 from .reporter import summarize
 from .simulator import ScriptedCustomer, SimulatedCustomer
 
@@ -159,7 +159,7 @@ class Runner:
                     replies_in_step=len(resp.replies),
                 )
                 query = f"{customer_text} {reply.text} {reply.intent or ''} {retrieval_hints(turn)}"
-                clauses = self.retriever.search(query, self.top_k)
+                clauses = search_split(self.retriever, query, split_questions(customer_text), self.top_k)
                 retrieved[turn.turn_id] = [c["clause_id"] for c in clauses]
                 # Snapshot before grading, independent of the verdict and its citations.
                 contexts[turn.turn_id] = BlindContext(
