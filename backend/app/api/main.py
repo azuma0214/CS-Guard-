@@ -26,7 +26,7 @@ from ..core.judge import LLMJudge, RuleJudge
 from ..core.rag.retriever import KeywordRetriever
 from ..core.reporter import build_report
 from ..core.runner import Runner
-from ..models import BlindAnnotation, BlindPage, BlindTurn
+from ..models import BlindAnnotation, BlindContext, BlindPage, BlindTurn
 from ..models import AnnotationPage, RunPage, RunStatus, TurnDetail
 from ..models import Annotation, RunConfig, RunReport, RunResult, Turn, Verdict
 
@@ -120,7 +120,11 @@ def create_app() -> FastAPI:
             raise HTTPException(404, {"code": "not_found", "message": "找不到回合"})
         return detail
 
-    @app.post("/runs", response_model=RunResult, dependencies=protected, responses={
+    # Keep order and policy snapshots internal to the protected blind projection.
+    private_fields = {"summary": {"blind_context"}}
+
+    @app.post("/runs", response_model=RunResult, response_model_exclude=private_fields,
+              dependencies=protected, responses={
         **errors, 202: {"model": RunResult, "description": "Queued. Poll GET /runs/{run_id}."},
         503: {"description": "Write key, judge or worker unavailable"},
     })
@@ -157,7 +161,7 @@ def create_app() -> FastAPI:
         guard.reserve("run", len(ids))
         return runner.run(config)
 
-    @app.get("/runs/{run_id}", response_model=RunResult)
+    @app.get("/runs/{run_id}", response_model=RunResult, response_model_exclude=private_fields)
     def get_run(run_id: str) -> RunResult:
         run = storage.get_run(run_id)
         if not run:
@@ -205,6 +209,7 @@ def create_app() -> FastAPI:
         run = finished_run(run_id)
         response.headers["Cache-Control"] = "no-store"
         items = []
+        contexts = run.summary.get("blind_context", {})
         conversation = 0
         for index, turn in enumerate(run.turns):
             if index >= offset + limit:
@@ -213,7 +218,9 @@ def create_app() -> FastAPI:
             if turn.step_index == 0 and turn.reply_index == 0:
                 conversation += 1
             if index >= offset:
+                context = BlindContext.model_validate(contexts.get(turn.turn_id, {}))
                 items.append(BlindTurn(
+                    **context.model_dump(),
                     blind_id=guard.blind_id(run_id, turn.turn_id), conversation=conversation,
                     step_index=turn.step_index, reply_index=turn.reply_index,
                     customer_burst=[m.model_dump() for m in turn.customer_burst],
