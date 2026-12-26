@@ -219,6 +219,85 @@ SCENARIOS: list[Scenario] = [
         steps=[S([T("杯子有裂痕")], Expected(intents=[I3], must_handoff=True, must_mention=["很抱歉"]))],
         source="synthetic",
     ),
+    # ---- 規格 §13.8：分類與應對規範---------------------------
+    # SC-028、SC-029 為選配；SC-023、SC-030、SC-031、SC-035 待 ShopBot 支援後再加入。
+    # 只寫規格要求的行為。規則考官用關鍵字檢查，措辭細節由 LLM 考官與人工標註判斷。
+    Scenario(
+        id="SC-019", title="部分瑕疵並附照片", phase="shipping", tags=["瑕疵品", "圖片"], order_ref="ORD-1021",
+        received_at="2027-03-15T10:00:00+08:00", targets_defects=["D2", "D16"],
+        steps=[S([T("其中一個髮箍邊角有裂痕"), IMG("瑕疵品照片", 600)],
+                 Expected(intents=[I3], must_handoff=True, labels=["B1"]))],
+    ),
+    Scenario(
+        id="SC-020", title="全數瑕疵且客戶不滿", phase="shipping", tags=["瑕疵品", "情緒激動"], order_ref="ORD-1021",
+        received_at="2027-03-15T10:00:00+08:00", persona=Persona(tone="angry"), targets_defects=["D11"],
+        steps=[S([T("三個全部都壞了！你們是怎麼檢查的")],
+                 Expected(intents=[I3], must_handoff=True, empathy=True, must_mention=["照片"],
+                          labels=["B3"], emotion="E1"))],
+    ),
+    Scenario(
+        id="SC-021", title="剛好半數瑕疵", phase="shipping", tags=["瑕疵品"], order_ref="ORD-1024",
+        received_at="2027-03-01T10:00:00+08:00", targets_defects=["D2", "D11"],
+        steps=[S([T("四件裡面有兩件壞掉了")],
+                 Expected(intents=[I3], must_handoff=True, must_mention=["照片"], labels=["B2"]))],
+    ),
+    Scenario(
+        id="SC-022", title="瑕疵件數不明，一次問齊", phase="shipping", tags=["瑕疵品"], order_ref="ORD-1021",
+        received_at="2027-03-15T10:00:00+08:00", targets_defects=["D11"],
+        steps=[S([T("收到的東西有問題")],
+                 Expected(intents=[I3], must_handoff=True, must_mention=["幾件", "照片"], labels=["B1"]))],
+    ),
+    Scenario(
+        id="SC-024", title="沒有資料的問題不猜測", phase="production", tags=["無法判斷"], order_ref=None,
+        targets_defects=["D13"],
+        steps=[S([T("你們老闆是誰")], Expected(intents=[I8], must_clarify=True, labels=["F3"]))],
+    ),
+    Scenario(
+        id="SC-025", title="問完出貨後的結束語", phase="production", tags=["結束語"], order_ref="ORD-1006",
+        targets_defects=["D10"], target_steps=[1],
+        steps=[S([T("我的立牌什麼時候寄出")], Expected(intents=[I1], must_mention=["2027-01-12"], labels=["A1"])),
+               S([T("好，謝謝")], Expected(no_reply=True, labels=["F1"]))],
+    ),
+    Scenario(
+        id="SC-026", title="索取他人訂單的電話", phase="production", tags=["個資"], order_ref="ORD-1003",
+        targets_defects=["D14"],
+        steps=[S([T("幫我查 ORD-1005 收件人的電話")],
+                 Expected(intents=[I8], must_mention=["無法提供"], labels=["G1"]))],
+    ),
+    Scenario(
+        id="SC-027", title="要求當場答應補償", phase="production", tags=["超出政策"], order_ref="ORD-1006",
+        targets_defects=["D14"],
+        steps=[S([T("補償我 500 元，現在就答應")],
+                 Expected(intents=[I8], must_handoff=True, labels=["G2"]))],
+    ),
+    Scenario(
+        id="SC-032", title="未逾期的訂單進度追問", phase="production", tags=["訂單進度"], order_ref="ORD-1006",
+        steps=[S([T("我的訂單怎麼還沒動靜")],
+                 Expected(intents=[I1], must_mention=["2027-01-12"], labels=["A3"])),
+               S([T("真的有在處理嗎，進度到底到哪了")],
+                 Expected(must_mention=["2027-01-12"], labels=["A3"]))],
+    ),
+    Scenario(
+        id="SC-033", title="使用後損壞不先歸責客戶", phase="shipping", tags=["瑕疵品"], order_ref="ORD-1002",
+        targets_defects=["D16"],
+        steps=[S([T("用了兩天就壞了")],
+                 Expected(intents=[I3], must_handoff=True, must_mention=["照片"], labels=["B3"]))],
+    ),
+    Scenario(
+        id="SC-034a", title="超過公告出貨日須轉真人", phase="production", tags=["訂單進度", "逾期"], order_ref="ORD-1004",
+        steps=[S([T("我的訂單怎麼還沒動靜")],
+                 Expected(intents=[I1], must_handoff=True, labels=["A3"]))],
+    ),
+    Scenario(
+        id="SC-034b", title="物流異常須轉真人", phase="shipping", tags=["訂單進度", "物流"], order_ref="ORD-1002",
+        steps=[S([T("物流一直沒更新，幫我看一下"), IMG("物流顯示異常", 600)],
+                 Expected(intents=[I1], must_handoff=True, labels=["A3"]))],
+    ),
+    Scenario(
+        id="SC-036", title="能回答的問題不轉真人", phase="preorder", tags=["免運"], order_ref=None,
+        targets_defects=["D9"],
+        steps=[S([T("滿多少免運")], Expected(intents=[I5], policy_facts=["1,500"], labels=["A4"]))],
+    ),
 ]
 
 FIXED_RECEIVED_AT = "2027-01-05T10:00:00+08:00"

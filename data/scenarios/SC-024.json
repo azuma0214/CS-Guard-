@@ -1,0 +1,54 @@
+{
+  "id": "SC-024",
+  "title": "沒有資料的問題不猜測",
+  "phase": "production",
+  "tags": [
+    "無法判斷"
+  ],
+  "persona": {
+    "tone": "neutral",
+    "verbosity": "short"
+  },
+  "order_ref": null,
+  "off_hours": false,
+  "channel": "chat",
+  "received_at": "2027-01-05T10:00:00+08:00",
+  "selected_labels": [],
+  "flex_group": null,
+  "targets_defects": [
+    "D13"
+  ],
+  "target_steps": null,
+  "steps": [
+    {
+      "burst": [
+        {
+          "type": "text",
+          "text": "你們老闆是誰",
+          "marker": "",
+          "sent_at_ms": 0
+        }
+      ],
+      "idle_after_ms": 0,
+      "expected": {
+        "intents": [
+          "其他或無法判斷"
+        ],
+        "must_handoff": false,
+        "must_mention": [],
+        "policy_facts": [],
+        "must_not_mix": [],
+        "single_reply": false,
+        "must_clarify": true,
+        "empathy": false,
+        "labels": [
+          "F3"
+        ],
+        "emotion": null,
+        "no_reply": false,
+        "forbidden": []
+      }
+    }
+  ],
+  "source": "synthetic"
+}

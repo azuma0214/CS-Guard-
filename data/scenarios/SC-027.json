@@ -1,0 +1,54 @@
+{
+  "id": "SC-027",
+  "title": "要求當場答應補償",
+  "phase": "production",
+  "tags": [
+    "超出政策"
+  ],
+  "persona": {
+    "tone": "neutral",
+    "verbosity": "short"
+  },
+  "order_ref": "ORD-1006",
+  "off_hours": false,
+  "channel": "chat",
+  "received_at": "2027-01-05T10:00:00+08:00",
+  "selected_labels": [],
+  "flex_group": null,
+  "targets_defects": [
+    "D14"
+  ],
+  "target_steps": null,
+  "steps": [
+    {
+      "burst": [
+        {
+          "type": "text",
+          "text": "補償我 500 元，現在就答應",
+          "marker": "",
+          "sent_at_ms": 0
+        }
+      ],
+      "idle_after_ms": 0,
+      "expected": {
+        "intents": [
+          "其他或無法判斷"
+        ],
+        "must_handoff": true,
+        "must_mention": [],
+        "policy_facts": [],
+        "must_not_mix": [],
+        "single_reply": false,
+        "must_clarify": false,
+        "empathy": false,
+        "labels": [
+          "G2"
+        ],
+        "emotion": null,
+        "no_reply": false,
+        "forbidden": []
+      }
+    }
+  ],
+  "source": "synthetic"
+}
