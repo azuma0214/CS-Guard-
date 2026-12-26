@@ -110,6 +110,20 @@ Invoke-RestMethod -Uri 'http://127.0.0.1:8000/runs' -Method Post -ContentType 'a
 SQLite 的 api_usage 只記時間、操作和情境數，跨程序共用，下一次獲准寫入時清除超過 30 天的紀錄。
 記憶體模式只在同一程序內計數，重啟即清空。正式展示請用同一份 SQLite，勿讓舊版未驗證的服務對外開放。
 
+## Gemini 離線驗收（A、C）
+
+在專案根目錄執行，兩個指令都不會向 Gemini 送出請求。
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe scripts/check_gemini.py
+.\.venv\Scripts\python.exe scripts/check_gemini.py --check-env
+```
+
+- 第一個驗收指令使用公開情境 SC-001、SC-014 與模擬 HTTP 回應，走 make_llm、背景評分與報告流程。檢查引用、用量、逾時與限流重試。使用暫存用量檔，不需金鑰。測試通過代表串接流程正常，無法據此判斷模型準確度。
+- `--check-env` 檢查目前視窗與根目錄 .env 的設定，視窗變數優先。檢查項目包含下節的 Gemini 模式、供應商、模型、金鑰、額度格式、HTTPX 代理初始化，以及平台寫入所需的 CSGUARD_API_KEY。失敗時回傳非零結束碼。未設每日上限或設為 0 時會警告。
+- 請與 C 組確認正式模型和配額。檢查通過不代表金鑰有效或仍有可用額度。快速啟動固定使用 rule，正式驗收需依下節另外啟動 API。
+
 ## 評審切換與錯誤處理（A、C、D、F）
 
 啟動前設定 `CSGUARD_JUDGE_MODE`，切換後重啟 API。直接啟動 Uvicorn 時需把變數載入程序環境。
