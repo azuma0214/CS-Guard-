@@ -9,20 +9,37 @@
 
 內部使用者可透過 `GET /runs/{run_id}/evaluation` 查詢評估指標與用量，透過 `GET /runs/{run_id}/export` 下載 CSV。兩者都須由授權代理提供 X-API-Key。計算方式、費率設定與驗收流程見[第二階段串接文件](docs/evaluation-api.md)。
 
-## 現在能跑什麼
+## Windows 快速啟動
+
+先安裝 Python 3.12（與 CI 相同）。在專案根目錄開啟 PowerShell，執行下列指令。
+
+```powershell
+.\scripts\start-local.ps1
+```
+
+第一次啟動會建立 `.venv`，安裝 requirements.txt 的套件並檢查相依性與時區資料。看到 `Application startup complete` 後，開啟 [健康檢查](http://127.0.0.1:8000/health) 或 [API 文件](http://127.0.0.1:8000/docs)。按 Ctrl+C 停止。
+
+- 如果 Windows 禁止執行腳本，直接用 `py -3.12 scripts/local_api.py`，也可用 `python scripts/local_api.py`。不需要系統管理員權限。
+- 只檢查環境和啟動設定並跑測試，執行 `.\scripts\start-local.ps1 -CheckOnly -RunTests` 或 `python scripts/local_api.py --check-only --run-tests`。檢查模式使用記憶體，不啟動常駐服務。
+- 8000 已被使用時，可加上 `-Port 8001`（Python 用 `--port 8001`），並同步修改網址。同一份 SQLite 一次只啟動一個 API。
+- 安裝逾時請檢查網路與 pip 代理。離線環境可先在相同 Windows 架構與 Python 版本的連網電腦執行 `python -m pip download -r requirements.txt -d F:\wheels`，將套件移至專案外的資料夾。在離線視窗設定 `$env:PIP_NO_INDEX='1'` 和 `$env:PIP_FIND_LINKS='F:\wheels'`（依實際路徑修改），再啟動。
+
+快速啟動固定使用內建 ShopBot、規則考官及根目錄的 `csguard-local.sqlite`，只監聽本機。未設定金鑰時為唯讀。要執行考題，先依下方「寫入權限與用量限制」產生金鑰再重啟。優先使用目前視窗的 `CSGUARD_API_KEY`，其次讀取根目錄 `.env` 中單獨一行的 `CSGUARD_API_KEY=值`。請勿加行尾註解。其他 .env 設定不會載入。
+
+## 手動啟動與獨立 ShopBot
 
 若需執行測試或寫入人工標註，啟動前請先依下方「寫入權限與用量限制」設定權杖。
 
 ```bash
 pip install -r requirements.txt
 python -m pytest -q
-python eval/run_injection.py             # 基準版 + D1 至 D9 各跑一次
+python eval/run_injection.py             # 執行基準版與埋錯測試
 uvicorn app.api.main:app --app-dir backend --port 8000   # CS-Guard API
 uvicorn shopbot.app:app --port 8100                       # 被測機器人（獨立服務）
 ```
 
 API 文件：啟動後開 `http://localhost:8000/docs`。
-想讓 API 改用獨立部署的 ShopBot：`AGENT_BASE_URL=http://localhost:8100`。
+預設使用內建 ShopBot。若要分開執行，先在另一個視窗啟動 8100 的 ShopBot，再於 API 視窗設定 `$env:AGENT_BASE_URL="http://127.0.0.1:8100"`（PowerShell）並啟動 8000 的 API。若 HTTPX 提示缺少 SOCKS 支援，可在該虛擬環境執行 `python -m pip install "httpx[socks]"`。
 
 ## 考題管理（A、D）
 
@@ -60,7 +77,7 @@ if ($LASTEXITCODE -ne 0) { throw 'API restart failed' }
 
 ## 寫入權限與用量限制（A，規格 §11.1）
 
-`POST /runs`、`POST /annotations`、新增與編輯考題都要帶 `X-API-Key` 標頭。GET 端點維持公開查詢，僅適用於虛構資料。
+`POST /runs`、`POST /annotations`、新增與編輯考題都要帶 `X-API-Key` 標頭。批次清單、標註清單、單回合查詢、盲標、評估與 CSV 匯出也需要金鑰。公開查詢僅適用於虛構資料。盲標畫面只串接專用盲標端點，避免顯示埋錯位置。
 未設定 `CSGUARD_API_KEY` 時服務只讀。請勿將權杖寫入程式、瀏覽器前端、網址、截圖或版控。
 D 組公開展示頁只讀取結果。受信任的後端由環境變數讀取金鑰。網路部署須使用 HTTPS。
 
@@ -77,7 +94,7 @@ $env:CSGUARD_API_KEY = (Get-Content .env | Where-Object { $_ -match '^CSGUARD_AP
 在已載入金鑰的本機視窗可用以下指令驗證，請依服務位置調整連接埠。
 
 ```powershell
-Invoke-RestMethod -Uri 'http://127.0.0.1:8001/runs' -Method Post -ContentType 'application/json' -Headers @{'X-API-Key'=$env:CSGUARD_API_KEY} -Body '{"scenario_ids":["SC-001"]}'
+Invoke-RestMethod -Uri 'http://127.0.0.1:8000/runs' -Method Post -ContentType 'application/json' -Headers @{'X-API-Key'=$env:CSGUARD_API_KEY} -Body '{"scenario_ids":["SC-001"]}'
 ```
 
 | 環境變數 | 預設值 | 計算方式 |
@@ -113,7 +130,7 @@ SQLite 的 api_usage 只記時間、操作和情境數，跨程序共用，下�
 例如在已載入金鑰的 PowerShell 執行以下指令。
 
 ```powershell
-$base = 'http://127.0.0.1:8001'
+$base = 'http://127.0.0.1:8000'
 $job = Invoke-RestMethod -Method Post -Uri "$base/runs?background=true" -Headers @{'X-API-Key'=$env:CSGUARD_API_KEY} -ContentType 'application/json' -Body '{"scenario_ids":["SC-001","SC-042"]}'
 Invoke-RestMethod -Uri "$base/runs/$($job.run_id)" | Select-Object status, summary
 ```
@@ -127,7 +144,7 @@ Invoke-RestMethod -Uri "$base/runs/$($job.run_id)" | Select-Object status, summa
 
 ## SQLite 執行紀錄（A）
 
-預設使用記憶體。要保留往後的執行結果，請在專案根目錄用 PowerShell 啟動新的 API 程序。
+手動啟動 Uvicorn 預設使用記憶體。要保留往後的執行結果，請在專案根目錄用 PowerShell 啟動新的 API 程序。
 
 ```powershell
 $env:DATABASE_URL = "sqlite:///data/csguard.sqlite"
