@@ -243,6 +243,51 @@
         "title": "BlindAnnotation",
         "type": "object"
       },
+      "BlindContext": {
+        "properties": {
+          "clauses": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyClause"
+            },
+            "title": "Clauses",
+            "type": "array"
+          },
+          "off_hours": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Off Hours"
+          },
+          "order": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BlindOrder"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "received_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Received At"
+          }
+        },
+        "title": "BlindContext",
+        "type": "object"
+      },
       "BlindMessage": {
         "properties": {
           "marker": {
@@ -1905,6 +1950,17 @@
             "title": "Annotation Count",
             "type": "integer"
           },
+          "context": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BlindContext"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "本回合執行時的訂單、收信時間、休息日與檢索條文。舊批次無快照時為 null。"
+          },
           "error": {
             "anyOf": [
               {
@@ -3165,7 +3221,7 @@
     },
     "/turns/{turn_id}": {
       "get": {
-        "description": "內部單回合詳情。評審失敗保留對話，verdict 為 null，原因見 error。",
+        "description": "內部單回合詳情。context 為當時的快照，檢索條文不一定被引用。評審失敗時 verdict 為 null，原因見 error。",
         "operationId": "get_turn_turns__turn_id__get",
         "parameters": [
           {

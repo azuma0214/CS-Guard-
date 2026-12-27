@@ -134,3 +134,41 @@ def test_background_retry_recovers_without_replaying_chat(api_headers, gemini, t
     assert gemini.call_args_list[0].args[0].content == gemini.call_args_list[1].args[0].content
     assert run["verdicts"][0]["judge_version"].startswith("llm-judge-v1+")
     assert (tmp_path / "usage.json").exists()
+
+
+@pytest.mark.parametrize("valid", [True, False])
+def test_gemini_report_offline(api_headers, gemini, valid):
+    ref = "ORD-1001.customer_requested_ship_date" if valid else "ORD-1001.invalid_field"
+    result = dict(PASS["parsed"], verdict="fail", category="R2",
+                  citations=[{"type": "order_field", "ref": ref}])
+    gemini.return_value = httpx.Response(200, json={
+        "candidates": [{"content": {"parts": [{"text": json.dumps(result)}]}}],
+        "usageMetadata": {"promptTokenCount": 20, "candidatesTokenCount": 5},
+    })
+    with TestClient(create_app(), headers=api_headers) as client:
+        response = client.post("/runs?background=true",
+                               json={"scenario_ids": ["SC-001"], "defects": ["D1"]})
+        assert response.status_code == 202
+        path = response.headers["location"]
+        for _ in range(300):
+            run = client.get(path).json()
+            if run["status"] in ("done", "error"):
+                break
+            time.sleep(0.01)
+        assert run["status"] == "done" and not run["summary"]["errors"]
+        report = client.get(path + "/report")
+        assert report.status_code == 200
+        report = report.json()
+    assert gemini.call_count == 1
+    request = gemini.call_args.args[0]
+    assert request.url.host == "example.invalid"
+    assert request.headers["x-goog-api-key"] == "offline-test"
+    verdict, = run["verdicts"]
+    assert verdict["citation_valid"] is valid
+    assert verdict["verdict"] == ("fail" if valid else "needs_review")
+    assert report["turns"] == 1 and report["failed"] == int(valid)
+    assert report["needs_review"] == int(not valid)
+    usage = run["summary"]["usage"]
+    assert usage["call_count"] == usage["http_attempts"] == 1
+    assert (usage["input_tokens"], usage["output_tokens"]) == (20, 5)
+    assert usage["calls"][0]["turn_id"] == verdict["turn_id"]

@@ -342,6 +342,9 @@ class TurnDetail(BaseModel):
     turn: Turn
     verdict: Verdict | None
     retrieved: list[str]
+    context: BlindContext | None = Field(
+        default=None, description="本回合執行時的訂單、收信時間、休息日與檢索條文。舊批次無快照時為 null。"
+    )
     error: dict | None
     annotation_count: int
 
@@ -350,6 +353,7 @@ class TurnDetail(BaseModel):
         tid = turn.turn_id
         return cls(turn=turn, verdict=next((v for v in run.verdicts if v.turn_id == tid), None),
                    retrieved=run.retrieved.get(tid, []), annotation_count=count,
+                   context=run.summary.get("blind_context", {}).get(tid),
                    error=next((e for e in run.summary.get("errors", []) if e.get("turn_id") == tid), None))
 
 
