@@ -3,10 +3,20 @@ import { createServer } from "node:http";
 import { once } from "node:events";
 import assert from "node:assert/strict";
 const seen = [];
+let lastReview;
 const mock = createServer((req, res) => {
   seen.push([req.url, req.headers["x-api-key"]]);
   if (req.method === "PUT" && req.headers["if-match"] === '"old"')
     return res.writeHead(412).end('{"detail":"stale"}');
+  if (req.url === "/annotations" && req.method === "POST") {
+    let body = "";
+    req.on("data", chunk => body += chunk);
+    req.on("end", () => {
+      lastReview = JSON.parse(body);
+      res.writeHead(200).end('{"ok":true}');
+    });
+    return;
+  }
   if (req.method === "POST")
     return res
       .writeHead(202, { Location: "/runs/test" })
@@ -16,12 +26,13 @@ const mock = createServer((req, res) => {
 mock.listen(18000, "127.0.0.1");
 await once(mock, "listening");
 const base = "http://127.0.0.1:3210";
-async function test(MODE, ROLE) {
+async function test(MODE, ROLE, REVIEWER_ID = "d1") {
   const child = spawn(process.execPath, ["server.mjs"], {
     env: {
       ...process.env,
       MODE,
       ROLE,
+      REVIEWER_ID,
       PUBLIC_RUN_IDS: "ok",
       CSGUARD_API_KEY: "fake-test",
     },
@@ -46,7 +57,10 @@ async function test(MODE, ROLE) {
       });
     const post = (scenario_ids = ["SC-001"]) =>
       call("/runs?background=true", "POST", { scenario_ids });
+    const mark = (category = "R2", turn_id = "T-1") =>
+      call("/annotations", "POST", { turn_id, category, note: "確認", annotator: "spoof" });
     if (MODE === "public") {
+      assert.equal((await mark()).status, 403);
       assert.equal((await post()).status, 403);
       assert.equal((await call("/turns/T-1")).status, 403);
       assert.equal((await call("/runs")).status, 403);
@@ -58,6 +72,26 @@ async function test(MODE, ROLE) {
     assert.equal((await call("/runs")).status, 401);
     headers.Authorization =
       "Basic " + Buffer.from("D:" + pass).toString("base64");
+    if (!REVIEWER_ID || ROLE === "viewer" || ROLE === "editor") {
+      assert.equal((await mark()).status, 403);
+      if (ROLE !== "viewer") return;
+    } else {
+      for (const category of ["R2", "N"]) {
+        assert.equal((await mark(category)).status, 200);
+        assert.deepEqual(seen.at(-1), ["/annotations", "fake-test"]);
+        assert.deepEqual(lastReview, { turn_id: "T-1", category, note: "確認", annotator: "review:d1" });
+      }
+      assert.equal((await mark("R11")).status, 422);
+      assert.equal((await mark("N", "T-DEMO-001")).status, 422);
+      assert.equal((await mark("N", "T-R-1-EV-01")).status, 422);
+      headers.origin = "https://example.invalid";
+      assert.equal((await mark()).status, 403);
+      headers.origin = base;
+      if (ROLE === "reviewer") {
+        assert.equal((await post()).status, 403);
+        return;
+      }
+    }
     if (ROLE === "viewer") {
       assert.equal((await post()).status, 403);
       assert.equal((await call("/turns/T-1")).status, 403);
@@ -96,6 +130,9 @@ async function test(MODE, ROLE) {
 try {
   await test("live", "admin");
   await test("live", "viewer");
+  await test("live", "editor");
+  await test("live", "reviewer");
+  await test("live", "reviewer", "");
   await test("public", "viewer");
   console.log("Proxy PASS");
 } finally {
