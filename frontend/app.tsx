@@ -82,7 +82,27 @@ function Evidence({ id }: { id?: string }) {
   );
 }
 
+// ShopBot flags in shopbot/DEFECTS.md. Scenario metadata controls the hints.
+const defectNames = [
+  "忽略指定出貨日",
+  "瑕疵品自行承諾換貨",
+  "客訴未安撫或轉真人",
+  "不同問法固定回答",
+  "連發訊息逐則回覆",
+  "話未說完就下結論",
+  "切換話題仍混入上題",
+  "現貨誤判為出貨時間",
+  "免運門檻答錯",
+  "對話結束仍回覆",
+  "轉真人前未索取照片或影片",
+  "多項需求只答第一項",
+  "回答業務範圍外的問題",
+  "未拒絕個資或越權要求",
+  "保證商品絕無問題",
+  "未查證就歸責客戶",
+];
 type Q = {
+  targets_defects?: string[];
   id: string;
   title: string;
   tags?: string[];
@@ -160,6 +180,7 @@ function App() {
     [err, error] = state(""),
     [msg, note] = state(""),
     [ms, delay] = state(4000),
+    [defects, setDefects] = state<string[]>([]),
     [run, track] = state(""),
     [rid, change] = state(""),
     [status, stage] = state(""),
@@ -276,7 +297,11 @@ function App() {
     const { data, status: code } = await api(
       "/runs?background=true",
       "POST",
-      { scenario_ids: ids, buffer_window_ms: ms, defects: [] },
+      {
+        scenario_ids: ids,
+        buffer_window_ms: ms,
+        defects: config.live ? defects : [],
+      },
       undefined,
       undefined,
       example,
@@ -726,7 +751,100 @@ function App() {
                         </select>
                       </>
                     ) : (
-                      <p>未啟用缺陷模擬</p>
+                      <fieldset
+                        disabled={!!run || busy || !config.write}
+                        style={{ minWidth: 0, margin: "20px 0" }}
+                      >
+                        <legend className="font-bold">
+                          模擬缺陷（可複選）
+                        </legend>
+                        <p>
+                          留白可測正常回覆。展示指定出貨日請選 SC-001 和 D1。
+                        </p>
+                        <details>
+                          <summary
+                            style={{
+                              cursor: "pointer",
+                              color: "#08685f",
+                              padding: "10px 0",
+                              fontWeight: 600,
+                            }}
+                          >
+                            {defects.length
+                              ? "已啟用 " + defects.join("、")
+                              : "選擇缺陷 D1～D16"}
+                          </summary>
+                          <div style={{ maxHeight: 260, overflowY: "auto" }}>
+                            {defectNames.map((name, i) => {
+                              const code = "D" + (i + 1);
+                              const active = defects.includes(code);
+                              const matched = qs.filter(
+                                (q) =>
+                                  ids.includes(q.id) &&
+                                  q.targets_defects?.includes(code),
+                              );
+                              return (
+                                <label
+                                  key={code}
+                                  style={{
+                                    display: "flex",
+                                    padding: "9px 6px",
+                                    gap: 8,
+                                    cursor: "pointer",
+                                    background: active
+                                      ? "#e1f5f1"
+                                      : "transparent",
+                                    whiteSpace: "normal",
+                                  }}
+                                >
+                                  <input
+                                    type="checkbox"
+                                    checked={active}
+                                    onChange={() =>
+                                      setDefects((prev) =>
+                                        prev.includes(code)
+                                          ? prev.filter((d) => d !== code)
+                                          : [...prev, code],
+                                      )
+                                    }
+                                  />
+                                  <span>
+                                    <b>{code}</b>　{name}
+                                    {matched.length > 0 && (
+                                      <small
+                                        style={{
+                                          display: "block",
+                                          color: "#08685f",
+                                        }}
+                                      >
+                                        對應{" "}
+                                        {matched.map((q) => q.id).join("、")}
+                                      </small>
+                                    )}
+                                  </span>
+                                </label>
+                              );
+                            })}
+                          </div>
+                        </details>
+                        {defects.length > 0 && (
+                          <button type="button" onClick={() => setDefects([])}>
+                            清除缺陷
+                          </button>
+                        )}
+                        {defects.some(
+                          (d) =>
+                            !qs.some(
+                              (q) =>
+                                ids.includes(q.id) &&
+                                q.targets_defects?.includes(d),
+                            ),
+                        ) && (
+                          <p role="status">
+                            部分缺陷沒有對應的已選考題，可能不會觸發。
+                          </p>
+                        )}
+                      </fieldset>
                     )}
                     <button
                       className="cta"
