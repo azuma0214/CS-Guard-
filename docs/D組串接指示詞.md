@@ -10,7 +10,7 @@
 2. 代理採方法與路徑白名單。驗證登入、角色與 CSRF。所有寫入及 GET /runs、GET /runs/{run_id}/annotations、GET /turns/{turn_id} 由伺服器加入 X-API-Key。禁止金鑰進入前端、網址、儲存空間或日誌。公開版只允許核准批次的唯讀報告。尚無登入時預設拒絕受保護操作，提供 demo 模式。
 3. 情境庫保留原型的搜尋、標籤、通道、勾選及複製。新增多步編輯，保留完整 JSON。編輯用 ETag 和 If-Match，412 保留草稿並提示重新比對。複製移除 id，等伺服器回傳新編號。
 4. 執行頁禁止空選、重複送出。POST /api/runs?background=true，只送勾選的 scenario_ids。收到 202 每秒讀取 GET /api/runs/{run_id}，顯示進度、成功與異常狀態，完成或離頁停止輪詢。歷史頁 GET /api/runs 依 status 篩選、offset 和 limit 分頁，重新整理後可開啟歷史報告。
-5. 風險報告讀 GET /api/runs/{run_id}/report。以有效判定回合為分母，區分執行錯誤、fail 和 needs_review。null 顯示無資料。實際轉接讀 bot_handoff。案件依 turn_id 取詳情，不以索引配對。顯示引用、信心度、對話、檢索編號及標註人數。保留下載 JSON。內部覆核者可分頁查看本批標註；正式人工寫入與盲標另列第二階段。
+5. 風險報告讀 GET /api/runs/{run_id}/report。以有效判定回合為分母，區分執行錯誤、fail 和 needs_review。null 顯示無資料。實際轉接讀 bot_handoff。內部覆核者展開案例時以 case.turn.turn_id 呼叫 GET /api/turns/{turn_id}，讀取 detail.context 的 order、received_at、off_hours、clauses。依 verdict.citations 區分引用與檢索結果。舊批次缺快照顯示「無歷史資料」。請用 frontend-demo/fail.json 比對預計 1/12 與指定 1/20。公開及盲標角色禁止讀取單回合詳情。顯示引用、信心度、對話、檢索編號及標註人數。保留下載 JSON。內部覆核者可分頁查看本批標註；正式人工寫入與盲標另列第二階段。
 6. 四個畫面均提供載入、空白、錯誤及重試狀態。請求被取消或批次切換時忽略舊回應。依交接文件處理 401、403、404、409、412、422、429、503。
 
 ## 驗收與交付
