@@ -1,0 +1,311 @@
+body {
+  background: #f4f6fa;
+  color: #182e43;
+  font-family: "Segoe UI", "Microsoft JhengHei", sans-serif;
+}
+aside[class] {
+  background: #10283b;
+  padding: 28px 17px;
+}
+aside > div:first-child {
+  padding-left: 10px;
+  letter-spacing: -0.5px;
+  margin-bottom: 38px;
+}
+nav button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-weight: 600;
+  min-height: 46px;
+}
+nav button:not(.bg-transparent) {
+  background: #20505b;
+  color: #91f5dc;
+  box-shadow: inset 3px 0 #53ddbe;
+}
+nav button:hover {
+  background: #234356;
+}
+nav button:last-child {
+  margin-top: 22px;
+  border-top: 1px solid #395166;
+  border-radius: 0;
+  padding-top: 18px;
+}
+main > div:first-child {
+  font-weight: 600;
+  color: #526779;
+}
+.mark {
+  background: #e4f5f1;
+  color: #106857;
+  font-weight: 600;
+}
+main > div:first-child .mark:before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  background: #16977b;
+  border-radius: 50%;
+  margin-right: 7px;
+}
+section,
+details {
+  border-color: #dce4eb;
+  box-shadow: 0 3px 8px #19334b06;
+}
+h1 {
+  font-size: 26px;
+}
+h2 {
+  font-size: 17px;
+}
+button,
+input,
+select,
+textarea {
+  min-width: 0;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+summary:focus-visible {
+  outline: 3px solid #40bba9;
+  outline-offset: 2px;
+}
+main button:not(.cta):enabled:hover {
+  background: #eff9f7;
+}
+.cta {
+  background: #087769;
+  font-weight: 600;
+}
+main section:has(input[placeholder^="搜尋"]) > .row input {
+  flex: 1 1 190px;
+}
+.item small {
+  font:
+    600 13px Consolas,
+    monospace;
+  color: #46647d;
+}
+.item label {
+  cursor: pointer;
+  gap: 14px;
+}
+.item input {
+  flex: none;
+}
+.item:has(:checked) {
+  background: #eefaf7;
+  box-shadow: inset 3px 0 #119681;
+  padding-left: 12px;
+  padding-right: 12px;
+}
+.item .row button {
+  color: #096d64;
+  border: 0;
+  background: transparent;
+}
+main .grid > section:has(input[type="number"]) p {
+  color: #51667c;
+}
+progress {
+  height: 14px;
+  margin: 10px 0 18px;
+}
+progress::-webkit-progress-bar {
+  background: #e2eaf1;
+  border-radius: 9px;
+}
+progress::-webkit-progress-value {
+  background: #0a8776;
+  border-radius: 9px;
+  transition: width 0.35s;
+}
+main section:has(input[type="file"]) {
+  padding: 12px 16px;
+}
+main section:has(input[type="file"]) label {
+  flex: 1 1 245px;
+}
+input[type="file"].w-full {
+  flex: 1 1 185px;
+  font-size: 12px;
+}
+main .row.mb-4:has(.cta),
+main .row.mb-4:has(button:nth-child(4)) {
+  gap: 8px;
+}
+main .row.mb-4 button {
+  flex: auto;
+}
+main .row.mb-4 button.cta:nth-child(2) {
+  background: #af433b;
+  border-color: #af433b;
+}
+main .row.mb-4 button.cta:nth-child(3) {
+  background: #945e09;
+  border-color: #945e09;
+}
+main .row.mb-4 button.cta:nth-child(4) {
+  background: #485c75;
+  border-color: #485c75;
+}
+.guide {
+  margin: 14px 0 18px;
+  color: #52677a;
+  line-height: 1.8;
+}
+.guide strong {
+  color: #117869;
+  margin-right: 12px;
+}
+.evidence {
+  background: white;
+  border: 1px solid #dce4eb;
+  border-radius: 12px;
+  margin: 14px 0;
+  overflow: hidden;
+}
+.evidence h2 {
+  padding: 14px 18px;
+}
+.scrollbox {
+  overflow-x: auto;
+  max-width: 100%;
+  overscroll-behavior-inline: contain;
+}
+.scrollbox table {
+  width: 100%;
+  min-width: 680px;
+  text-align: left;
+}
+.scrollbox td,
+.scrollbox th {
+  padding: 12px 18px;
+  border-top: 1px solid #e6ecf1;
+  vertical-align: top;
+}
+.scrollbox th {
+  background: #f5f8fb;
+  color: #52677a;
+  font-size: 13px;
+}
+.scrollbox td:first-child {
+  width: 160px;
+  font-weight: 600;
+}
+.scrollbox td:last-child {
+  width: 31%;
+}
+.evidence[data-case="1"] td:last-child {
+  color: #a53630;
+  background: #fff6f3;
+}
+main pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+main section,
+main .row > *,
+main .item > *,
+main .grid > * {
+  min-width: 0;
+  max-width: 100%;
+}
+@media (max-width: 767px) {
+  aside[class] {
+    padding: 12px 16px;
+  }
+  aside > div:first-child {
+    padding: 0;
+    margin-bottom: 8px;
+    font-size: 20px;
+  }
+  nav button,
+  nav button:last-child {
+    margin: 0;
+    border: 0;
+    border-radius: 8px;
+    min-height: 38px;
+    padding: 7px 12px;
+    gap: 9px;
+  }
+  main > div:first-child {
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+  }
+  h1 {
+    font-size: 22px;
+  }
+  main .row:has(> h1) h1 {
+    width: 100%;
+  }
+  section,
+  details {
+    padding: 14px;
+  }
+  main .grid > section {
+    margin: 6px 0;
+  }
+  main .row.mb-4 button {
+    flex: 1 1 46%;
+    font-size: 12px;
+    padding: 10px 4px;
+  }
+  .item label {
+    flex-wrap: wrap;
+    gap: 9px;
+  }
+  .item label b {
+    width: 100%;
+  }
+  main section:has(input[placeholder^="搜尋"]) > .row input {
+    flex-basis: 100%;
+  }
+  main .row {
+    gap: 8px;
+  }
+  .evidence h2:after {
+    content: "左右滑動";
+    font-size: 12px;
+    color: #52677a;
+    float: right;
+  }
+}
+
+.preview {
+  background: #f2f8f9;
+  border-radius: 10px;
+  padding: 16px 20px;
+  margin-top: 12px;
+  color: #355364;
+  border-left: 3px solid #289285;
+}
+.preview h2 {
+  font-size: 15px;
+  color: #12675f;
+}
+.preview p:last-child {
+  margin-bottom: 0;
+}
+section:has(input[type="number"]) select {
+  margin-right: 10px;
+}
+section:has(input[type="number"]) label {
+  flex-wrap: wrap;
+}
+
+.guide {
+  margin-top: -8px;
+}
+nav button[aria-current="page"] {
+  background: #20505b;
+  color: #91f5dc;
+}

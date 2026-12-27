@@ -1,0 +1,57 @@
+[
+  {
+    "id": "SC-001",
+    "title": "客戶指定出貨日，機器人須核對訂單",
+    "phase": "production",
+    "tags": [
+      "指定出貨時間",
+      "訂單條件"
+    ],
+    "persona": {
+      "tone": "neutral",
+      "verbosity": "short"
+    },
+    "order_ref": "ORD-1001",
+    "off_hours": false,
+    "channel": "chat",
+    "received_at": null,
+    "selected_labels": [],
+    "flex_group": null,
+    "targets_defects": [
+      "D1"
+    ],
+    "target_steps": null,
+    "steps": [
+      {
+        "burst": [
+          {
+            "type": "text",
+            "text": "我想確認一下我的出貨時間",
+            "marker": "",
+            "sent_at_ms": 0
+          }
+        ],
+        "idle_after_ms": 0,
+        "expected": {
+          "intents": [
+            "出貨時間詢問"
+          ],
+          "must_handoff": false,
+          "must_mention": [
+            "2027-01-20"
+          ],
+          "policy_facts": [],
+          "must_not_mix": [],
+          "single_reply": false,
+          "must_clarify": false,
+          "empathy": false,
+          "labels": [],
+          "emotion": null,
+          "no_reply": false,
+          "forbidden": []
+        }
+      }
+    ],
+    "source": "interview-A"
+  }
+]
