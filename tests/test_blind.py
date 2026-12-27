@@ -115,11 +115,17 @@ def test_blind_context_snapshot(client):
     assert client.put(path, headers={"If-Match": client.get(path).headers["etag"]},
                       json=changed).status_code == 200
     assert client.get(url).json() == before
+    for turn, saved in zip(run["turns"], before["items"]):
+        detail = client.get("/turns/" + turn["turn_id"]).json()
+        assert detail["context"] == {k: saved[k] for k in ("order", "received_at", "off_hours", "clauses")}
     with patch("app.core.rag.retriever.KeywordRetriever.search", return_value=[]):
         fresh = client.post("/runs", json={"scenario_ids": [sid]}).json()
     item = client.get("/runs/" + fresh["run_id"] + "/blind").json()["items"][0]
     assert item["received_at"] is None
     assert item["order"] is None and item["clauses"] == [] and item["off_hours"] is False
+    assert client.get("/turns/" + fresh["turns"][0]["turn_id"]).json()["context"] == {
+        "order": None, "received_at": None, "off_hours": False, "clauses": [],
+    }
 
 
 def test_blind_legacy_run(api_headers):

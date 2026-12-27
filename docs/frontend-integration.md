@@ -29,9 +29,25 @@ Docker Compose 的 FastAPI 位址為 http://127.0.0.1:18000，文件在 /docs。
 |---|---|---|
 | GET /runs?status=done&offset=0&limit=20 | history | status 可省略，支援 queued、running、done、error。按建立順序由新到舊，created_at 為 UTC。只回摘要。 |
 | GET /runs/{run_id}/annotations | annotations | 首次標註順序，同一 turn_id 與 annotator 再次儲存會更新原紀錄。只供已授權覆核使用。 |
-| GET /turns/{turn_id} | detail | turn、verdict、retrieved、error、annotation_count。retrieved 是檢索條文編號，實際引用看 verdict.citations。 |
+| GET /turns/{turn_id} | detail | turn、verdict、retrieved、context、error、annotation_count。retrieved 是檢索條文編號，實際引用看 verdict.citations。 |
 
 前兩支回 {items,total,offset,limit}。offset 從 0 起，limit 預設 20、範圍 1 至 100。下一頁條件為 offset + items.length < total。換篩選時重設 offset。外層 total 是符合條件的筆數，history.items[].total 是該批次題數。三支查詢不消耗寫入額度，回應禁止快取。
+
+## 風險報告的案例依據
+
+內部覆核者展開案例時，以 `report.cases[i].turn.turn_id` 向同源代理請求 `GET /api/turns/{turn_id}`。確認回應的 `turn.run_id` 與 `turn.turn_id` 符合目前批次和回合，切換案例時清空上筆內容。評審逾時可從 `run.turns` 取回合編號，`verdict` 為 null 時仍能查看快照。
+
+| 詳情欄位 | 顯示方式 |
+|---|---|
+| `context.order` | 訂單編號、品項、狀態、預計出貨日及客戶指定日。無訂單時顯示「無訂單資料」。 |
+| `context.received_at` | 保留 ISO 8601 原時區，null 顯示「未提供」。 |
+| `context.off_hours` | true 為休息日，false 為非休息日，null 為未記錄。 |
+| `context.clauses[]` | 以 clause_id、title、text 呈現當時檢索到的條文。空陣列表示沒有檢索到條文。 |
+| `verdict.citations[]` | policy_clause 的 ref 對應 clause_id，order_field 的 ref 對應訂單編號與欄位。僅標示實際引用；citation_valid 為 false 時提示待覆核。 |
+
+以 [fail.json](frontend-demo/fail.json) 的 `detail.context` 為例，預計出貨日為 1/12，客戶指定出貨日為 1/20。並列兩個日期，將 SHIP-3.2「指定出貨日」標示為引用，其餘檢索結果保留為參考。
+
+舊批次的 `context` 為 null，舊版 API 也可能省略此欄。顯示「無歷史資料」，保留原判定與引用編號，勿用現行訂單或政策補值。權限或連線錯誤須另外提示。公開報告與盲標角色禁止呼叫單回合詳情，內部報告也不應呼叫盲標 API。
 
 ## 真實服務驗收
 
