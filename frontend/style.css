@@ -1,0 +1,59 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+@layer base {
+  body {
+    @apply bg-[#f3f6f5] text-[#17363b] text-sm leading-relaxed;
+  }
+  button,
+  input,
+  select,
+  textarea {
+    @apply rounded-lg border border-slate-300 px-3 py-2 bg-white max-w-full;
+  }
+  button {
+    @apply font-medium hover:border-teal-700 disabled:opacity-40 disabled:cursor-not-allowed;
+  }
+  input[type="checkbox"] {
+    accent-color: #007868;
+    width: 17px;
+    height: 17px;
+  }
+  h1 {
+    @apply text-2xl font-bold tracking-tight;
+  }
+  h2 {
+    @apply font-semibold text-lg;
+  }
+  small {
+    @apply text-slate-500 text-xs;
+  }
+  section,
+  details {
+    @apply bg-white rounded-xl border p-5 my-4;
+  }
+  summary {
+    @apply cursor-pointer font-semibold;
+  }
+  p {
+    @apply my-2;
+  }
+  label {
+    @apply flex items-center gap-2;
+  }
+}
+.row {
+  @apply flex flex-wrap items-center gap-3;
+}
+.cta {
+  @apply bg-teal-700 border-teal-700 text-white hover:bg-teal-800;
+}
+.item {
+  @apply flex flex-wrap items-center gap-3 border-t py-4 mt-2;
+}
+.mark {
+  @apply text-teal-800 bg-teal-50 px-2 py-1 rounded-md text-xs;
+}
+* {
+  overflow-wrap: anywhere;
+}
