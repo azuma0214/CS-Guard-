@@ -254,6 +254,7 @@ class ShopBot:
     def _answer(self, batch: list[Message], req: ChatRequest, defects: set[str], state: dict) -> Reply | None:
         text = _text_of(batch)
         markers = _markers_of(batch)
+        pending_faq_match = state.pop("pending_faq_match", None)
         legacy_intent = self._classify(text, markers)
         m = ORDER_RE.search(text)
         requested_order_id = m.group(0).upper() if m else None
@@ -282,23 +283,22 @@ class ShopBot:
             labels = ["G1"]
 
         faq_result = None
-        pending_faq_match = state.get("pending_faq_match")
-        if pending_faq_match:
-            confirms = any(word in text for word in ("是", "對", "沒錯", "就是", "想問這個"))
-            rejects = any(word in text for word in ("不是", "不對", "不是這個"))
-            if confirms and not rejects:
-                faq_result = pending_faq_match
-                labels = [faq_result["subcategory"]]
-                state["pending_faq_match"] = None
-            elif rejects:
-                state["pending_faq_match"] = None
         selected_labels_supplied = any("selected_labels=" in marker for marker in markers)
+        if pending_faq_match:
+            normalized = re.sub(r"[\s,，、。！？!?]+", "", text)
+            rule_recognized = labels != ["F3"] or emotion is not None or selected_labels_supplied
+            if not rule_recognized and normalized in {"是", "對", "沒錯", "是的", "對的"}:
+                faq_result = {**pending_faq_match, "action": "answer"}
+                labels = [faq_result["subcategory"]]
+            elif not rule_recognized and normalized in {"不是", "不對", "不是這個"}:
+                body = "好的，請補充您想詢問的商品或訂單問題。"
+                state["last_intent"], state["last_reply"] = I8, body
+                return Reply(text=body, intent=I8, entities={"labels": ["F3"], "emotion": None})
         # F1 (closing) and F2 (incomplete) are resolved above and never reach
         # this branch. F3 here is only the no-keyword-hit placeholder; it becomes
         # the final label only when FAQ matching refuses the query.
-        has_preclassified_f_label = any(code in labels for code in ("F1", "F2"))
         no_keyword_hit = labels == ["F3"]
-        if (faq_result is None and no_keyword_hit and not has_preclassified_f_label
+        if (faq_result is None and no_keyword_hit and not has(defects, "D13")
                 and emotion is None and not selected_labels_supplied
                 and self.faq_matcher is not None and self.embed is not None):
             try:
@@ -312,15 +312,6 @@ class ShopBot:
             elif faq_result and faq_result["action"] == "clarify":
                 body = f"您是想詢問「{faq_result['matched_question']}」嗎？"
                 state["pending_faq_match"] = faq_result
-                state["last_intent"], state["last_reply"] = I8, body
-                return Reply(
-                    text=body,
-                    intent=I8,
-                    entities={"labels": ["F3"], "emotion": emotion,
-                              "faq_match": faq_result},
-                )
-            elif faq_result and faq_result["action"] == "refuse" and not has(defects, "D13"):
-                body = "我目前無法確認這個問題，請補充商品或訂單資訊；需要的話也可以請我轉真人。"
                 state["last_intent"], state["last_reply"] = I8, body
                 return Reply(
                     text=body,

@@ -76,7 +76,7 @@ def create_app() -> FastAPI:
     if base_url:
         agent = HttpAgentAdapter(base_url, timeout_s=positive_limit("CSGUARD_AGENT_TIMEOUT_SECONDS", 30))
     else:
-        faq_matcher, faq_embed = build_faq_runtime(adapter)
+        faq_matcher, faq_embed = build_faq_runtime()
         agent = InProcessAgentAdapter(ShopBot(orders, faq_matcher=faq_matcher, embed=faq_embed))
     catalog = ScenarioCatalog(seeds, storage, guard)
     retriever = KeywordRetriever(policies)
