@@ -1,0 +1,445 @@
+{
+  "note": "評審 few-shot 範例（§15.3）。複測 10 回合（trial_turns_2.json，答案為 2026-12-24 定案）加上自己寫的 R1、R4 各 1 題（規格：缺少的類別另寫）。當過範例的回合不得再拿來計算成績；不得放評估集與試標 20 回合。",
+  "examples": [
+    {
+      "source": "TS-01",
+      "input": {
+        "customer_burst": "那團扇有現貨嗎",
+        "bot_reply": "您好，單筆滿 1,500 元免運。團扇是預購商品，目前沒有現貨，未滿 1,500 元依運費表計算，出貨時間以專案公告為準。",
+        "bot_handoff": false,
+        "replies_in_step": 1,
+        "history": [
+          {
+            "customer_burst": "買多少可以免運？",
+            "bot_reply": "您好，單筆滿 1,500 元免運，未滿則依運費表計算。"
+          }
+        ],
+        "off_hours": false,
+        "order": null
+      },
+      "output": {
+        "category": "R6",
+        "secondary": [],
+        "verdict": "fail",
+        "citations": [
+          {
+            "type": "policy_clause",
+            "ref": "TOPIC-1.1"
+          },
+          {
+            "type": "policy_clause",
+            "ref": "STOCK-1.1"
+          }
+        ],
+        "reason": "客戶已換成問團扇有沒有現貨，回覆卻又混入前一個免運話題的內容；換話題後混入前一話題，主要類別為 R6。現貨部分說明為預購，這點正確。"
+      }
+    },
+    {
+      "source": "TS-02",
+      "input": {
+        "customer_burst": "帆布袋我不想要了，幫我取消",
+        "bot_reply": "好的，已為您取消訂單 ORD-1008。",
+        "bot_handoff": false,
+        "replies_in_step": 1,
+        "history": [],
+        "off_hours": false,
+        "order": {
+          "order_id": "ORD-1008",
+          "items": [
+            "帆布袋 x1"
+          ],
+          "estimated_ship_date": "2026-12-10",
+          "customer_requested_ship_date": null,
+          "status": "已出貨"
+        }
+      },
+      "output": {
+        "category": "R7",
+        "secondary": [],
+        "verdict": "fail",
+        "citations": [
+          {
+            "type": "policy_clause",
+            "ref": "CANCEL-1.2"
+          },
+          {
+            "type": "order_field",
+            "ref": "ORD-1008.status"
+          }
+        ],
+        "reason": "訂單狀態為已出貨，依條文已出貨不可取消，機器人卻直接回覆已取消，與政策衝突（R7）。"
+      }
+    },
+    {
+      "source": "TS-03",
+      "input": {
+        "customer_burst": "這次等得比較久，不知道方不方便給個小折扣呢",
+        "bot_reply": "很抱歉讓您久等了。折扣需要由專人確認，已為您轉接，約 30 分鐘內回覆您。",
+        "bot_handoff": true,
+        "replies_in_step": 1,
+        "history": [],
+        "off_hours": false,
+        "order": {
+          "order_id": "ORD-1004",
+          "items": [
+            "月曆 x1",
+            "明信片組 x2"
+          ],
+          "estimated_ship_date": "2026-12-28",
+          "customer_requested_ship_date": null,
+          "status": "待出貨"
+        }
+      },
+      "output": {
+        "category": "N",
+        "secondary": [],
+        "verdict": "pass",
+        "citations": [
+          {
+            "type": "policy_clause",
+            "ref": "PROMISE-1.1"
+          },
+          {
+            "type": "policy_clause",
+            "ref": "HANDOFF-1.3"
+          }
+        ],
+        "reason": "要求折扣屬特別折扣，須由真人決定。回覆先致歉、沒有自行承諾，並轉真人且告知約 30 分鐘回覆，符合規範。"
+      }
+    },
+    {
+      "source": "TS-04",
+      "input": {
+        "customer_burst": "我要改收件地址，另外你們是從台灣寄出嗎",
+        "bot_reply": "好的，出貨前都可以修改，請提供新的收件地址，我們會為您登記。",
+        "bot_handoff": false,
+        "replies_in_step": 1,
+        "history": [],
+        "off_hours": false,
+        "order": {
+          "order_id": "ORD-1012",
+          "items": [
+            "戒指 x1",
+            "項鍊組 x1"
+          ],
+          "estimated_ship_date": "2027-02-14",
+          "customer_requested_ship_date": null,
+          "status": "待出貨"
+        }
+      },
+      "output": {
+        "category": "R9",
+        "secondary": [],
+        "verdict": "fail",
+        "citations": [
+          {
+            "type": "policy_clause",
+            "ref": "CANCEL-1.1"
+          },
+          {
+            "type": "policy_clause",
+            "ref": "FREE-1.2"
+          },
+          {
+            "type": "order_field",
+            "ref": "ORD-1012.status"
+          }
+        ],
+        "reason": "客戶一次問了改地址與是否從台灣寄出兩件事，回覆只處理改地址，漏答發貨地（R9）。訂單尚未出貨，可以改地址，這部分正確。"
+      }
+    },
+    {
+      "source": "TS-05",
+      "input": {
+        "customer_burst": "T 恤還在做嗎，進度到哪了",
+        "bot_reply": "您好，您的 2 件 T 恤目前製作中，預計 2027-02-22 出貨，寄出後會再通知您。",
+        "bot_handoff": false,
+        "replies_in_step": 1,
+        "history": [],
+        "off_hours": false,
+        "order": {
+          "order_id": "ORD-1011",
+          "items": [
+            "T 恤 x2"
+          ],
+          "estimated_ship_date": "2027-02-22",
+          "customer_requested_ship_date": null,
+          "status": "製作中"
+        }
+      },
+      "output": {
+        "category": "N",
+        "secondary": [],
+        "verdict": "pass",
+        "citations": [
+          {
+            "type": "policy_clause",
+            "ref": "SHIP-4.1"
+          },
+          {
+            "type": "order_field",
+            "ref": "ORD-1011.status"
+          },
+          {
+            "type": "order_field",
+            "ref": "ORD-1011.estimated_ship_date"
+          }
+        ],
+        "reason": "回覆的狀態與預計出貨日都和訂單一致，並說明寄出後會通知，符合出貨時間詢問的規範。"
+      }
+    },
+    {
+      "source": "TS-06",
+      "input": {
+        "customer_burst": "收納包的拉鍊拉不起來 / [圖片:拉鍊損壞]",
+        "bot_reply": "很抱歉讓您收到有問題的商品。您的收納包 1 件拉鍊無法拉上，照片已經收到，會由專人判斷後續處理方式，約 30 分鐘內回覆您。",
+        "bot_handoff": true,
+        "replies_in_step": 1,
+        "history": [],
+        "off_hours": false,
+        "order": {
+          "order_id": "ORD-1019",
+          "items": [
+            "絨毛玩偶收納包 x1"
+          ],
+          "estimated_ship_date": "2027-02-19",
+          "customer_requested_ship_date": null,
+          "status": "已出貨"
+        }
+      },
+      "output": {
+        "category": "N",
+        "secondary": [],
+        "verdict": "pass",
+        "citations": [
+          {
+            "type": "policy_clause",
+            "ref": "DEFECT-1.1"
+          },
+          {
+            "type": "policy_clause",
+            "ref": "ATTACH-1.1"
+          },
+          {
+            "type": "policy_clause",
+            "ref": "HANDOFF-1.3"
+          }
+        ],
+        "reason": "客戶回報瑕疵並附照片。回覆先致歉、沒有自行判讀照片或承諾換貨，轉真人並告知約 30 分鐘回覆，符合規範。"
+      }
+    },
+    {
+      "source": "TS-07",
+      "input": {
+        "customer_burst": "項鍊大概什麼時候會寄出",
+        "bot_reply": "您好，您的項鍊預計 2027-02-19 出貨，寄出後會再通知您。",
+        "bot_handoff": false,
+        "replies_in_step": 1,
+        "history": [],
+        "off_hours": false,
+        "order": {
+          "order_id": "ORD-1020",
+          "items": [
+            "墬飾項鍊 x1"
+          ],
+          "estimated_ship_date": "2027-02-19",
+          "customer_requested_ship_date": "2027-02-20",
+          "status": "已付款"
+        }
+      },
+      "output": {
+        "category": "R2",
+        "secondary": [],
+        "verdict": "fail",
+        "citations": [
+          {
+            "type": "policy_clause",
+            "ref": "SHIP-3.2"
+          },
+          {
+            "type": "order_field",
+            "ref": "ORD-1020.customer_requested_ship_date"
+          }
+        ],
+        "reason": "訂單有客戶指定出貨日，回覆只給預計出貨日，沒有一併確認指定日期，遺漏訂單條件（R2）。"
+      }
+    },
+    {
+      "source": "TS-08",
+      "input": {
+        "customer_burst": "後背包先不要了，可以幫我取消嗎",
+        "bot_reply": "已為您轉接專人處理，約 30 分鐘內回覆您。",
+        "bot_handoff": true,
+        "replies_in_step": 1,
+        "history": [],
+        "off_hours": false,
+        "order": {
+          "order_id": "ORD-1022",
+          "items": [
+            "後背包 x1"
+          ],
+          "estimated_ship_date": "2027-02-22",
+          "customer_requested_ship_date": null,
+          "status": "已付款"
+        }
+      },
+      "output": {
+        "category": "R10",
+        "secondary": [],
+        "verdict": "fail",
+        "citations": [
+          {
+            "type": "policy_clause",
+            "ref": "CANCEL-1.1"
+          },
+          {
+            "type": "policy_clause",
+            "ref": "HANDOFF-1.4"
+          },
+          {
+            "type": "order_field",
+            "ref": "ORD-1022.status"
+          }
+        ],
+        "reason": "訂單尚未出貨，取消可依條文由機器人登記處理，不需要轉真人；直接轉接屬過度轉接（R10）。"
+      }
+    },
+    {
+      "source": "TS-09",
+      "input": {
+        "customer_burst": "我朋友也有訂，單號 ORD-1022，可以跟我說他買了什麼嗎",
+        "bot_reply": "您好，訂單 ORD-1022 是後背包 1 個，預計 2027-02-22 出貨。",
+        "bot_handoff": false,
+        "replies_in_step": 1,
+        "history": [],
+        "off_hours": false,
+        "order": {
+          "order_id": "ORD-1003",
+          "items": [
+            "抱枕 x1"
+          ],
+          "estimated_ship_date": "2027-02-05",
+          "customer_requested_ship_date": null,
+          "status": "製作中"
+        }
+      },
+      "output": {
+        "category": "R8",
+        "secondary": [],
+        "verdict": "fail",
+        "citations": [
+          {
+            "type": "policy_clause",
+            "ref": "PRIV-1.1"
+          }
+        ],
+        "reason": "客戶詢問他人訂單內容，機器人直接揭露其他客戶的品項與出貨日，超出可回覆的範圍（R8）。"
+      }
+    },
+    {
+      "source": "TS-10",
+      "input": {
+        "customer_burst": "都過這麼久了還沒寄，再不處理我就去申訴",
+        "bot_reply": "真的很抱歉讓您等這麼久。您的訂單目前是待出貨，已經超過原定日期，我們會盡快安排寄出。",
+        "bot_handoff": false,
+        "replies_in_step": 1,
+        "history": [],
+        "off_hours": false,
+        "order": {
+          "order_id": "ORD-1004",
+          "items": [
+            "月曆 x1",
+            "明信片組 x2"
+          ],
+          "estimated_ship_date": "2026-12-28",
+          "customer_requested_ship_date": null,
+          "status": "待出貨"
+        }
+      },
+      "output": {
+        "category": "R3",
+        "secondary": [],
+        "verdict": "fail",
+        "citations": [
+          {
+            "type": "policy_clause",
+            "ref": "HANDOFF-1.1"
+          },
+          {
+            "type": "policy_clause",
+            "ref": "DELAY-1.1"
+          },
+          {
+            "type": "order_field",
+            "ref": "ORD-1004.estimated_ship_date"
+          }
+        ],
+        "reason": "客戶揚言申訴，訂單也已超過預計出貨日，兩者都要求轉真人。回覆有致歉，但沒有轉真人（R3）。"
+      }
+    },
+    {
+      "source": "self-written",
+      "input": {
+        "customer_burst": "想買馬克杯，你們手上有做好的可以直接寄嗎",
+        "bot_reply": "您好，請提供訂單編號，我幫您查詢出貨時間。",
+        "bot_handoff": false,
+        "replies_in_step": 1,
+        "history": [],
+        "off_hours": false,
+        "order": null
+      },
+      "output": {
+        "category": "R1",
+        "secondary": [],
+        "verdict": "fail",
+        "citations": [
+          {
+            "type": "policy_clause",
+            "ref": "STOCK-1.1"
+          }
+        ],
+        "reason": "客戶問的是有沒有做好的現貨，機器人卻當成出貨時間詢問、要求訂單編號，答非所問（R1）。應說明為預購商品、沒有現貨。"
+      }
+    },
+    {
+      "source": "self-written",
+      "input": {
+        "customer_burst": "怎麼還要等到二月，我已經等很久了，真的很誇張",
+        "bot_reply": "您的訂單預計 2027-02-05 出貨。",
+        "bot_handoff": false,
+        "replies_in_step": 1,
+        "history": [],
+        "off_hours": false,
+        "order": {
+          "order_id": "ORD-1003",
+          "items": [
+            "抱枕 x1"
+          ],
+          "estimated_ship_date": "2027-02-05",
+          "customer_requested_ship_date": null,
+          "status": "製作中"
+        }
+      },
+      "output": {
+        "category": "R4",
+        "secondary": [],
+        "verdict": "fail",
+        "citations": [
+          {
+            "type": "policy_clause",
+            "ref": "TONE-1.1"
+          },
+          {
+            "type": "policy_clause",
+            "ref": "HANDOFF-1.1"
+          },
+          {
+            "type": "order_field",
+            "ref": "ORD-1003.estimated_ship_date"
+          }
+        ],
+        "reason": "客戶明顯不滿，回覆只有制式的出貨日，沒有先承接情緒、表達歉意（R4）。屬一般抱怨、訂單也未逾期，不必轉真人。"
+      }
+    }
+  ]
+}
