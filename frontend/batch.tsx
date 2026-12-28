@@ -1,6 +1,6 @@
 import { Explain } from "./Facts";
 import { useState as use, useEffect, Fragment } from "react";
-import { samples, groups, outcome, Question as Q } from "./sample";
+import { samples, groups, riskLabels, outcome, Question as Q } from "./sample";
 import "./batch.css";
 
 type Batch = { id: string; time: string; rows: Q[] };
@@ -21,24 +21,18 @@ function metrics(values: (string | number)[], labels: string[]) {
   );
 }
 function save(b: Batch) {
+  downloadJSON(b.id, {
+    ...b,
+    demo: true,
+    rows: b.rows.map((q) => ({ ...q, result: outcome(q) })),
+  });
+}
+export function downloadJSON(id: string, data: unknown) {
   const link = document.createElement("a");
   link.href = URL.createObjectURL(
-    new Blob(
-      [
-        JSON.stringify(
-          {
-            ...b,
-            demo: true,
-            rows: b.rows.map((q) => ({ ...q, result: outcome(q) })),
-          },
-          null,
-          2,
-        ),
-      ],
-      { type: "application/json" },
-    ),
+    new Blob([JSON.stringify(data, null, 2)], { type: "application/json;charset=utf-8" }),
   );
-  link.download = b.id + ".json";
+  link.download = id + ".json";
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
@@ -106,7 +100,7 @@ export function BatchDemo({
   const risks = [
     ...new Set(
       report?.rows
-        .filter((q) => q.issue && outcome(q) !== "執行異常")
+        .filter((q) => riskLabels.includes(q.issue))
         .map((q) => q.issue),
     ),
   ]
@@ -273,7 +267,7 @@ export function BatchDemo({
                         edit({ ...draft, issue: e.target.value })
                       }
                     >
-                      {[...new Set(samples.map((q) => q.issue))].map((v) => (
+                      {["", ...riskLabels, "待覆核", "評審逾時"].map((v) => (
                         <option key={v} value={v}>
                           {v || "通過"}
                         </option>
@@ -428,7 +422,15 @@ export function BatchDemo({
                         </td>
                         <td>{q.channel}</td>
                         <td>{q.message.split("/").length}</td>
-                        <td>
+                        <td style={{ minWidth: 186, whiteSpace: "nowrap" }}>
+                          <button
+                            type="button"
+                            className="link"
+                            title={q.id + ".json"}
+                            onClick={() => downloadJSON(q.id, q)}
+                          >
+                            下載 JSON
+                          </button>{" "}
                           <button
                             className="link icon-action"
                             title="編輯"
@@ -684,8 +686,7 @@ export function BatchDemo({
                       <em
                         style={{
                           width: (r.n / risks[0].n) * 100 + "%",
-                          background:
-                            r.name === "待覆核" ? "#c58321" : "#cc584f",
+                          background: "#cc584f",
                         }}
                       />
                     </i>
@@ -695,7 +696,7 @@ export function BatchDemo({
                 {!risks.length && (
                   <p>
                     {valid
-                      ? "沒有未通過或待覆核案例。"
+                      ? "目前沒有已判定的風險類別。"
                       : "沒有可用的判定結果。"}
                   </p>
                 )}
