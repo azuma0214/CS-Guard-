@@ -1,3 +1,4 @@
+import { Review, Count, useReview } from "./Review";
 import { Snapshot } from "./Snapshot";
 import { useState, useEffect } from "react";
 import { api } from "./client";
@@ -7,7 +8,7 @@ export const statuses: Record<string, string> = {
   done: "已完成",
   error: "執行異常",
 };
-export function useGet(path: string) {
+export function useGet(path: string, revision = 0) {
   const [rev, retry] = useState(0),
     [res, set] = useState<{ path: string; data?: any; error?: string }>({
       path: "",
@@ -24,7 +25,7 @@ export function useGet(path: string) {
         if (!c.signal.aborted) set({ path, error: e.message });
       });
     return () => c.abort();
-  }, [path, rev]);
+  }, [path, rev, revision]);
   return {
     data: res.path === path ? res.data : null,
     info: !path ? null : res.path === path && res.error ? (
@@ -47,6 +48,7 @@ export function Records({
   const [offset, move] = useState(0),
     [status, filter] = useState(""),
     [limit, size] = useState(batch ? 20 : 2);
+  const reviews = useReview();
   const { data, info, reload } = useGet(
     (batch ? "/runs/" + encodeURIComponent(batch) + "/annotations" : "/runs") +
       "?offset=" +
@@ -54,6 +56,7 @@ export function Records({
       "&limit=" +
       limit +
       (status ? "&status=" + status : ""),
+    reviews?.revision,
   );
   return (
     <section>
@@ -165,8 +168,9 @@ export function Detail({
   if (!x) return info;
   if (x.turn.turn_id !== id || x.turn.run_id !== batch)
     return <p>資料與批次不符</p>;
-  if (only) return <Snapshot data={x} />;
   const v = x.verdict;
+  const action = v && <Review key={id} id={id} ai={v.category} />;
+  if (only) return <><Snapshot data={x} />{action}</>;
   return (
     <article className="bg-slate-50 p-4 my-3 rounded-xl">
       <small>{id}</small>
@@ -176,7 +180,7 @@ export function Detail({
       </p>
       <p>客服　{x.turn.bot_reply || "未回覆"}</p>
       <p>
-        實際轉接　{x.turn.bot_handoff ? "是" : "否"}　標註 {x.annotation_count}{" "}
+        實際轉接　{x.turn.bot_handoff ? "是" : "否"}　標註 <Count id={id} fallback={x.annotation_count} />{" "}
         人
       </p>
       {v ? (
@@ -197,6 +201,7 @@ export function Detail({
         </b>
       )}
       <Snapshot data={x} />
+      {action}
       <p>檢索編號　{x.retrieved.join("、") || "無"}</p>
     </article>
   );

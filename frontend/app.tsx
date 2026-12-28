@@ -5,6 +5,7 @@ import { example } from "./context";
 import { BatchDemo } from "./batch";
 import "./batch.css";
 import { api, demoInfo, choices, labels } from "./client";
+import { ReviewProvider, Count } from "./Review";
 import { Records, Turns, Editor } from "./panels";
 import { useRef } from "react";
 import { useState as state, useEffect as effect } from "react";
@@ -164,6 +165,7 @@ function App() {
       live: false,
       write: false,
       review: false,
+      reviewer: null as string | null,
       internal: false,
       pub: false,
       approved: [] as string[],
@@ -971,7 +973,8 @@ function App() {
                 </section>
                 {!busy && !report && !err && <p>請選擇批次或讀取報告。</p>}
                 {report && (
-                  <div key={report.run_id}>
+                  <ReviewProvider key={report.run_id} batch={report.run_id}
+                    reviewer={!imported && config.review ? config.reviewer : null}>
                     {imported && <p>本機匯入，僅顯示報告內容</p>}
                     {!config.live && !imported && (
                       <Evidence id={report.run_id} />
@@ -988,7 +991,7 @@ function App() {
                     {!imported && config.review && (
                       <Records batch={report.run_id} />
                     )}
-                  </div>
+                  </ReviewProvider>
                 )}
               </>
             )}
@@ -1146,7 +1149,7 @@ function Results({
             <p>客服　{t.bot_reply || "未回覆"}</p>
             <p>
               實際轉接　{t.bot_handoff ? "是" : "否"}　信心度{" "}
-              {rate(v.confidence)}　已標註 {rest.annotation_count} 人
+              {rate(v.confidence)}　已標註 <Count id={t.turn_id} fallback={rest.annotation_count} /> 人
             </p>
             {internal && opened.includes(t.turn_id) && (
               <Detail only id={t.turn_id} batch={r.run_id} />

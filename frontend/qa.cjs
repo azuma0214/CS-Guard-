@@ -40,6 +40,19 @@ async function verify(b, url, server) {
   await page.locator("progress").waitFor();
   await page.locator(".evidence").waitFor();
   assert((await page.locator(".evidence").innerText()).includes("R2"));
+  await page.getByRole("button", { name: /查看回合/ }).first().click();
+  const review = page.locator("article fieldset").first();
+  await review.getByText("同意", { exact: true }).click();
+  await review.getByText("儲存覆核").click();
+  await review.getByText(/已儲存 · 同意 · R2/).waitFor();
+  await review.getByText("推翻", { exact: true }).click();
+  assert(await review.getByText("更新覆核").isDisabled());
+  await review.getByLabel("改判分類").selectOption("N");
+  await review.getByLabel("覆核備註").fill("改判正常");
+  await review.getByText("更新覆核").click();
+  await review.getByText(/已儲存 · 推翻 · N/).waitFor();
+  await page.locator(".item").filter({ hasText: "review:demo" }).filter({ hasText: "改判正常" }).waitFor();
+  await fit(375);
   const down = page.waitForEvent("download");
   await click("下載 JSON");
   assert.equal(

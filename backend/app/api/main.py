@@ -113,14 +113,14 @@ def create_app() -> FastAPI:
 
     @app.get("/turns/{turn_id}", dependencies=protected, responses=missing)
     def get_turn(turn_id: str, response: Response) -> TurnDetail:
-        """內部單回合詳情。評審失敗保留對話，verdict 為 null，原因見 error。"""
+        """內部單回合詳情。context 為當時的快照，檢索條文不一定被引用。評審失敗時 verdict 為 null，原因見 error。"""
         response.headers["Cache-Control"] = "no-store"
         detail = storage.turn_detail(turn_id)
         if detail is None:
             raise HTTPException(404, {"code": "not_found", "message": "找不到回合"})
         return detail
 
-    # Keep order and policy snapshots internal to the protected blind projection.
+    # Only protected turn detail and blind views expose per-turn snapshots.
     private_fields = {"summary": {"blind_context"}}
 
     @app.post("/runs", response_model=RunResult, response_model_exclude=private_fields,

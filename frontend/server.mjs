@@ -22,6 +22,9 @@ if (
   throw Error("Invalid mode or role");
 const write = live && !!key && ["editor", "admin"].includes(role),
   review = live && !!key && ["reviewer", "admin"].includes(role);
+const reviewer = review && env.REVIEWER_ID?.trim()
+  ? "review:" + env.REVIEWER_ID.trim()
+  : null;
 app.disable("etag");
 app.disable("x-powered-by");
 app.use((req, res, next) => {
@@ -55,6 +58,7 @@ app.get("/api/config", (req, res) =>
     approved: pub ? approved : [],
     write,
     review,
+    reviewer,
     internal: live && !!key,
     fixtures: mode === "demo" ? fixtures : undefined,
   }),
@@ -70,6 +74,7 @@ app.use("/api", express.json({ limit: "1mb" }), async (req, res) => {
   const history = path === "/runs" && !writing,
     ann = /^\/runs\/[\w-]+\/annotations$/.test(path),
     turn = /^\/turns\/[\w-]+$/.test(path);
+  const marking = method === "POST" && path === "/annotations";
   const allowed =
     method === "GET"
       ? history ||
@@ -78,11 +83,11 @@ app.use("/api", express.json({ limit: "1mb" }), async (req, res) => {
         report ||
         /^\/(health|scenarios(\/SC-[\w-]+)?|runs\/[\w-]+)$/.test(path)
       : method === "POST"
-        ? path === "/scenarios" || req.url === "/runs?background=true"
+        ? marking || path === "/scenarios" || req.url === "/runs?background=true"
         : method === "PUT" && /^\/scenarios\/SC-[\w-]+$/.test(path);
   if (!allowed) return res.sendStatus(404);
   if (
-    (writing && !write) ||
+    (writing && !(marking ? reviewer : write)) ||
     ((ann || turn) && !review) ||
     ((turn || history) && !key)
   )
@@ -99,6 +104,16 @@ app.use("/api", express.json({ limit: "1mb" }), async (req, res) => {
       ))
   )
     return res.sendStatus(422);
+  if (marking) {
+    const { turn_id, category, note = "" } = req.body ?? {};
+    if (
+      typeof turn_id !== "string" || !/^T-[\w-]+$/.test(turn_id) ||
+      /DEMO-|EV-/i.test(turn_id) ||
+      typeof category !== "string" || !/^(N|R[1-9]|R10)$/.test(category) ||
+      typeof note !== "string" || note.length > 1000
+    ) return res.sendStatus(422);
+    req.body = { turn_id, category, note, annotator: reviewer };
+  }
   const headers = { Accept: "application/json" };
   if (writing || ann || history || turn) headers["X-API-Key"] = key;
   if (writing) headers["Content-Type"] = "application/json";

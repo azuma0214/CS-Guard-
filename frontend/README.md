@@ -26,7 +26,17 @@ npm start
 
 A、D 組待共同驗收正式服務。請先核對後端版本、/openapi.json 與 docs/frontend-integration.md，確認 rule 模式及測試權限。僅以 SC-001 驗證背景執行、進度、報告、歷史及 GET /turns/{turn_id} 的 context 與 verdict.citations。不要使用 EV 題、付費模型或真實客戶資料。
 
-若要進行本機連線驗收，從 .env.example 複製 .env，設定 MODE=live、ROLE 與伺服器端 CSGUARD_API_KEY，重新啟動。代理固定連到 127.0.0.1:18000。viewer 唯讀，editor 可改題及啟動測試，reviewer 可查閱受保護的回合與標註，admin 可兼做兩者。使用本機帳號 D 及啟動時的臨時密碼，不分享密碼、金鑰或終端截圖。public 只允許 PUBLIC_RUN_IDS 核准的報告。這是本機驗收代理，尚未接團隊登入。請勿對外部署。
+若要進行本機連線驗收，在 frontend 建立 .env，設定 MODE=live、ROLE 與伺服器端 CSGUARD_API_KEY，重新啟動。代理固定連到 127.0.0.1:18000。viewer 唯讀，editor 可改題及啟動測試，reviewer 可查閱受保護的回合與標註，admin 可兼做兩者。使用本機帳號 D 及啟動時的臨時密碼，不分享密碼、金鑰或終端截圖。public 只允許 PUBLIC_RUN_IDS 核准的報告。這是本機驗收代理，尚未接團隊登入。請勿對外部署。
+
+## 同意／推翻 AI 分類
+
+在 frontend/.env 設定 MODE=live、ROLE=reviewer（或 admin）、CSGUARD_API_KEY，另設 REVIEWER_ID=d01。每人使用不同且固定的代號，各自啟動本機代理。共用一個代理會共用身分。未設代號時只能查看覆核紀錄。
+
+在歷史測試開啟 SC-001 的報告，展開錯誤案例或從全部回合選擇有判定的回合。按「同意」沿用 AI 分類，或按「推翻」改選其他分類（含正常 N），可附備註。按「儲存覆核」後核對人工標註紀錄。重開同一批次再改判，人數應不變。若送出逾時，請先重讀紀錄再決定是否重送。
+
+瀏覽器透過 api("/annotations", "POST", { turn_id, category, note }) 呼叫本機代理。代理補上 annotator（review: 加代號）與 X-API-Key，轉送 POST /annotations。成功回傳 {"ok":true}。後端依回合與覆核者整筆更新。從 GET /runs/{run_id}/annotations 讀回，依分類是否與 AI 相同顯示同意或推翻。原始判定和通過率不變。這是看過 AI 判定的覆核，請與盲標分批執行，避免混入評估統計。
+
+離線驗收切至「原始 4 案例」，使用 DEMO-002 測試 R2 → 同意 → 推翻為 N，重新整理會清空。30 題模擬、匯入報告、公開頁面與無判定的回合不提供寫入。
 
 ## 測試
 

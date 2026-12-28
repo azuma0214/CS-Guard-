@@ -56,6 +56,36 @@ def test_pages_and_annotations(client):
     assert detail["retrieved"] == second["retrieved"][tid]
 
 
+def test_report_case_context(client):
+    run = run_one(client, ["D1"])
+    path = "/runs/" + run["run_id"]
+    report = client.get(path + "/report").json()
+    case, = report["cases"]
+    tid = case["turn"]["turn_id"]
+    url = "/turns/" + tid
+    assert client.get(url, headers={"X-API-Key": "wrong"}).status_code == 401
+    detail = client.get(url).json()
+    ctx = detail["context"]
+    assert set(ctx) == {"order", "received_at", "off_hours", "clauses"}
+    assert ctx["order"]["estimated_ship_date"] == "2027-01-12"
+    assert ctx["order"]["customer_requested_ship_date"] == "2027-01-20"
+    assert ctx["received_at"] == client.get("/scenarios/SC-001").json()["received_at"]
+    assert ctx["off_hours"] is False
+    assert [c["clause_id"] for c in ctx["clauses"]] == detail["retrieved"]
+    cited = {c["ref"] for c in case["verdict"]["citations"] if c["type"] == "policy_clause"}
+    assert "SHIP-3.2" in cited and cited < set(detail["retrieved"])
+    assert any(c["clause_id"] == "SHIP-3.2" and c["text"] for c in ctx["clauses"])
+    assert "context" not in case and "blind_context" not in run["summary"]
+    assert "blind_context" not in client.get(path).json()["summary"]
+    assert "clauses" not in case and "order" not in case
+
+
+def test_legacy_detail_without_snapshot(client):
+    old = RunResult.model_validate(run_one(client))
+    assert "blind_context" not in old.summary
+    assert TurnDetail.from_run(old, old.turns[0], 0).context is None
+
+
 def test_validation_and_access(client):
     c = client
     for path in ["/runs", "/runs/missing/annotations", "/turns/missing"]:
@@ -74,6 +104,7 @@ def test_failed_turn(client):
         run = run_one(client)
     detail = client.get("/turns/" + run["turns"][0]["turn_id"]).json()
     assert detail["verdict"] is None and detail["error"]["code"] == "timeout"
+    assert detail["context"]["order"]["order_id"] == "ORD-1001"
     assert "private" not in str(detail)
     assert client.get("/runs?status=error").json()["items"][0]["error_count"] == 1
 
@@ -116,9 +147,15 @@ def test_restart_and_no_write_charge(api_headers, monkeypatch, tmp_path):
         assert c.get("/runs").is_success
         run = run_one(c)
         item = c.get("/runs").json()["items"][0]
-    with TestClient(create_app(), headers=api_headers) as c:
-        assert c.get("/runs").json()["items"] == [item]
-        assert c.get("/turns/" + run["turns"][0]["turn_id"]).json()["turn"]["run_id"] == run["run_id"]
+        url = "/turns/" + run["turns"][0]["turn_id"]
+        snapshot = c.get(url).json()["context"]
+        assert snapshot["order"] and snapshot["clauses"]
+    with patch("app.api.main.load_orders", return_value={}), patch("app.api.main.load_policies", return_value=[]):
+        with TestClient(create_app(), headers=api_headers) as c:
+            assert c.get("/runs").json()["items"] == [item]
+            detail = c.get(url).json()
+            assert detail["turn"]["run_id"] == run["run_id"]
+            assert detail["context"] == snapshot
 
 
 @pytest.mark.parametrize("name", ["pass", "fail", "needs_review", "error"])
@@ -129,6 +166,8 @@ def test_fixture(name):
     run = RunResult.model_validate(fixture["run"])
     report = RunReport.model_validate(fixture["report"])
     detail = TurnDetail.model_validate(fixture["detail"])
+    assert detail.context and detail.context.order.order_id == "ORD-1001"
+    assert [c.clause_id for c in detail.context.clauses] == detail.retrieved
     page = RunPage.model_validate(fixture["history"])
     annotations = AnnotationPage.model_validate(fixture["annotations"])
     assert run.run_id == detail.turn.run_id == report.run_id == page.items[0].run_id

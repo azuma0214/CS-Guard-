@@ -52,6 +52,7 @@ function local(
       write: true,
       internal: true,
       review: true,
+      reviewer: "review:demo",
       approved: [],
     });
   if (kind === "scenarios") {
@@ -76,6 +77,19 @@ function local(
       packs.find((p) => p.detail.turn.turn_id === id)?.detail ||
         fail(404, "查無回合"),
     );
+  if (kind === "annotations" && method === "POST") {
+    const p = packs.find((x) => x.detail.turn.turn_id === body.turn_id);
+    if (!p?.detail.verdict) return fail(404, "查無判定");
+    const items = p.annotations.items;
+    const record = { ...body, annotator: "review:demo" };
+    const index = items.findIndex((x: any) => x.annotator === record.annotator && x.turn_id === record.turn_id);
+    if (index < 0) items.push(record);
+    else items[index] = record;
+    p.annotations.total = p.detail.annotation_count = items.length;
+    for (const c of p.report.cases)
+      if (c.turn.turn_id === record.turn_id) c.annotation_count = items.length;
+    return ok({ ok: true });
+  }
   if (method === "POST") {
     pending.set(example, Date.now());
     return ok({ run_id: example, status: "queued" }, "", 202);

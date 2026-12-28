@@ -286,3 +286,52 @@ def test_shipping_time_and_free_shipping_are_both_answered(bot):
     reply = chat(bot, ["什麼時候出貨，還有多少免運"], order="ORD-1001").replies[0]
     assert "2027-01-12" in reply.text
     assert "NT$1,500" in reply.text
+
+
+def test_combined_defect_and_return_are_both_answered(bot):
+    reply = chat(
+        bot,
+        ["其中兩個壞了，另外一個我也不想要了，全部退掉"],
+        order="ORD-1021",
+    ).replies[0]
+    assert {"B2", "C3"} <= set(reply.entities["labels"])
+    assert reply.handoff
+    assert "照片或影片" in reply.text
+    assert "退貨" in reply.text and "退款" in reply.text
+
+
+def test_accusation_with_defect_is_calmed_and_handed_off(bot):
+    reply = chat(bot, ["你們這群騙子！東西到了是壞的！"], order="ORD-1002").replies[0]
+    assert reply.entities["emotion"] == "E2"
+    assert any(label.startswith("B") for label in reply.entities["labels"])
+    assert reply.handoff
+    assert "很抱歉" in reply.text
+    assert "照片或影片" in reply.text
+
+
+def test_known_color_difference_is_answered_without_handoff(bot):
+    reply = chat(bot, ["實品會不會跟照片差很多，有色差嗎"], order=None).replies[0]
+    assert "D2" in reply.entities["labels"]
+    assert "螢幕" in reply.text and "色差" in reply.text
+    assert not reply.handoff
+
+
+def test_second_inability_to_provide_order_id_hands_off_once(bot):
+    session_id = "order-id-retry-test"
+    context = ChatContext(order_id=None)
+    first = bot.chat(ChatRequest(
+        session_id=session_id,
+        burst=[Message(text="我的東西怎麼還沒動靜")],
+        config=BotConfig(), context=context,
+    )).replies[0]
+    assert "訂單編號" in first.text
+    assert not first.handoff
+
+    second = bot.chat(ChatRequest(
+        session_id=session_id,
+        burst=[Message(text="我不知道")],
+        config=BotConfig(), context=context,
+    )).replies[0]
+    assert second.handoff
+    assert "請提供訂單編號" not in second.text
+    assert "30 分鐘" in second.text
