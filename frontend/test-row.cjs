@@ -19,6 +19,19 @@ const assert = require("node:assert/strict");
         cell = (i) => row.locator("td").nth(i),
         btn = row.locator("button").first(),
         open = () => btn.getAttribute("aria-expanded");
+      async function download() {
+        const [file] = await Promise.all([
+          p.waitForEvent("download"),
+          click(p.getByRole("button", { name: "下載 JSON", exact: true }).first()),
+        ]);
+        assert.equal(file.suggestedFilename(), "SC-001.json");
+        return JSON.parse(await require("node:fs/promises").readFile(await file.path(), "utf8"));
+      }
+      const scenario = await download();
+      assert.equal(scenario.id, "SC-001");
+      assert.equal(scenario.issue, "R2 遺漏訂單條件");
+      assert.equal(await open(), "false");
+      assert.equal(await row.locator("input").isChecked(), false);
       await click(cell(1));
       console.log(width, "id", await open());
       if ((await open()) === "true") await click(btn);
@@ -52,6 +65,8 @@ const assert = require("node:assert/strict");
         await p.evaluate(() => document.documentElement.scrollWidth),
         width,
       );
+      await click(p.getByText("切換至原始 4 案例", { exact: true }));
+      assert.deepEqual(await download(), require("./fixtures/scenarios.json")[0]);
       console.log("PASS");
     }
   } finally {
