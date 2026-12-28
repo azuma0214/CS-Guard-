@@ -3,13 +3,15 @@
     "Citation": {
       "properties": {
         "ref": {
+          "description": "政策條文編號、訂單編號.欄位，或應對規範的子類.欄位（例如 E2.必含）",
           "title": "Ref",
           "type": "string"
         },
         "type": {
           "enum": [
             "policy_clause",
-            "order_field"
+            "order_field",
+            "response_rule"
           ],
           "title": "Type",
           "type": "string"

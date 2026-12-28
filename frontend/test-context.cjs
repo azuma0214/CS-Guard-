@@ -12,10 +12,16 @@ const assert = require("node:assert/strict");
             require("path").resolve("CS-Guard-Offline.html"),
           ).href,
         );
-        if (legacy)
-          await p.evaluate(() => {
-            window.offline.fail.detail.context = null;
-          });
+        await p.evaluate((legacy) => {
+          const { report, detail } = window.offline.fail;
+          if (legacy) {
+            detail.context = null;
+            delete report.citation_counts;
+          } else {
+            detail.verdict.citations.push({ type: "response_rule", ref: "E2.必含" });
+            report.citation_counts.response_rule++;
+          }
+        }, legacy);
         await click("切換至原始 4 案例");
         await click("風險報告");
         await p
@@ -23,6 +29,10 @@ const assert = require("node:assert/strict");
           .filter({ hasText: "DEMO-002" })
           .first()
           .click();
+        for (const label of legacy
+          ? ["此報告未提供引用統計"]
+          : ["政策條文 1 筆", "訂單欄位 1 筆", "應對規範 1 筆"])
+          await p.getByText(label, { exact: true }).first().waitFor();
         const summary = p
           .locator("summary")
           .filter({ hasText: "SC-001" })
@@ -42,6 +52,7 @@ const assert = require("node:assert/strict");
             !(await panel.innerText()).includes("customer_requested_ship_date"),
           );
           const refs = await panel.locator(".ref-list").innerText();
+          assert(refs.includes("應對規範") && refs.includes("E2.必含"));
           for (const part of [
             "訂單依據",
             "ORD-1001",

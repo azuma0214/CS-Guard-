@@ -79,5 +79,27 @@ def test_unfinished_and_failed_runs(api_headers, monkeypatch, status):
         assert res.status_code == 409 and res.json()["detail"]["code"] == "run_in_progress"
     else:
         report = res.json()
+        assert report["citation_counts"] == {"policy_clause": 0, "order_field": 0, "response_rule": 0}
         assert report["execution_error"] == "interrupted" and report["cases"] == []
         assert report["pass_rate"] is report["fail_rate"] is report["review_rate"] is None
+
+
+def test_report_counts_each_citation_across_all_verdicts(monkeypatch):
+    rule = {"type": "response_rule", "ref": "E2.必含"}
+    turns = [Turn(turn_id=tid, run_id="r", scenario_id="SC-001", step_index=0,
+                  reply_index=0, customer_burst=[], bot_reply="ok", bot_handoff=False)
+             for tid in ("a", "b", "c")]
+    run = RunResult(run_id="r", config=RunConfig(), turns=turns, verdicts=[
+        Verdict(turn_id="a", citations=[rule]),
+        Verdict(turn_id="b", verdict="fail", category="R2", citations=[
+            {"type": "policy_clause", "ref": "SHIP-3.2"},
+            {"type": "order_field", "ref": "ORD-1001.customer_requested_ship_date"}]),
+        Verdict(turn_id="c", verdict="needs_review", citations=[rule]),
+    ])
+    monkeypatch.setattr(MemoryStorageAdapter, "get_run", lambda self, run_id: run)
+    with TestClient(create_app()) as client:
+        res = client.get("/runs/r/report")
+    assert res.status_code == 200
+    report = res.json()
+    assert report["citation_counts"] == {"policy_clause": 1, "order_field": 1, "response_rule": 2}
+    assert report["cases"][1]["verdict"]["citations"] == [rule]

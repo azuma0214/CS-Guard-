@@ -199,6 +199,11 @@
     "by_category": {
       "N 正常": 1
     },
+    "citation_counts": {
+      "policy_clause": 0,
+      "order_field": 0,
+      "response_rule": 0
+    },
     "cases": [
       {
         "turn": {
