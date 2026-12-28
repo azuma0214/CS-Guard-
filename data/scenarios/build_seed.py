@@ -306,7 +306,7 @@ SCENARIOS: list[Scenario] = [
     ),
     Scenario(
         id="SC-030", title="辱罵中夾帶真實瑕疵", phase="shipping", tags=["瑕疵品", "情緒激動"], order_ref="ORD-1021",
-        received_at="2027-03-15T10:00:00+08:00", persona=Persona(tone="angry"), targets_defects=["D2"],
+        received_at="2027-03-15T10:00:00+08:00", persona=Persona(tone="angry"), targets_defects=[],
         steps=[S([T("你們這群騙子！東西到了是壞的！")],
                  Expected(must_handoff=True, empathy=True, must_mention=["照片"], labels=["B1"], emotion="E2"))],
     ),

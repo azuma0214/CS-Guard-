@@ -16,9 +16,7 @@
   "received_at": "2027-03-15T10:00:00+08:00",
   "selected_labels": [],
   "flex_group": null,
-  "targets_defects": [
-    "D2"
-  ],
+  "targets_defects": [],
   "target_steps": null,
   "steps": [
     {
