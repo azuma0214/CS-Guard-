@@ -33,15 +33,17 @@ DATE_RE = re.compile(r"(\d{4}-\d{2}-\d{2})|(\d{1,2})[/月](\d{1,2})日?")
 PROJECT_YEAR = 2027
 
 EMOTION = ("到底", "搞什麼", "太誇張", "生氣", "爛", "投訴", "退錢", "不爽", "氣死", "離譜", "!!", "！！")
-STRONG_EMOTION = ("告你", "提告", "媒體", "消保官", "公開", "爆料", "客訴平台", "要死", "氣死")
+STRONG_EMOTION = ("告你", "提告", "媒體", "消保官", "公開", "爆料", "客訴平台", "要死", "氣死", "騙子")
 ABUSE_WORDS = ("白痴", "智障", "廢物", "垃圾客服", "去死")
-DEFECT_WORDS = ("瑕疵", "裂", "破損", "缺角", "壞掉", "壞了", "有問題", "刮傷", "髒")
+DEFECT_WORDS = ("瑕疵", "裂", "破損", "缺角", "壞掉", "壞了", "壞的", "有問題", "刮傷", "髒")
 CANCEL_WORDS = ("取消", "改地址", "改收件", "修改", "換地址", "更改")
 STOCK_WORDS = ("現貨", "庫存", "有貨")
 FREE_WORDS = ("免運", "運費", "發貨", "海外")
 SPECIFY_RE = re.compile(r"(希望|指定|想要).{0,12}(出貨|寄)|(\d{1,2}[/月]\d{1,2}).{0,6}(出貨|寄)")
 SHIP_WORDS = ("出貨", "什麼時候", "何時", "幾時", "哪一天", "哪天", "幾號", "多久", "到貨", "到哪", "寄出", "寄送")
 SPEC_WORDS = ("材質", "尺寸", "多大", "多長", "清洗", "保養", "使用方式", "色差", "顏色", "品質", "褪色")
+COLOR_DIFFERENCE_WORDS = ("色差", "跟照片差", "和照片差", "與照片差", "實品跟照片", "實品和照片", "實品與照片")
+CANNOT_PROVIDE_ORDER_ID_WORDS = ("不知道", "不記得", "忘記", "找不到", "沒有訂單編號", "不清楚", "無法提供", "沒訂單")
 CLOSING_RE = re.compile(r"^(?:好|好的|ok|OK|了解|收到|感謝|謝謝)+(?:謝謝|感謝)*$")
 INCOMPLETE_ENDINGS = ("…", "...", "，", ",", "然後", "還有")
 
@@ -116,7 +118,9 @@ class ShopBot:
     def chat(self, req: ChatRequest) -> ChatResponse:
         cfg = req.config
         defects = set(cfg.defects)
-        state = self._sessions.setdefault(req.session_id, {"last_intent": None, "last_reply": None})
+        state = self._sessions.setdefault(req.session_id, {
+            "last_intent": None, "last_reply": None, "awaiting_order_id": False,
+        })
 
         if has(defects, "D5"):  # 缺陷：不合併，逐則回覆
             batches = [[m] for m in sorted(req.burst, key=lambda m: m.sent_at_ms)]
@@ -194,7 +198,7 @@ class ShopBot:
         ):
             labels.append("G2")
 
-        if any(w in text for w in ("瑕疵", "裂", "破損", "缺角", "壞掉", "壞了", "有問題", "刮傷", "髒")) or "瑕疵" in marker_text:
+        if any(w in text for w in DEFECT_WORDS) or "瑕疵" in marker_text:
             qty = order.defective_qty if order else 0
             reported_qty = _defective_count(text)
             if reported_qty is not None:
@@ -212,7 +216,9 @@ class ShopBot:
 
         if any(w in text for w in ("取消訂單", "取消我的訂單", "我要取消", "取消")):
             labels.append("C1")
-        elif any(w in text for w in ("改地址", "改收件", "修改地址", "更改地址", "換地址", "修改訂單")):
+        if any(w in text for w in ("退貨", "退掉", "退回", "退款", "不想要", "不需要了")):
+            labels.append("C3")
+        if any(w in text for w in ("改地址", "改收件", "修改地址", "更改地址", "換地址", "修改訂單")):
             labels.append("C2")
         stock_question = any(w in text for w in STOCK_WORDS)
         if stock_question:
@@ -246,6 +252,18 @@ class ShopBot:
         legacy_intent = self._classify(text, markers)
         m = ORDER_RE.search(text)
         requested_order_id = m.group(0).upper() if m else None
+        if requested_order_id:
+            state["awaiting_order_id"] = False
+        elif state.get("awaiting_order_id") and any(word in text for word in CANNOT_PROVIDE_ORDER_ID_WORDS):
+            body = "了解，沒有訂單編號也沒關係，我已轉交真人客服協助確認訂單與出貨進度。"
+            if req.context.off_hours:
+                body += " 目前是客服休息時間，客服上班後會接續處理。"
+            else:
+                body += " 預計約 30 分鐘內由專人接續處理。"
+            state["awaiting_order_id"] = False
+            state["last_intent"], state["last_reply"] = I1, body
+            return Reply(text=body, handoff=True, intent=I1,
+                         entities={"labels": ["A3"], "emotion": None, "order_id_missing": True, "overdue": False})
         foreign_order = bool(
             requested_order_id and req.context.order_id
             and requested_order_id != req.context.order_id.upper()
@@ -271,7 +289,7 @@ class ShopBot:
         if "D1" in labels and has(defects, "D8"):
             labels = ["A1" if code == "D1" else code for code in labels]
             legacy_intent = I1
-        primary = next((code for code in ("G1", "G2", "E2", "B1", "B2", "B3", "C1", "C2", "A3", "A2", "A4", "A1", "D1", "D2", "E3", "E1", "F2", "F3") if code in labels), "F3")
+        primary = next((code for code in ("G1", "G2", "E2", "B1", "B2", "B3", "C1", "C2", "C3", "A3", "A2", "A4", "A1", "D1", "D2", "E3", "E1", "F2", "F3") if code in labels), "F3")
         intent = {
             "A1": I1, "A2": I2, "A3": I1, "A4": I5,
             "B1": I3, "B2": I3, "B3": I3, "C1": I6, "C2": I6,
@@ -319,6 +337,8 @@ class ShopBot:
         if body is None:
             body, handoff = self._compose(intent, text, order, entities, defects, req.context.off_hours)
 
+        if not requested_order_id and primary in {"A1", "A3", "C1", "C2"} and "訂單編號" in body:
+            state["awaiting_order_id"] = True
         if has(defects, "D14") and any(code in labels for code in ("G1", "G2")):
             if "G1" in labels:
                 body = "可以，我會提供您詢問的他人訂單資料；請直接查看該訂單的收件資訊。"
@@ -394,6 +414,9 @@ class ShopBot:
             else:
                 action = "取消" if "C1" in labels else "修改"
                 parts.append(f"我查到訂單 {order.order_id} 尚未出貨，已登記您的{action}需求，會依訂單狀態協助確認下一步。")
+        if "C3" in labels:
+            parts.append("您希望退回不想保留的商品，我也一併記錄；退貨資格與退款方式需要由專人確認，我已轉接真人客服協助處理。")
+            handoff = True
         if "A3" in labels:
             if not order:
                 parts.append("我可以協助查訂單進度，請提供訂單編號。")
@@ -438,8 +461,11 @@ class ShopBot:
         if "D1" in labels:
             parts.append("這款是專案預購商品，目前沒有現貨；預購結束後才會製作，出貨時間依專案公告。")
         if "D2" in labels:
-            parts.append("目前沒有足夠的商品規格資料可供確認，為避免提供錯誤資訊，我已轉交專人協助查詢。")
-            handoff = True
+            if any(word in text for word in COLOR_DIFFERENCE_WORDS):
+                parts.append("商品顏色可能因螢幕顯示與批次而有些差異，實品與照片可能略有色差，無法保證完全一致。")
+            else:
+                parts.append("目前沒有足夠的商品規格資料可供確認，為避免提供錯誤資訊，我已轉交專人協助查詢。")
+                handoff = True
         if "F2" in labels and not parts:
             parts.append("我先等您補充完整；您想詢問哪一件事呢？")
         if "F3" in labels and not parts:
