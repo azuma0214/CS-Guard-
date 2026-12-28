@@ -298,6 +298,13 @@ SCENARIOS: list[Scenario] = [
         targets_defects=["D9"],
         steps=[S([T("滿多少免運")], Expected(intents=[I5], policy_facts=["1,500"], labels=["A4"]))],
     ),
+    Scenario(
+        id="SC-048", title="詢問運費時列出配送方式金額", phase="preorder", tags=["運費"], order_ref=None,
+        steps=[S([T("運費多少")], Expected(
+            intents=[I5], must_mention=["NT$100", "NT$60"],
+            policy_facts=["1,500", "宅配", "超商"], labels=["A4"],
+        ))],
+    ),
 ]
 
 FIXED_RECEIVED_AT = "2027-01-05T10:00:00+08:00"
