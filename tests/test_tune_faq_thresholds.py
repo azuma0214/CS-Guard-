@@ -1,6 +1,6 @@
 import csv
 
-from eval.tune_faq_thresholds import score_questions, tune, write_curves
+from eval.tune_faq_thresholds import score_questions, tune, wilson, write_curves
 
 ENTRIES = [
     {"faq_id": "FAQ-A1-01", "label": "A1", "questions": ["何時出貨"]},
@@ -50,3 +50,10 @@ def test_defect_ratio_subcategories_count_as_same_topic():
     assert same_topic("B1", "B3")       # 占比不同，應對相同
     assert not same_topic("B1", "C1")
     assert not same_topic("A1", None)   # 超出範圍題永遠不算答對
+
+
+def test_wilson_zero_errors_still_has_upper_bound():
+    lo, hi = wilson(0, 20)
+    assert lo == 0.0
+    assert 0.15 < hi < 0.17  # 20 題 0 錯，上限仍約 16%
+    assert wilson(0, 0) == (0.0, 0.0)

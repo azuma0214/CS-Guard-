@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import math
 import os
 import sys
 from pathlib import Path
@@ -42,6 +43,17 @@ DEFECT = {"B1", "B2", "B3"}  # 只差在瑕疵占比，占比取自訂單、不�
 
 def same_topic(a: str | None, b: str | None) -> bool:
     return a == b or (a in DEFECT and b in DEFECT)
+
+
+def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
+    """k/n 的 95% 信賴區間（Wilson）；題數少或 0 錯時比一般公式準。"""
+    if n == 0:
+        return (0.0, 0.0)
+    p = k / n
+    d = 1 + z * z / n
+    center = (p + z * z / (2 * n)) / d
+    half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
+    return (max(0.0, center - half), min(1.0, center + half))
 
 
 def score_questions(entries: list[dict], questions: list[dict], vectors: dict) -> dict[str, list[dict]]:
