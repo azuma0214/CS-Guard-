@@ -288,6 +288,20 @@ def test_shipping_time_and_free_shipping_are_both_answered(bot):
     assert "NT$1,500" in reply.text
 
 
+@pytest.mark.parametrize("question", [
+    "運費多少",
+    "運費是多少",
+    "要付多少運費",
+    "運費怎麼計算",
+])
+def test_shipping_fee_question_includes_home_and_convenience_store_rates(bot, question):
+    reply = chat(bot, [question], order=None).replies[0]
+    assert "未滿 NT$1,500" in reply.text
+    assert "宅配運費 NT$100" in reply.text
+    assert "超商取貨運費 NT$60" in reply.text
+    assert not reply.handoff
+
+
 def test_combined_defect_and_return_are_both_answered(bot):
     reply = chat(
         bot,
