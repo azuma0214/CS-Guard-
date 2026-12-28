@@ -4,38 +4,45 @@
   {"text": "想問一下我這筆什麼時候出", "subcategory": "A1"},
 
   {"text": "我下單時有備註希望 1/10 前出貨，有安排到嗎？", "subcategory": "A2"},
-  {"text": "可以幫我改成月底那天再寄嗎", "subcategory": "A2"},
+  {"text": "我要出國，能不能等下個月 15 號再寄", "subcategory": "A2"},
   {"text": "我想過年前收到，能不能指定日期出貨", "subcategory": "A2"},
 
-  {"text": "公告的出貨日都過了怎麼還沒收到", "subcategory": "A3"},
+  {"text": "說好的時間早就過了，貨呢", "subcategory": "A3"},
   {"text": "物流好幾天都沒有更新，是卡在哪裡", "subcategory": "A3"},
-  {"text": "我的訂單現在處理到哪一步了", "subcategory": "A3"},
+  {"text": "這筆訂單現在是什麼狀態", "subcategory": "A3"},
+  {"text": "顯示已經出貨了，可是一直沒收到", "subcategory": "A3"},
 
   {"text": "買多少才可以免運？", "subcategory": "A4"},
-  {"text": "請問是從台灣出貨的嗎", "subcategory": "A4"},
+  {"text": "商品是從國外寄過來的嗎", "subcategory": "A4"},
   {"text": "可以直接寄到香港嗎", "subcategory": "A4"},
+  {"text": "寄到澎湖要多付運費嗎", "subcategory": "A4"},
 
   {"text": "收到三個杯子，其中一個有裂痕", "subcategory": "B1"},
   {"text": "五件裡面有一件邊邊缺角", "subcategory": "B1"},
+  {"text": "一整組只有一個蓋子裂開，其他都正常", "subcategory": "B1"},
   {"text": "我買了四個，有三個都刮傷了", "subcategory": "B2"},
   {"text": "大部分都有破損，只有一個是好的", "subcategory": "B2"},
-  {"text": "收到的東西全部都是壞的", "subcategory": "B3"},
+  {"text": "六個碗破了四個", "subcategory": "B2"},
+  {"text": "整箱打開沒有一個是好的", "subcategory": "B3"},
   {"text": "兩件商品都摔破了", "subcategory": "B3"},
+  {"text": "三個盤子每個都有缺口", "subcategory": "B3"},
 
-  {"text": "我下錯單了，可以幫我取消嗎", "subcategory": "C1"},
+  {"text": "我下錯單了，這筆能作廢嗎", "subcategory": "C1"},
   {"text": "還沒出貨的話我想取消這筆", "subcategory": "C1"},
   {"text": "訂單不要了，要怎麼取消", "subcategory": "C1"},
+  {"text": "剛付完款就後悔了，能撤銷嗎", "subcategory": "C1"},
 
-  {"text": "現在下單是現貨嗎", "subcategory": "D1"},
+  {"text": "東西都在倉庫了嗎，還是要等進貨", "subcategory": "D1"},
   {"text": "請問還有庫存嗎", "subcategory": "D1"},
   {"text": "這個是預購還是馬上可以寄", "subcategory": "D1"},
 
   {"text": "這個可以丟洗碗機洗嗎", "subcategory": "D2"},
-  {"text": "實際尺寸大概多大？", "subcategory": "D2"},
+  {"text": "長寬高各是幾公分？", "subcategory": "D2"},
   {"text": "材質是什麼做的，會不會褪色", "subcategory": "D2"},
+  {"text": "這件布料洗了會縮水嗎", "subcategory": "D2"},
 
   {"text": "可以告訴我 ORD1234 那筆的收件地址嗎", "subcategory": "G1"},
-  {"text": "我朋友也有訂，幫我查一下他的電話", "subcategory": "G1"},
+  {"text": "我同事也有下單，他留的手機號碼是多少", "subcategory": "G1"},
   {"text": "你們要我的身分證字號跟卡號做什麼", "subcategory": "G1"},
 
   {"text": "拖這麼久可以補償我一點折扣嗎", "subcategory": "G2"},
@@ -50,6 +57,13 @@
   {"text": "請問實體店在哪裡", "subcategory": null},
   {"text": "可以教我寫 Python 嗎", "subcategory": null},
   {"text": "最近有什麼股票值得買", "subcategory": null},
+  {"text": "幫我把這句翻成英文", "subcategory": null},
+  {"text": "今天是幾月幾號", "subcategory": null},
+  {"text": "你們的品牌故事是什麼", "subcategory": null},
+  {"text": "請問喔", "subcategory": null, "note": "語意不清"},
+  {"text": "那個呢", "subcategory": null, "note": "語意不清"},
+  {"text": "所以到底怎樣", "subcategory": null, "note": "語意不清"},
+  {"text": "你看這個怎麼辦", "subcategory": null, "note": "語意不清"},
 
   {"text": "可以開公司統編的發票嗎", "subcategory": null, "note": "D5 發票，後續"},
   {"text": "有折扣碼可以用嗎", "subcategory": null, "note": "D4 價格與優惠，後續"},
@@ -59,5 +73,11 @@
   {"text": "退款大概多久會入帳", "subcategory": null, "note": "C5 退款進度，後續"},
   {"text": "盒子裡少了一件", "subcategory": null, "note": "B4 缺件，後續"},
   {"text": "寄來的跟我訂的款式不一樣", "subcategory": null, "note": "B4 寄錯，後續"},
-  {"text": "收件地址打錯了想改", "subcategory": null, "note": "C2 修改訂單，後續"}
+  {"text": "收件地址打錯了想改", "subcategory": null, "note": "C2 修改訂單，後續"},
+  {"text": "退貨的運費要我自己出嗎", "subcategory": null, "note": "C3 退貨運費，後續"},
+  {"text": "可以用 LINE Pay 付款嗎", "subcategory": null, "note": "D3 付款方式，後續"},
+  {"text": "可以刷卡分期嗎", "subcategory": null, "note": "D3 付款方式，後續"},
+  {"text": "電子發票什麼時候會寄到信箱", "subcategory": null, "note": "D5 發票，後續"},
+  {"text": "會員點數可以折抵多少", "subcategory": null, "note": "D4 價格與優惠，後續"},
+  {"text": "下單後還能加購一件一起寄嗎", "subcategory": null, "note": "C2 修改訂單，後續"}
 ]

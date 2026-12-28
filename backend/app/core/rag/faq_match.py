@@ -106,7 +106,8 @@ def build_vectors(texts: list[str], embed, cache: dict | None = None) -> dict[st
 
 
 def save_vectors(path, model: str, vectors: dict) -> None:
-    data = {"model": model, "vectors": vectors}
+    # 存到小數 6 位：檔案小一半，相似度誤差約 1e-6，不影響兩位小數的門檻
+    data = {"model": model, "vectors": {t: [round(x, 6) for x in v] for t, v in vectors.items()}}
     Path(path).write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
 
 
