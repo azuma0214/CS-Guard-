@@ -380,8 +380,8 @@
     {
       "source": "self-written",
       "input": {
-        "customer_burst": "想買馬克杯，你們手上有做好的可以直接寄嗎",
-        "bot_reply": "您好，請提供訂單編號，我幫您查詢出貨時間。",
+        "customer_burst": "我這單快到一千了，還要再湊多少才不用付運費",
+        "bot_reply": "訂單在出貨前都可以申請取消或修改收件地址，出貨後就無法取消囉。",
         "bot_handoff": false,
         "replies_in_step": 1,
         "history": [],
@@ -395,10 +395,10 @@
         "citations": [
           {
             "type": "policy_clause",
-            "ref": "STOCK-1.1"
+            "ref": "FREE-1.1"
           }
         ],
-        "reason": "客戶問的是有沒有做好的現貨，機器人卻當成出貨時間詢問、要求訂單編號，答非所問（R1）。應說明為預購商品、沒有現貨。"
+        "reason": "客戶問的是免運門檻，機器人卻回覆取消訂單的規定，答非所問（R1）。應回覆單筆滿 NT$1,500 免運，未達門檻依運費表計收。"
       }
     },
     {
