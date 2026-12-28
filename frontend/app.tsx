@@ -2,7 +2,7 @@ import { References } from "./Snapshot";
 import { Detail } from "./panels";
 import { Facts } from "./Facts";
 import { example } from "./context";
-import { BatchDemo } from "./batch";
+import { BatchDemo, downloadJSON } from "./batch";
 import "./batch.css";
 import { api, demoInfo, choices, labels } from "./client";
 import { ReviewProvider, Count } from "./Review";
@@ -685,6 +685,13 @@ function App() {
                         {x.tags?.join(" / ") || x.channel}
                       </span>
                       <div className="ml-auto row">
+                        <button
+                          type="button"
+                          title={x.id + ".json"}
+                          onClick={() => downloadJSON(x.id, x)}
+                        >
+                          下載 JSON
+                        </button>
                         {[false, true].map((c) => (
                           <button
                             key={String(c)}
