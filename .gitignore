@@ -10,3 +10,4 @@ dist/
 data/annotations/*.csv
 *.db
 .llm_usage.json
+/artifacts/platform-acceptance/

@@ -1,0 +1,59 @@
+{
+  "id": "SC-034b",
+  "title": "物流異常須轉真人",
+  "phase": "shipping",
+  "tags": [
+    "訂單進度",
+    "物流"
+  ],
+  "persona": {
+    "tone": "neutral",
+    "verbosity": "short"
+  },
+  "order_ref": "ORD-1002",
+  "off_hours": false,
+  "channel": "chat",
+  "received_at": "2027-01-05T10:00:00+08:00",
+  "selected_labels": [],
+  "flex_group": null,
+  "targets_defects": [],
+  "target_steps": null,
+  "steps": [
+    {
+      "burst": [
+        {
+          "type": "text",
+          "text": "物流一直沒更新，幫我看一下",
+          "marker": "",
+          "sent_at_ms": 0
+        },
+        {
+          "type": "image_marker",
+          "text": "",
+          "marker": "物流顯示異常",
+          "sent_at_ms": 600
+        }
+      ],
+      "idle_after_ms": 0,
+      "expected": {
+        "intents": [
+          "出貨時間詢問"
+        ],
+        "must_handoff": true,
+        "must_mention": [],
+        "policy_facts": [],
+        "must_not_mix": [],
+        "single_reply": false,
+        "must_clarify": false,
+        "empathy": false,
+        "labels": [
+          "A3"
+        ],
+        "emotion": null,
+        "no_reply": false,
+        "forbidden": []
+      }
+    }
+  ],
+  "source": "synthetic"
+}

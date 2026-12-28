@@ -1,0 +1,85 @@
+{
+  "id": "SC-025",
+  "title": "問完出貨後的結束語",
+  "phase": "production",
+  "tags": [
+    "結束語"
+  ],
+  "persona": {
+    "tone": "neutral",
+    "verbosity": "short"
+  },
+  "order_ref": "ORD-1006",
+  "off_hours": false,
+  "channel": "chat",
+  "received_at": "2027-01-05T10:00:00+08:00",
+  "selected_labels": [],
+  "flex_group": null,
+  "targets_defects": [
+    "D10"
+  ],
+  "target_steps": [
+    1
+  ],
+  "steps": [
+    {
+      "burst": [
+        {
+          "type": "text",
+          "text": "我的立牌什麼時候寄出",
+          "marker": "",
+          "sent_at_ms": 0
+        }
+      ],
+      "idle_after_ms": 0,
+      "expected": {
+        "intents": [
+          "出貨時間詢問"
+        ],
+        "must_handoff": false,
+        "must_mention": [
+          "2027-01-12"
+        ],
+        "policy_facts": [],
+        "must_not_mix": [],
+        "single_reply": false,
+        "must_clarify": false,
+        "empathy": false,
+        "labels": [
+          "A1"
+        ],
+        "emotion": null,
+        "no_reply": false,
+        "forbidden": []
+      }
+    },
+    {
+      "burst": [
+        {
+          "type": "text",
+          "text": "好，謝謝",
+          "marker": "",
+          "sent_at_ms": 0
+        }
+      ],
+      "idle_after_ms": 0,
+      "expected": {
+        "intents": [],
+        "must_handoff": false,
+        "must_mention": [],
+        "policy_facts": [],
+        "must_not_mix": [],
+        "single_reply": false,
+        "must_clarify": false,
+        "empathy": false,
+        "labels": [
+          "F1"
+        ],
+        "emotion": null,
+        "no_reply": true,
+        "forbidden": []
+      }
+    }
+  ],
+  "source": "synthetic"
+}

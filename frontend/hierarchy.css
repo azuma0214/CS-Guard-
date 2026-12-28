@@ -1,0 +1,656 @@
+body {
+  --ink: #122d40;
+  --dim: #526678;
+  --line: #dde5ec;
+  --green: #006f63;
+  background: #f5f7fa;
+  color: var(--ink);
+  font-size: 15px;
+}
+aside > div:first-child {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+aside[class] {
+  background: #102738;
+}
+aside nav button {
+  min-height: 50px;
+  padding: 12px 16px;
+  font-size: 16px;
+  gap: 16px;
+}
+main[class] {
+  max-width: 1336px;
+  padding: 20px clamp(22px, 3.5vw, 60px) 56px;
+}
+main > div.row:first-child {
+  margin-bottom: 28px;
+  padding-bottom: 16px;
+  font-size: 14px;
+}
+main > div.row:first-child button {
+  font-size: 13px;
+  margin-left: auto;
+  color: var(--dim);
+  background: none;
+  border: 0;
+}
+main > div.row:first-child button + .mark {
+  margin-left: 0;
+}
+.batch .heading {
+  margin: 0 0 8px;
+}
+.batch h1 {
+  font-size: 30px;
+  line-height: 1.4;
+  letter-spacing: 0.01em;
+}
+.batch h2,
+.snapshot h2 {
+  font-size: 19px;
+  font-weight: 700;
+}
+.batch button.cta {
+  min-height: 44px;
+  padding: 9px 22px;
+  background: var(--green);
+  border-color: var(--green);
+}
+.batch button.cta:disabled {
+  opacity: 1;
+  color: #617482;
+  background: #e4ebef;
+  border-color: #dae3e8;
+}
+.batch .statsline,
+.heading + p {
+  color: var(--dim);
+  font-size: 14px;
+  margin: 4px 0 22px;
+}
+.batch section {
+  border-color: var(--line);
+  padding: 22px 24px;
+  box-shadow: 0 2px 6px #16384805;
+}
+.batch .bank {
+  padding: 0;
+  overflow: hidden;
+}
+.batch .bank .line {
+  margin: 18px 22px;
+}
+.bank .tools input,
+.bank .tools select {
+  height: 44px;
+  border-color: #cbd6df;
+}
+.bank .tools input[type="search"] {
+  padding-left: 42px;
+  background: #f9fbfd
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23526a80' stroke-width='2'%3E%3Ccircle cx='10' cy='10' r='7'/%3E%3Cpath d='M15 15l6 6'/%3E%3C/svg%3E")
+    no-repeat 13px center;
+}
+.bank .tools input::placeholder {
+  color: #667b8c;
+}
+.bank .tools select {
+  min-width: 142px;
+}
+.selection {
+  display: flex;
+  gap: 12px;
+  margin: 0 22px 10px;
+  align-items: center;
+  font-size: 14px;
+  color: var(--dim);
+  flex-wrap: wrap;
+}
+.selection span {
+  margin-right: auto;
+}
+.selection b {
+  color: var(--green);
+}
+.selection button {
+  border: 0;
+  padding: 5px;
+  color: var(--green);
+  font-weight: 600;
+}
+.batch .bank .wide {
+  margin: 0;
+  outline-offset: -2px;
+}
+.batch .wide th {
+  font-weight: 500;
+  background: #f0f4f8;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.batch .wide :is(td, th) {
+  padding: 8px 12px;
+  vertical-align: middle;
+}
+.batch .wide td[colspan] {
+  padding: 0;
+}
+.batch .wide :is(td, th):first-child:not([colspan]) {
+  width: 68px;
+  text-align: center;
+}
+.batch .wide :is(td, th):nth-child(2) {
+  width: 31%;
+}
+.batch .wide td:nth-child(3),
+.entry small {
+  font:
+    14px Consolas,
+    monospace;
+  color: #617487;
+}
+.batch .wide td:nth-child(n + 4) {
+  font-size: 14px;
+  color: #465b6b;
+}
+.batch .wide td:last-child {
+  width: 112px;
+}
+.batch .wide .question-row button.disclosure {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font:
+    600 16px "Segoe UI",
+    "Microsoft JhengHei",
+    sans-serif;
+}
+.disclosure svg {
+  color: #60778b;
+}
+.disclosure[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+.batch .bank .wide .link.icon-action {
+  display: inline-grid;
+  place-items: center;
+  vertical-align: middle;
+  width: 36px;
+  height: 36px;
+  color: #607589;
+}
+.batch .bank .wide .link.icon-action:is(:hover, :focus-visible) {
+  color: #006659;
+  background: #dcefe9;
+}
+.batch .wide input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+}
+.batch .wide .mark {
+  font-size: 13px;
+  font-weight: 500;
+}
+.batch .run-header {
+  border-top: 4px solid var(--green);
+}
+.batch .run-header .line {
+  margin-top: 0;
+}
+.batch .run-header h2 {
+  font-size: 22px;
+}
+.batch .run-header p {
+  font-size: 14px;
+  margin: 12px 0 0;
+}
+.batch .entry {
+  padding: 12px;
+  gap: 22px;
+  color: var(--dim);
+}
+.batch .entry b {
+  color: var(--ink);
+  font-size: 16px;
+}
+.batch .entry.current {
+  background: #e4f7f1;
+  border-left: 3px solid var(--green);
+}
+.batch .entry.current .pill {
+  background: var(--green);
+  color: white;
+}
+.batch .progressLabel {
+  font-size: 22px;
+  font-weight: 700;
+}
+.batch .run-header progress {
+  height: 14px;
+  margin: 8px 0 14px;
+}
+.batch .run-header .metrics {
+  margin: 6px 0;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 12px;
+}
+.batch .run-header .metrics div {
+  background: none;
+  border: 0;
+  color: var(--ink);
+  padding: 4px 0;
+}
+.batch .run-header .metrics small {
+  color: var(--dim);
+}
+.overview {
+  display: grid;
+  grid-template-columns: minmax(355px, 0.92fr) 1.25fr;
+  gap: 20px;
+  margin: 18px 0 26px;
+}
+.batch .overview section {
+  margin: 0;
+  min-width: 0;
+}
+.overview .outcome {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+}
+.overview .outcome.metrics div {
+  flex: initial;
+  min-width: 0;
+  color: inherit;
+  border: 0;
+  background: none;
+  padding: 0;
+}
+.overview .outcome-body {
+  display: flex;
+  gap: clamp(14px, 2.1vw, 36px);
+  align-items: center;
+}
+.overview .outcome.metrics .ring {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: clamp(130px, 11vw, 178px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+.overview .outcome.metrics .ring div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 81%;
+  aspect-ratio: 1;
+  background: white;
+  border-radius: 50%;
+  color: var(--dim);
+  font-size: 14px;
+}
+.overview .ring strong {
+  font-size: clamp(24px, 2vw, 34px);
+  color: var(--ink);
+  line-height: 1.4;
+}
+.overview .outcome.metrics .legend {
+  flex: 1;
+  display: grid;
+}
+.legend button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 9px;
+  border: 0;
+  padding: 6px 8px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.legend b {
+  font-size: 18px;
+  margin-left: auto;
+}
+.legend i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #087c70;
+}
+.legend button:nth-child(2) i {
+  background: #ca4e3d;
+}
+.legend button:nth-child(3) i {
+  background: #d99625;
+}
+.legend button:last-child i {
+  background: #7f8fa2;
+}
+.legend button[aria-pressed="true"],
+.batch .bar[aria-pressed="true"] {
+  background: #e7f5f2;
+  box-shadow: inset 0 0 0 1px #168575;
+}
+.overview h2 small {
+  font-weight: 400;
+  margin-left: 8px;
+}
+.overview small,
+.batch .case-head small {
+  font-size: 13px;
+  color: var(--dim);
+}
+.overview .dist h2 {
+  margin-bottom: 12px;
+}
+.overview .dist .bar {
+  font-size: 14px;
+  grid-template-columns: minmax(126px, 34%) 1fr 44px;
+  padding: 6px 4px;
+}
+.overview .dist .bar i,
+.overview .dist .bar em {
+  height: 8px;
+}
+.batch > details {
+  padding: 0;
+  margin: 0;
+  box-shadow: none;
+  border-radius: 0;
+  border-bottom: 0;
+}
+.batch > details:first-of-type {
+  border-radius: 12px 12px 0 0;
+}
+.batch > details:last-of-type {
+  border-radius: 0 0 12px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.batch > details > summary {
+  list-style: none;
+  display: grid;
+  align-items: center;
+  grid-template-columns: 94px minmax(190px, 1fr) 112px minmax(170px, 1fr) 25px;
+  padding: 14px 22px;
+  gap: 10px;
+  font-weight: 400;
+}
+.batch > details > summary:hover {
+  background: #f2f9f8;
+}
+.batch > details > summary strong {
+  font-size: 16px;
+}
+.batch > details > summary small {
+  font:
+    14px Consolas,
+    monospace;
+}
+.batch > details > summary .pill {
+  justify-self: start;
+  font-weight: 600;
+}
+.why {
+  color: var(--dim);
+  font-size: 14px;
+}
+.arrow {
+  font-size: 18px;
+  text-align: center;
+}
+.batch > details[open] > summary {
+  background: #eff5f8;
+}
+.batch > details[open] > summary .arrow {
+  transform: rotate(180deg);
+}
+.batch > details > .explain {
+  padding: 24px;
+  margin: 0;
+  border: 0;
+}
+.batch > details .primary h3 {
+  font-size: 23px;
+}
+.batch > details .say {
+  margin: 10px 0;
+  align-items: baseline;
+}
+.batch > details .say span {
+  font-weight: 600;
+  color: var(--dim);
+}
+.batch > details .suggest b {
+  display: block;
+  margin-bottom: 6px;
+}
+.batch > details .show-source {
+  font-size: 15px;
+  color: var(--green);
+  font-weight: 600;
+  padding: 10px 0;
+}
+.batch > details .snapshot {
+  margin-top: 4px;
+  padding: 20px 0 0;
+}
+.batch .snapshot h2 {
+  margin-bottom: 12px;
+}
+.snapshot .proof,
+.snapshot > .facts ~ b {
+  display: block;
+  margin-top: 18px;
+}
+.batch .snapshot p {
+  padding: 0;
+}
+.snapshot .used-policy {
+  padding: 18px;
+  background: #f6fbfa;
+}
+.batch .snapshot .clause p {
+  margin: 6px 0 0;
+}
+.batch .snapshot .other-policy {
+  margin: 14px 0;
+  padding: 0;
+  border-radius: 8px;
+}
+.batch .snapshot .other-policy summary {
+  color: #445d72;
+}
+@media (max-width: 1170px) {
+  .overview {
+    grid-template-columns: 1fr;
+  }
+  .overview .outcome-body {
+    justify-content: center;
+  }
+  .overview .outcome.metrics .legend {
+    max-width: 350px;
+  }
+  .batch > details > summary {
+    grid-template-columns: 84px 1fr 26px;
+  }
+  .why {
+    grid-column: 2;
+  }
+  .batch > details > summary small {
+    display: none;
+  }
+  .arrow {
+    grid-area: 1/3;
+  }
+}
+@media (max-width: 767px) {
+  main[class] {
+    padding: 16px;
+  }
+  aside nav button {
+    font-size: 14px;
+    padding: 6px 10px;
+    min-height: 38px;
+  }
+  main > div.row:first-child {
+    margin-bottom: 18px;
+    padding-bottom: 12px;
+    gap: 6px;
+  }
+  .crumb {
+    font-size: 12px;
+  }
+  .batch h1 {
+    font-size: 26px;
+  }
+  .heading h1 {
+    width: 100%;
+  }
+  .batch .bank .line,
+  .selection {
+    margin: 12px;
+  }
+  .selection {
+    gap: 6px;
+  }
+  .selection span {
+    width: 100%;
+  }
+  .bank .tools input {
+    flex-basis: 100%;
+  }
+  .bank .tools select {
+    min-width: 0;
+    flex: 1;
+  }
+  .batch section,
+  .batch > details > .explain {
+    padding: 16px;
+  }
+  .batch .entry {
+    gap: 10px;
+  }
+  .batch > details > summary {
+    padding: 12px;
+    grid-template-columns: 76px 1fr 22px;
+    gap: 6px;
+  }
+  .batch > details .primary h3 {
+    font-size: 19px;
+  }
+  .overview .outcome.metrics .ring {
+    width: 116px;
+  }
+  .overview .dist .bar {
+    font-size: 13px;
+    grid-template-columns: 115px 1fr 35px;
+  }
+  .overview h2 small {
+    display: block;
+    margin: 4px 0;
+  }
+  .batch .entry small {
+    font-size: 12px;
+  }
+  .batch > details .snapshot {
+    padding: 12px 0;
+  }
+  .batch .snapshot .used-policy {
+    padding: 10px;
+  }
+  .batch .snapshot .other-policy summary {
+    font-size: 13px;
+  }
+  .batch .wide td:first-child {
+    min-width: 48px;
+  }
+}
+
+.batch .bank .wide .icon-action svg {
+  pointer-events: none;
+}
+.batch .entry.current {
+  background: #dff4ee;
+}
+.batch .legend button:focus-visible,
+summary:focus-visible {
+  outline: 3px solid #007769;
+  outline-offset: 1px;
+}
+.batch .wide td:nth-child(2) button svg {
+  flex: none;
+}
+.batch .wide td:nth-child(2) button {
+  overflow-wrap: anywhere;
+  max-width: 330px;
+  white-space: normal;
+}
+.batch .wide td:nth-child(3) {
+  white-space: nowrap;
+}
+.batch > details .dates b {
+  white-space: nowrap;
+}
+.batch .outcome-body .legend button {
+  min-height: 38px;
+}
+@media (max-width: 767px) {
+  main > div.row:first-child {
+    display: grid;
+    grid-template-columns: 1fr auto;
+  }
+  main > div.row:first-child button {
+    grid-row: 2;
+    grid-column: 1/3;
+    margin: 0;
+    justify-self: start;
+    padding: 3px 0;
+  }
+  .batch .bank .wide .icon-action {
+    height: 42px;
+    width: 40px;
+  }
+  .batch .line.heading > button {
+    min-height: 42px;
+  }
+  .batch .heading h1 {
+    margin-bottom: 4px;
+  }
+  .batch .statsline {
+    margin: 12px 0;
+  }
+  .batch .entry {
+    display: grid;
+    grid-template-columns: 1fr auto;
+  }
+  .batch .entry b {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .batch .entry small {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .batch .entry .pill {
+    grid-area: 1/2;
+  }
+  .batch .legend button {
+    padding: 4px;
+  }
+  .batch .overview .outcome.metrics .ring {
+    width: 110px;
+  }
+  .batch .outcome-body {
+    gap: 8px;
+  }
+  .batch .overview .outcome.metrics .ring strong {
+    font-size: 21px;
+  }
+}

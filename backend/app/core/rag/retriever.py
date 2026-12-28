@@ -48,3 +48,39 @@ class KeywordRetriever:
             {"clause_id": p.clause_id, "title": p.title, "text": p.text, "score": round(s, 2)}
             for s, p in scored[:k]
         ]
+
+
+# ---- 複合問題分開檢索 ----------------------------------------------------------
+# 客人一次問兩件事時（例如「有裂痕，另外滿多少免運？」），整句一起查會被
+# 其中一件事的關鍵字佔滿前幾名，另一件事的條文擠不進來。所以先切成小問題，
+# 每個小問題保留它自己的第 1 名，剩下的名額再照整句查詢的排名補滿。
+
+_QUESTION_SPLIT = re.compile(r"另外|還有|順便|以及|[？?]")
+
+
+def split_questions(text: str) -> list[str]:
+    """把客人的話依轉折詞與問號切成小問題；太短的片段（如「嗯」）不算。"""
+    parts = []
+    for piece in _QUESTION_SPLIT.split(text):
+        piece = piece.strip(" ，,。")
+        if len(_bigrams(piece)) >= 2:
+            parts.append(piece)
+    return parts
+
+
+def search_split(retriever: Retriever, query: str, questions: list[str], k: int = 5) -> list[dict]:
+    """只補「真的缺了」的條文：每個小問題的第 1 名若不在整句查詢的前 k 名，
+    才換掉排名最後的條文；其餘情況與原本 search 完全相同（連順序都不變）。"""
+    ranked = retriever.search(query, k)
+    if len(questions) < 2:
+        return ranked
+    have = {c["clause_id"] for c in ranked}
+    missing: list[dict] = []
+    for q in questions:
+        top = retriever.search(q, 1)
+        if top and top[0]["clause_id"] not in have:
+            have.add(top[0]["clause_id"])
+            missing.append(top[0])
+    if not missing:
+        return ranked
+    return ranked[: max(k - len(missing), 0)] + missing[:k]

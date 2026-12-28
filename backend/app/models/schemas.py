@@ -251,7 +251,25 @@ class BlindMessage(BaseModel):
     sent_at_ms: int
 
 
-class BlindTurn(BaseModel):
+class BlindOrder(BaseModel):
+    """Only order facts needed for independent human review."""
+    order_id: str
+    items: list[str]
+    estimated_ship_date: str
+    customer_requested_ship_date: str | None
+    status: str
+    defect_claim: bool
+    defective_qty: int
+
+
+class BlindContext(BaseModel):
+    order: BlindOrder | None = None
+    received_at: str | None = None
+    off_hours: bool | None = None  # No snapshot in legacy runs.
+    clauses: list[PolicyClause] = Field(default_factory=list)
+
+
+class BlindTurn(BlindContext):
     blind_id: str
     conversation: int
     step_index: int
@@ -324,6 +342,9 @@ class TurnDetail(BaseModel):
     turn: Turn
     verdict: Verdict | None
     retrieved: list[str]
+    context: BlindContext | None = Field(
+        default=None, description="本回合執行時的訂單、收信時間、休息日與檢索條文。舊批次無快照時為 null。"
+    )
     error: dict | None
     annotation_count: int
 
@@ -332,6 +353,7 @@ class TurnDetail(BaseModel):
         tid = turn.turn_id
         return cls(turn=turn, verdict=next((v for v in run.verdicts if v.turn_id == tid), None),
                    retrieved=run.retrieved.get(tid, []), annotation_count=count,
+                   context=run.summary.get("blind_context", {}).get(tid),
                    error=next((e for e in run.summary.get("errors", []) if e.get("turn_id") == tid), None))
 
 

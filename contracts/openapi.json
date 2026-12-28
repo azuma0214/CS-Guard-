@@ -243,6 +243,51 @@
         "title": "BlindAnnotation",
         "type": "object"
       },
+      "BlindContext": {
+        "properties": {
+          "clauses": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyClause"
+            },
+            "title": "Clauses",
+            "type": "array"
+          },
+          "off_hours": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Off Hours"
+          },
+          "order": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BlindOrder"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "received_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Received At"
+          }
+        },
+        "title": "BlindContext",
+        "type": "object"
+      },
       "BlindMessage": {
         "properties": {
           "marker": {
@@ -275,6 +320,60 @@
           "sent_at_ms"
         ],
         "title": "BlindMessage",
+        "type": "object"
+      },
+      "BlindOrder": {
+        "description": "Only order facts needed for independent human review.",
+        "properties": {
+          "customer_requested_ship_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Requested Ship Date"
+          },
+          "defect_claim": {
+            "title": "Defect Claim",
+            "type": "boolean"
+          },
+          "defective_qty": {
+            "title": "Defective Qty",
+            "type": "integer"
+          },
+          "estimated_ship_date": {
+            "title": "Estimated Ship Date",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "order_id": {
+            "title": "Order Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "order_id",
+          "items",
+          "estimated_ship_date",
+          "customer_requested_ship_date",
+          "status",
+          "defect_claim",
+          "defective_qty"
+        ],
+        "title": "BlindOrder",
         "type": "object"
       },
       "BlindPage": {
@@ -322,6 +421,13 @@
             "title": "Bot Reply",
             "type": "string"
           },
+          "clauses": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyClause"
+            },
+            "title": "Clauses",
+            "type": "array"
+          },
           "conversation": {
             "title": "Conversation",
             "type": "integer"
@@ -332,6 +438,38 @@
             },
             "title": "Customer Burst",
             "type": "array"
+          },
+          "off_hours": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Off Hours"
+          },
+          "order": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BlindOrder"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "received_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Received At"
           },
           "replies_in_step": {
             "title": "Replies In Step",
@@ -929,6 +1067,29 @@
           }
         },
         "title": "PersonaWrite",
+        "type": "object"
+      },
+      "PolicyClause": {
+        "properties": {
+          "clause_id": {
+            "title": "Clause Id",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "clause_id",
+          "title",
+          "text"
+        ],
+        "title": "PolicyClause",
         "type": "object"
       },
       "Rate": {
@@ -1788,6 +1949,17 @@
           "annotation_count": {
             "title": "Annotation Count",
             "type": "integer"
+          },
+          "context": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BlindContext"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "本回合執行時的訂單、收信時間、休息日與檢索條文。舊批次無快照時為 null。"
           },
           "error": {
             "anyOf": [
@@ -3049,7 +3221,7 @@
     },
     "/turns/{turn_id}": {
       "get": {
-        "description": "內部單回合詳情。評審失敗保留對話，verdict 為 null，原因見 error。",
+        "description": "內部單回合詳情。context 為當時的快照，檢索條文不一定被引用。評審失敗時 verdict 為 null，原因見 error。",
         "operationId": "get_turn_turns__turn_id__get",
         "parameters": [
           {

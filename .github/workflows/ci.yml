@@ -2,7 +2,7 @@ name: ci
 on:
   pull_request:
   push:
-    branches: [main, feature/wp1-platform-integration]
+    branches: [main, feature/wp1-platform-integration, feature/wp1-platform-acceptance]
   workflow_dispatch:
 
 permissions:
@@ -18,7 +18,28 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements.txt
       - name: 測試（含契約同步檢查與全 Mock 端到端）
-        run: python -m pytest -q
+        run: python -m pytest -q --ignore=tests/test_platform_acceptance.py
+
+  platform-acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: WP1 offline acceptance
+        run: python scripts/platform_acceptance.py
+      - name: Publish acceptance summary
+        if: always() && hashFiles('artifacts/platform-acceptance/summary.md') != ''
+        run: cat artifacts/platform-acceptance/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: platform-acceptance
+          path: artifacts/platform-acceptance/summary.*
+          retention-days: 14
 
   compose:
     runs-on: ubuntu-latest

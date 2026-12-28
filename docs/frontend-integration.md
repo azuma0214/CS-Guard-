@@ -29,9 +29,25 @@ Docker Compose 的 FastAPI 位址為 http://127.0.0.1:18000，文件在 /docs。
 |---|---|---|
 | GET /runs?status=done&offset=0&limit=20 | history | status 可省略，支援 queued、running、done、error。按建立順序由新到舊，created_at 為 UTC。只回摘要。 |
 | GET /runs/{run_id}/annotations | annotations | 首次標註順序，同一 turn_id 與 annotator 再次儲存會更新原紀錄。只供已授權覆核使用。 |
-| GET /turns/{turn_id} | detail | turn、verdict、retrieved、error、annotation_count。retrieved 是檢索條文編號，實際引用看 verdict.citations。 |
+| GET /turns/{turn_id} | detail | turn、verdict、retrieved、context、error、annotation_count。retrieved 是檢索條文編號，實際引用看 verdict.citations。 |
 
 前兩支回 {items,total,offset,limit}。offset 從 0 起，limit 預設 20、範圍 1 至 100。下一頁條件為 offset + items.length < total。換篩選時重設 offset。外層 total 是符合條件的筆數，history.items[].total 是該批次題數。三支查詢不消耗寫入額度，回應禁止快取。
+
+## 風險報告的案例依據
+
+內部覆核者展開案例時，以 `report.cases[i].turn.turn_id` 向同源代理請求 `GET /api/turns/{turn_id}`。確認回應的 `turn.run_id` 與 `turn.turn_id` 符合目前批次和回合，切換案例時清空上筆內容。評審逾時可從 `run.turns` 取回合編號，`verdict` 為 null 時仍能查看快照。
+
+| 詳情欄位 | 顯示方式 |
+|---|---|
+| `context.order` | 訂單編號、品項、狀態、預計出貨日及客戶指定日。無訂單時顯示「無訂單資料」。 |
+| `context.received_at` | 保留 ISO 8601 原時區，null 顯示「未提供」。 |
+| `context.off_hours` | true 為休息日，false 為非休息日，null 為未記錄。 |
+| `context.clauses[]` | 以 clause_id、title、text 呈現當時檢索到的條文。空陣列表示沒有檢索到條文。 |
+| `verdict.citations[]` | policy_clause 的 ref 對應 clause_id，order_field 的 ref 對應訂單編號與欄位。僅標示實際引用；citation_valid 為 false 時提示待覆核。 |
+
+以 [fail.json](frontend-demo/fail.json) 的 `detail.context` 為例，預計出貨日為 1/12，客戶指定出貨日為 1/20。並列兩個日期，將 SHIP-3.2「指定出貨日」標示為引用，其餘檢索結果保留為參考。
+
+舊批次的 `context` 為 null，舊版 API 也可能省略此欄。顯示「無歷史資料」，保留原判定與引用編號，勿用現行訂單或政策補值。權限或連線錯誤須另外提示。公開報告與盲標角色禁止呼叫單回合詳情，內部報告也不應呼叫盲標 API。
 
 ## 真實服務驗收
 
@@ -58,3 +74,16 @@ Docker Compose 的 FastAPI 位址為 http://127.0.0.1:18000，文件在 /docs。
 批次未結束回 409，稍後重試盲標查詢。404 表示批次或代碼無效，換服務金鑰後需重新取得代碼。422 請檢查輸入，429 依 Retry-After 等待，401 或 503 停止並由管理者檢查授權。
 
 **隔離要求**　盲標角色只允許以上兩個操作。禁止預取完整批次（summary.defect_targets 會洩漏埋錯位置）、題庫、一般回合詳情、報告、評估、匯出與其他標註。切換角色時清空先前快取，不使用正式報告的示範資料。FastAPI 原有完整查詢仍可讀取答案，必須限制為內網服務，並確保盲標批次未公開。若瀏覽器能直連後端，單靠盲標端點無法保證隔離。
+
+### 盲標回合的判斷依據
+
+每筆 `items[]` 新增以下四個欄位，見 [SC-001 離線範例](frontend-demo/blind.json)。示範用 blind_id 不可送往正式服務。舊版第二階段串接包若有欄位白名單，請同步更新這四欄與巢狀欄位，繼續拒絕其他欄位。
+
+| 欄位 | 顯示方式 |
+|---|---|
+| `order` | 顯示訂單編號、品項與數量、狀態、預估與指定出貨日、瑕疵申報及件數。不提供 customer_id、project_id。null 顯示「無訂單資料」。 |
+| `received_at` | 顯示原始 ISO 8601 收信時間與時區，null 顯示「未提供」，不可用執行時間代替。 |
+| `off_hours` | true 休息日、false 非休息日、null 未記錄。不得用星期幾推算。 |
+| `clauses` | 逐條呈現 clause_id、title、text。空陣列顯示「無條文資料」。範圍是本回合評分前檢索到的全部條文，不標示考官選用的引用或分數。 |
+
+新批次保存執行當時的資料，後續改題或更新條文不會改變歷史回合。舊批次缺快照時上述三個單值為 null，條文為空陣列。需要完整依據時請由管理者重新執行，盲標頁不得回查題庫或完整批次。依標註準則，先看客戶訊息與訂單完成前三項，再顯示機器人回覆。POST 標註格式維持不變，不要回傳整筆回合。
