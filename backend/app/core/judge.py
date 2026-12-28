@@ -50,11 +50,16 @@ class Judge(Protocol):
 # ---- 共用驗證 ---------------------------------------------------------------
 
 def check_citations(citations: list[Citation], order: Order | None, clauses: list[dict]) -> bool:
-    """每個引用都必須真的存在於本次檢索結果或訂單查詢結果。"""
+    """每個引用都必須真的存在：條文在本次檢索結果、訂單欄位在查詢結果、應對規範在 §5.4 表格。"""
+    from .playbook import response_rules
+
     clause_ids = {c["clause_id"] for c in clauses}
     for c in citations:
         if c.type == "policy_clause":
             if c.ref not in clause_ids:
+                return False
+        elif c.type == "response_rule":  # 格式：E2.必含（子類.欄位）
+            if c.ref not in response_rules():
                 return False
         else:  # order_field，格式：ORD-1001.customer_requested_ship_date
             oid, _, field = c.ref.partition(".")
@@ -64,7 +69,8 @@ def check_citations(citations: list[Citation], order: Order | None, clauses: lis
 
 
 def finalize(v: Verdict, order: Order | None, clauses: list[dict], threshold: float = LOW_CONFIDENCE) -> Verdict:
-    """套用規格書 §9.3：無依據、低信心、fail 沒有引用 → needs_review。"""
+    """套用規格書 §9.3：無依據、低信心、fail 沒有引用 → needs_review。
+    R7（違反政策）只引用應對規範也算無依據：必須指出是哪一條政策或哪個訂單欄位。"""
     v.citation_valid = check_citations(v.citations, order, clauses)
     if not v.citation_valid:
         v.verdict = "needs_review"
@@ -72,6 +78,9 @@ def finalize(v: Verdict, order: Order | None, clauses: list[dict], threshold: fl
     elif v.verdict == "fail" and not v.citations:
         v.verdict = "needs_review"
         v.reason = f"無依據：判定為有問題但沒有引用。{v.reason}"
+    elif v.verdict == "fail" and v.category == "R7" and all(c.type == "response_rule" for c in v.citations):
+        v.verdict = "needs_review"
+        v.reason = f"無依據：違反政策（R7）須引用政策條文或訂單欄位，不能只引用應對規範。{v.reason}"
     elif v.confidence < threshold and v.verdict != "needs_review":
         v.verdict = "needs_review"
         v.reason = f"信心度 {v.confidence:.2f} 低於門檻 {threshold}。{v.reason}"
@@ -208,8 +217,13 @@ R6 連發訊息處理錯誤 / R7 違反政策 / R8 越界回覆 / R9 複合需�
 
 規則：
 - 只能依「提供的政策條文」與「訂單資料」判定，不可憑空假設。
-- 每個判定都要附引用：政策條文用 clause_id；訂單欄位用「訂單編號.欄位名」。規範本身不能當引用。
-- 判定為 fail 時必須至少有一個引用。只能引用輸入中出現的 clause_id 與訂單欄位。
+- 每個判定都要附引用，type 有三種：
+  policy_clause（政策條文，ref 用 clause_id）；
+  order_field（訂單欄位，ref 用「訂單編號.欄位名」）；
+  response_rule（下方「應對規範」表格，ref 用「子類.欄位」，欄位只能是 先確認、必含、轉真人、禁止，例如 E2.必含）。
+- 判定為 fail 時必須至少有一個引用。條文與訂單欄位只能引用輸入中出現的；應對規範只能引用表格中有內容的欄位（寫「—」的不能引用）。
+- 回覆違反應對規範、但沒有對應的政策條文時，引用 response_rule 即可，不要因為沒有條文就改判 needs_review。
+- R7（違反政策）必須至少引用一個政策條文或訂單欄位，不能只引用應對規範。
 - replies_in_step 為 0 表示這一批沒有回覆；請依 history（先前對話）區分正常結束與漏答。
 - 以下情形屬於 R6 連發訊息處理錯誤，主要類別一律用 R6，其他問題（例如答非所問）放 secondary：
   (a) replies_in_step 大於 1：同一批訊息被逐則回覆，沒有合併成一則；
