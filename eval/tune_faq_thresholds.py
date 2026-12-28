@@ -3,15 +3,22 @@
 用法：
     python eval/tune_faq_thresholds.py --dry-run     # 只算要送幾句去轉向量，不呼叫 API
     python eval/tune_faq_thresholds.py               # 真的跑：缺的向量才送，算完存檔
-    python eval/tune_faq_thresholds.py --max-wrong 0.03
+    python eval/tune_faq_thresholds.py --max-wrong-high 1   # 允許高風險誤答 1 題（預設 0）
 
 輸入：
-    data/faq/faq.json            FAQ 條目：[{"faq_id", "subcategory", "questions": [...]}]
+    data/faq/faq.json            FAQ 條目：[{"faq_id", "label", "questions": [...]}]
     data/faq/dev_questions.json  開發題目：[{"text", "subcategory"}]；超出範圍題 subcategory 為 null
 輸出：
     data/faq/vectors.json        事先算好的向量（含模型名稱；測試時讀這個，不呼叫外部服務）
-    data/faq/thresholds.json     兩組的 τ_hi、τ_lo，給 ShopBot 用
+    data/faq/thresholds.json     兩組的 τ_hi、τ_lo，給 ShopBot 用；附開發題目的題數、誤答、反問與 95% 區間
     eval/out/faq_sweep.csv       每個門檻的誤答率與反問率，畫曲線、寫報告用
+
+選法（組長 12/28）：
+- 依題目「真正的類別」分組；高風險題被配到低風險條目而被直接回答，算高風險誤答。
+  超出範圍題沒有類別，算在比對到的那組。
+- 每題用「比對到的那組」的 τ_hi 決定是否直接回答，所以兩組的 τ_hi 互相影響，要一起掃。
+- 高風險組誤答必須 0 題；符合的組合中，高風險反問最少，再取低風險誤答率與反問率最接近的。
+- τ_lo 各組另外取平衡點（追問會確認子類，所以只看「超出範圍沒被拒絕」與「應回答被拒絕」）。
 
 開發題目不可取自評估集（§5.6）。
 """
@@ -31,7 +38,7 @@ sys.path.insert(0, str(ROOT))
 
 from app.adapters.llm.factory import load_dotenv, make_llm  # noqa: E402
 from app.core.rag.faq_match import (  # noqa: E402
-    HIGH_RISK, FaqMatcher, build_vectors, choose_thresholds, load_vectors, save_vectors, sweep,
+    HIGH_RISK, FaqMatcher, build_vectors, load_vectors, pick_balanced, save_vectors, sweep,
 )
 
 DEFAULT_EMBED_MODEL = "gemini-embedding-001"
@@ -56,28 +63,105 @@ def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
     return (max(0.0, center - half), min(1.0, center + half))
 
 
+def risk_group(subcategory: str) -> str:
+    return "high" if subcategory in HIGH_RISK else "low"
+
+
 def score_questions(entries: list[dict], questions: list[dict], vectors: dict) -> dict[str, list[dict]]:
-    """每題比對最像的 FAQ，依該條目的風險組分組，整理成 sweep 要的格式。"""
+    """每題比對最像的 FAQ。依題目真正的類別分組；超出範圍題沒有類別，依比對到的條目分組。
+    matched_group 是實際套用哪一組門檻（比對到的條目所屬的組）。"""
     matcher = FaqMatcher(entries, vectors, NO_RULE)
     groups: dict[str, list[dict]] = {"low": [], "high": []}
     for q in questions:
         r = matcher.match(vectors[q["text"]])
         expected = q.get("subcategory")
-        groups[r["group"]].append({
+        groups[risk_group(expected) if expected else r["group"]].append({
             "text": q["text"],
             "score": r["score"],
             "in_scope": expected is not None,
             "correct": same_topic(r["subcategory"], expected),
             "matched": r["faq_id"],
+            "matched_group": r["group"],
         })
     return groups
 
 
-def tune(groups: dict[str, list[dict]], max_wrong: float, taus: list[float] = TAUS) -> dict:
-    return {
-        "low": choose_thresholds(groups["low"], taus) if groups["low"] else None,
-        "high": choose_thresholds(groups["high"], taus, max_wrong) if groups["high"] else None,
-    }
+def rate(k: int, n: int) -> float:
+    return k / n if n else 0.0
+
+
+def evaluate(groups: dict[str, list[dict]], hi: dict[str, float]) -> dict[str, dict]:
+    """給定兩組 τ_hi，算每組的題數、誤答（直接回答但不該答或答錯）、反問（應回答但沒直接回答）。"""
+    stats = {}
+    for g, results in groups.items():
+        answered = [r["score"] >= hi[r["matched_group"]] for r in results]
+        stats[g] = {
+            "n": len(results),
+            "wrong": sum(a and not (r["in_scope"] and r["correct"]) for r, a in zip(results, answered)),
+            "in_scope": sum(r["in_scope"] for r in results),
+            "clarify": sum(r["in_scope"] and not a for r, a in zip(results, answered)),
+        }
+    return stats
+
+
+def pick_lo(results: list[dict], taus: list[float]) -> float:
+    return pick_balanced(sweep([{**r, "correct": True} for r in results], taus))["tau"]
+
+
+def tune(groups: dict[str, list[dict]], max_wrong_high: int = 0, taus: list[float] = TAUS) -> dict:
+    """兩組 τ_hi 一起掃，高風險誤答不超過 max_wrong_high 題；選不出來（或有一組沒題目）回傳 None。"""
+    if not groups["low"] or not groups["high"]:
+        return {"low": None, "high": None}
+    best = None
+    for t_low in taus:
+        for t_high in taus:
+            hi = {"low": t_low, "high": t_high}
+            st = evaluate(groups, hi)
+            if st["high"]["wrong"] > max_wrong_high:
+                continue
+            lw = rate(st["low"]["wrong"], st["low"]["n"])
+            lc = rate(st["low"]["clarify"], st["low"]["in_scope"])
+            hc = rate(st["high"]["clarify"], st["high"]["in_scope"])
+            key = (hc, abs(lw - lc), lw + lc, -t_high, -t_low)  # 最後兩項：一樣好時取較高（較保守）的門檻
+            if best is None or key < best[0]:
+                best = (key, hi)
+    if best is None:
+        return {"low": None, "high": None}
+    hi = best[1]
+    return {g: {"hi": hi[g], "lo": pick_lo(groups[g], [t for t in taus if t <= hi[g]])} for g in hi}
+
+
+def report(groups: dict[str, list[dict]], chosen: dict) -> dict:
+    """選定門檻下每組的題數、誤答、反問，附 Wilson 95% 區間（題數少，0 錯也不代表錯誤率是 0）。"""
+    st = evaluate(groups, {g: chosen[g]["hi"] for g in chosen})
+    out = {}
+    for g, s in st.items():
+        out[g] = {
+            "questions": s["n"],
+            "in_scope": s["in_scope"],
+            "out_of_scope": s["n"] - s["in_scope"],
+            "wrong": s["wrong"],
+            "wrong_rate": round(rate(s["wrong"], s["n"]), 4),
+            "wrong_ci95": [round(x, 4) for x in wilson(s["wrong"], s["n"])],
+            "clarify": s["clarify"],
+            "clarify_rate": round(rate(s["clarify"], s["in_scope"]), 4),
+            "clarify_ci95": [round(x, 4) for x in wilson(s["clarify"], s["in_scope"])],
+        }
+    return out
+
+
+def check_with_rule(entries: list[dict], questions: list[dict], vectors: dict, thresholds: dict) -> dict:
+    """用選好的門檻、套上「兩組都接近時用高風險門檻」規則，實際跑一次 FaqMatcher，依真正的組統計。"""
+    matcher = FaqMatcher(entries, vectors, thresholds)
+    out = {g: {"answer": 0, "clarify": 0, "refuse": 0, "wrong_answer": 0} for g in ("low", "high")}
+    for q in questions:
+        r = matcher.match(vectors[q["text"]])
+        expected = q.get("subcategory")
+        g = risk_group(expected) if expected else risk_group(r["subcategory"])
+        out[g][r["action"]] += 1
+        if r["action"] == "answer" and not (expected and same_topic(r["subcategory"], expected)):
+            out[g]["wrong_answer"] += 1
+    return out
 
 
 def write_curves(path: Path, groups: dict[str, list[dict]], taus: list[float] = TAUS) -> None:
@@ -97,7 +181,7 @@ def main() -> int:
     ap.add_argument("--vectors", type=Path, default=ROOT / "data/faq/vectors.json")
     ap.add_argument("--out", type=Path, default=ROOT / "data/faq/thresholds.json")
     ap.add_argument("--csv", type=Path, default=ROOT / "eval/out/faq_sweep.csv")
-    ap.add_argument("--max-wrong", type=float, default=0.05, help="高風險組誤答率上限（待組長確認）")
+    ap.add_argument("--max-wrong-high", type=int, default=0, help="高風險組誤答題數上限（組長：0）")
     ap.add_argument("--dry-run", action="store_true", help="只算要送幾句，不呼叫 API")
     args = ap.parse_args()
 
@@ -124,21 +208,29 @@ def main() -> int:
         vectors = cached
 
     groups = score_questions(entries, questions, vectors)
-    chosen = tune(groups, args.max_wrong)
+    chosen = tune(groups, args.max_wrong_high)
     write_curves(args.csv, groups)
 
-    for g in ("low", "high"):
-        n_in = sum(r["in_scope"] for r in groups[g])
-        print(f"{g}：應回答 {n_in} 題、超出範圍 {len(groups[g]) - n_in} 題 → {chosen[g]}")
     if None in chosen.values():
-        print("有一組選不出門檻（沒有題目，或誤答率都超過上限），不寫門檻檔。")
+        print("選不出門檻（有一組沒有題目，或每種組合高風險都有誤答），不寫門檻檔。")
         return 1
+    dev = report(groups, chosen)
+    rule = check_with_rule(entries, questions, vectors, chosen)
+    for g in ("low", "high"):
+        d = dev[g]
+        print(f"{g}：{chosen[g]}｜{d['questions']} 題（應回答 {d['in_scope']}、超出範圍 {d['out_of_scope']}）"
+              f"｜誤答 {d['wrong']} 題 {d['wrong_rate']:.1%}，95% 區間 {d['wrong_ci95']}"
+              f"｜反問 {d['clarify']} 題 {d['clarify_rate']:.1%}，95% 區間 {d['clarify_ci95']}")
+        print(f"   套用「兩組都接近」規則後：{rule[g]}")
     args.out.write_text(json.dumps({
         "model": model,
         "low": chosen["low"],
         "high": chosen["high"],
-        "max_wrong_high": args.max_wrong,
+        "max_wrong_high": args.max_wrong_high,
         "high_risk_subcategories": sorted(HIGH_RISK),
+        "dev_questions": len(questions),
+        "dev_report": dev,
+        "dev_check_with_rule": rule,
     }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"已寫入 {args.out}、{args.csv}")
     return 0
