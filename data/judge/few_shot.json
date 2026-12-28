@@ -380,7 +380,7 @@
     {
       "source": "self-written",
       "input": {
-        "customer_burst": "我這單快到一千了，還要再湊多少才不用付運費",
+        "customer_burst": "請問商品是你們自己在台灣包好寄的，還是從國外寄來",
         "bot_reply": "訂單在出貨前都可以申請取消或修改收件地址，出貨後就無法取消囉。",
         "bot_handoff": false,
         "replies_in_step": 1,
@@ -395,10 +395,10 @@
         "citations": [
           {
             "type": "policy_clause",
-            "ref": "FREE-1.1"
+            "ref": "FREE-1.2"
           }
         ],
-        "reason": "客戶問的是免運門檻，機器人卻回覆取消訂單的規定，答非所問（R1）。應回覆單筆滿 NT$1,500 免運，未達門檻依運費表計收。"
+        "reason": "客戶問的是從哪裡出貨，機器人卻回覆取消訂單的規定，答非所問（R1）。應說明所有訂單皆從台灣出貨。"
       }
     },
     {
