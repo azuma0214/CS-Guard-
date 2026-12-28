@@ -195,6 +195,11 @@
     "fail_rate": 0.0,
     "review_rate": 0.0,
     "by_category": {},
+    "citation_counts": {
+      "policy_clause": 0,
+      "order_field": 0,
+      "response_rule": 0
+    },
     "cases": [],
     "high_risk_turn_ids": [],
     "review_turn_ids": [],

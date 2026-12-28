@@ -59,6 +59,7 @@ def build_report(result: RunResult, scenarios: dict[str, Scenario], annotations:
     metrics = _metrics(result)
     turns = {t.turn_id: t for t in result.turns}
     counts = Counter(a.turn_id for a in annotations)
+    citations = Counter(c.type for v in result.verdicts for c in v.citations)
     saved = result.summary.get("high_risk_labels")
     cases = []
     for verdict in result.verdicts:
@@ -71,6 +72,7 @@ def build_report(result: RunResult, scenarios: dict[str, Scenario], annotations:
     return RunReport(
         run_id=result.run_id, status=result.status,
         passed=metrics.pop("pass"), failed=metrics.pop("fail"), **metrics,
+        citation_counts={kind: citations[kind] for kind in ("policy_clause", "order_field", "response_rule")},
         cases=cases,
         high_risk_turn_ids=[c.turn.turn_id for c in cases if c.high_risk_labels],
         review_turn_ids=[c.turn.turn_id for c in cases if c.verdict.verdict == "needs_review"],

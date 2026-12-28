@@ -52,7 +52,10 @@ export function References({ data }: { data: Data }) {
         const title = c?.clauses?.find((x) => x.clause_id === ref)?.title;
         return (
           <div key={i}>
-            <dt>{policy ? "政策依據" : field ? "訂單依據" : "其他依據"}</dt>
+            <dt>
+              {policy ? "政策依據" : type === "order_field" ? "訂單依據"
+                : type === "response_rule" ? "應對規範" : "其他依據"}
+            </dt>
             <dd>
               {field ? id : ref}
               {field && (

@@ -595,13 +595,15 @@
       "Citation": {
         "properties": {
           "ref": {
+            "description": "政策條文編號、訂單編號.欄位，或應對規範的子類.欄位（例如 E2.必含）",
             "title": "Ref",
             "type": "string"
           },
           "type": {
             "enum": [
               "policy_clause",
-              "order_field"
+              "order_field",
+              "response_rule"
             ],
             "title": "Type",
             "type": "string"
@@ -612,6 +614,32 @@
           "ref"
         ],
         "title": "Citation",
+        "type": "object"
+      },
+      "CitationCounts": {
+        "properties": {
+          "order_field": {
+            "minimum": 0.0,
+            "title": "Order Field",
+            "type": "integer"
+          },
+          "policy_clause": {
+            "minimum": 0.0,
+            "title": "Policy Clause",
+            "type": "integer"
+          },
+          "response_rule": {
+            "minimum": 0.0,
+            "title": "Response Rule",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "policy_clause",
+          "order_field",
+          "response_rule"
+        ],
+        "title": "CitationCounts",
         "type": "object"
       },
       "Evaluation": {
@@ -1302,6 +1330,10 @@
             "title": "Cases",
             "type": "array"
           },
+          "citation_counts": {
+            "$ref": "#/components/schemas/CitationCounts",
+            "description": "全批次各類引用筆數，含通過與待覆核，重複引用逐筆計算"
+          },
           "errors": {
             "items": {
               "additionalProperties": true,
@@ -1408,6 +1440,7 @@
           "fail_rate",
           "review_rate",
           "by_category",
+          "citation_counts",
           "cases",
           "high_risk_turn_ids",
           "review_turn_ids",
