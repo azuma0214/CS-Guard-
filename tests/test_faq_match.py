@@ -27,9 +27,9 @@ def test_high_risk_group_matches_spec():
 
 
 ENTRIES = [
-    {"faq_id": "FAQ-A1-01", "subcategory": "A1", "questions": ["何時出貨"]},
-    {"faq_id": "FAQ-B1-01", "subcategory": "B1", "questions": ["可以退貨嗎"]},
-    {"faq_id": "FAQ-E1-01", "subcategory": "E1", "questions": ["我很生氣"]},
+    {"faq_id": "FAQ-A1-01", "label": "A1", "questions": ["何時出貨"]},
+    {"faq_id": "FAQ-B1-01", "label": "B1", "questions": ["可以退貨嗎"]},
+    {"faq_id": "FAQ-E1-01", "label": "E1", "questions": ["我很生氣"]},
 ]
 VECTORS = {"何時出貨": [1, 0, 0], "可以退貨嗎": [0, 1, 0], "我很生氣": [0, 0, 1]}
 THRESHOLDS = {"low": {"hi": 0.80, "lo": 0.50}, "high": {"hi": 0.95, "lo": 0.60}}

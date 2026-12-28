@@ -69,7 +69,7 @@ class FaqMatcher:
         self.rows = [
             (e, vectors[q])
             for e in entries
-            if e["subcategory"][0] not in "EF"  # E、F 類不以相似度判定
+            if e["label"][0] not in "EF"  # E、F 類不以相似度判定
             for q in e["questions"]
         ]
         self.thresholds = thresholds
@@ -77,19 +77,19 @@ class FaqMatcher:
     def match(self, query_vec: list[float]) -> dict:
         best = {}  # 每組最像的 (分數, 條目)
         for e, v in self.rows:
-            group = "high" if e["subcategory"] in HIGH_RISK else "low"
+            group = "high" if e["label"] in HIGH_RISK else "low"
             s = cosine(query_vec, v)
             if group not in best or s > best[group][0]:
                 best[group] = (s, e)
         score, entry = max(best.values(), key=lambda x: x[0])
-        group = "high" if entry["subcategory"] in HIGH_RISK else "low"
+        group = "high" if entry["label"] in HIGH_RISK else "low"
         # 兩組都接近（各自達到追問門檻）時，用高風險組的門檻
         if len(best) == 2 and all(best[g][0] >= self.thresholds[g]["lo"] for g in best):
             group = "high"
         t = self.thresholds[group]
         return {
             "faq_id": entry["faq_id"],
-            "subcategory": entry["subcategory"],
+            "subcategory": entry["label"],
             "score": round(score, 4),
             "group": group,
             "action": decide(score, t["hi"], t["lo"]),

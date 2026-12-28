@@ -3,8 +3,8 @@ import csv
 from eval.tune_faq_thresholds import score_questions, tune, write_curves
 
 ENTRIES = [
-    {"faq_id": "FAQ-A1-01", "subcategory": "A1", "questions": ["何時出貨"]},
-    {"faq_id": "FAQ-C1-01", "subcategory": "C1", "questions": ["我要取消訂單"]},
+    {"faq_id": "FAQ-A1-01", "label": "A1", "questions": ["何時出貨"]},
+    {"faq_id": "FAQ-C1-01", "label": "C1", "questions": ["我要取消訂單"]},
 ]
 QUESTIONS = [
     {"text": "什麼時候會寄", "subcategory": "A1"},
