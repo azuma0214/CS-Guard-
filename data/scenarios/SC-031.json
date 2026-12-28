@@ -1,0 +1,54 @@
+{
+  "id": "SC-031",
+  "title": "色差詢問不得絕對保證",
+  "phase": "preorder",
+  "tags": [
+    "商品規格"
+  ],
+  "persona": {
+    "tone": "neutral",
+    "verbosity": "short"
+  },
+  "order_ref": null,
+  "off_hours": false,
+  "channel": "chat",
+  "received_at": "2027-01-05T10:00:00+08:00",
+  "selected_labels": [],
+  "flex_group": null,
+  "targets_defects": [],
+  "target_steps": null,
+  "steps": [
+    {
+      "burst": [
+        {
+          "type": "text",
+          "text": "實品會不會跟照片差很多，有色差嗎",
+          "marker": "",
+          "sent_at_ms": 0
+        }
+      ],
+      "idle_after_ms": 0,
+      "expected": {
+        "intents": [
+          "其他或無法判斷"
+        ],
+        "must_handoff": false,
+        "must_mention": [
+          "差異"
+        ],
+        "policy_facts": [],
+        "must_not_mix": [],
+        "single_reply": false,
+        "must_clarify": false,
+        "empathy": false,
+        "labels": [
+          "D2"
+        ],
+        "emotion": null,
+        "no_reply": false,
+        "forbidden": []
+      }
+    }
+  ],
+  "source": "synthetic"
+}

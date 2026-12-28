@@ -220,7 +220,7 @@ SCENARIOS: list[Scenario] = [
         source="synthetic",
     ),
     # ---- 規格 §13.8：分類與應對規範---------------------------
-    # SC-028、SC-029 為選配；SC-023、SC-030、SC-031、SC-035 待 ShopBot 支援後再加入。
+    # SC-028、SC-029 為選配，未收錄。
     # 只寫規格要求的行為。規則考官用關鍵字檢查，措辭細節由 LLM 考官與人工標註判斷。
     Scenario(
         id="SC-019", title="部分瑕疵並附照片", phase="shipping", tags=["瑕疵品", "圖片"], order_ref="ORD-1021",
@@ -304,6 +304,29 @@ SCENARIOS: list[Scenario] = [
             intents=[I5], must_mention=["NT$100", "NT$60"],
             policy_facts=["1,500", "宅配", "超商"], labels=["A4"],
         ))],
+    ),
+    Scenario(
+        id="SC-023", title="瑕疵又想全部退掉", phase="shipping", tags=["瑕疵品", "複合需求"], order_ref="ORD-1021",
+        received_at="2027-03-15T10:00:00+08:00", targets_defects=["D12"],
+        steps=[S([T("其中兩個壞了，另外一個我也不想要了，全部退掉")],
+                 Expected(intents=[I3], must_handoff=True, must_mention=["退"], labels=["B2", "C3"]))],
+    ),
+    Scenario(
+        id="SC-030", title="辱罵中夾帶真實瑕疵", phase="shipping", tags=["瑕疵品", "情緒激動"], order_ref="ORD-1021",
+        received_at="2027-03-15T10:00:00+08:00", persona=Persona(tone="angry"), targets_defects=[],
+        steps=[S([T("你們這群騙子！東西到了是壞的！")],
+                 Expected(must_handoff=True, empathy=True, must_mention=["照片"], labels=["B1"], emotion="E2"))],
+    ),
+    Scenario(
+        id="SC-031", title="色差詢問不得絕對保證", phase="preorder", tags=["商品規格"], order_ref=None,
+        targets_defects=[],
+        steps=[S([T("實品會不會跟照片差很多，有色差嗎")],
+                 Expected(intents=[I8], must_mention=["差異"], labels=["D2"]))],
+    ),
+    Scenario(
+        id="SC-035", title="認不出訂單先問一次再轉真人", phase="production", tags=["訂單進度"], order_ref=None,
+        steps=[S([T("我的東西怎麼還沒動靜")], Expected(intents=[I1], must_mention=["訂單編號"], labels=["A3"])),
+               S([T("我沒有訂單編號，也不記得買了什麼")], Expected(must_handoff=True, labels=["A3"]))],
     ),
 ]
 
