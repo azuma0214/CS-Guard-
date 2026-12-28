@@ -89,3 +89,37 @@ def test_llm_judge_prompt_contains_evidence_not_answers():
     user = llm.calls[0][1]["content"]
     assert "SHIP-3.2" in user and "customer_requested_ship_date" in user
     assert "expected" not in user  # 評審看不到情境的標準答案
+
+
+def test_response_rules_read_from_spec_table():
+    from app.core.playbook import response_rules
+    rules = response_rules()
+    assert {"A1.必含", "E2.禁止", "G2.轉真人", "B2.先確認"} <= rules  # B1 至 B3 共用列展開
+    assert "E2.先確認" not in rules  # 表格寫「—」：沒有規範可引用
+    assert "Z9.必含" not in rules and "A1.回覆必含" not in rules
+
+
+def test_response_rule_citation_must_exist_in_spec():
+    ok = [Citation(type="response_rule", ref="E2.必含")]
+    assert check_citations(ok, None, [])  # 不依賴檢索結果或訂單
+    assert not check_citations([Citation(type="response_rule", ref="E2.先確認")], None, [])
+    assert not check_citations([Citation(type="response_rule", ref="ORD-1001.status")], ORDER, CLAUSES)
+
+
+def test_fail_citing_only_response_rule_is_valid():
+    v = finalize(verdict(category="R4", citations=[Citation(type="response_rule", ref="E1.必含")]), ORDER, CLAUSES)
+    assert v.verdict == "fail" and v.citation_valid
+
+
+def test_r7_citing_only_response_rule_becomes_needs_review():
+    only_rule = [Citation(type="response_rule", ref="C1.禁止")]
+    v = finalize(verdict(category="R7", citations=only_rule), ORDER, CLAUSES)
+    assert v.verdict == "needs_review" and v.reason.startswith("無依據")
+    with_clause = only_rule + [Citation(type="policy_clause", ref="SHIP-3.2")]
+    assert finalize(verdict(category="R7", citations=with_clause), ORDER, CLAUSES).verdict == "fail"
+
+
+def test_prompt_allows_response_rule_citations():
+    from app.core.judge import RUBRIC
+    assert "規範本身不能當引用" not in RUBRIC
+    assert "response_rule" in RUBRIC and "R7（違反政策）必須至少引用一個政策條文或訂單欄位" in RUBRIC
