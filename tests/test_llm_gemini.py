@@ -285,3 +285,50 @@ def test_factory_reads_min_interval(monkeypatch):
         a = make_llm({"LLM_PROVIDER": "gemini", "LLM_API_KEY": "k", "LLM_MODEL": "m",
                       "LLM_MIN_INTERVAL_SECONDS": "13"})
         assert a._min_interval == 13.0
+
+
+def test_factory_reads_embed_model(monkeypatch):
+    with httpx.Client(transport=httpx.MockTransport(lambda _: pytest.fail("unexpected HTTP request"))) as client:
+        monkeypatch.setattr(httpx, "Client", lambda **kwargs: client)
+        base = {"LLM_PROVIDER": "gemini", "LLM_API_KEY": "k", "LLM_MODEL": "m"}
+        assert make_llm(base).embed_model == "gemini-embedding-001"
+        assert make_llm({**base, "LLM_EMBED_MODEL": "gemini-embedding-2"}).embed_model == "gemini-embedding-2"
+
+
+def embed_response(n: int) -> httpx.Response:
+    return httpx.Response(200, json={"embeddings": [{"values": [float(i), 0.5]} for i in range(n)]})
+
+
+def test_embed_request_shape():
+    seen = []
+
+    def handler(req):
+        seen.append(req)
+        return embed_response(2)
+
+    vecs = make_adapter(handler).embed(["退貨", "運費"])
+    assert vecs == [[0.0, 0.5], [1.0, 0.5]]
+    assert seen[0].url.path.endswith("/models/gemini-embedding-001:batchEmbedContents")
+    body = json.loads(seen[0].content)
+    assert [r["content"]["parts"][0]["text"] for r in body["requests"]] == ["退貨", "運費"]
+    assert body["requests"][0]["taskType"] == "SEMANTIC_SIMILARITY"
+
+
+def test_embed_splits_into_batches_of_100(tmp_path):
+    limiter = DailyCallLimiter(20, tmp_path / "u.json", today=lambda: date(2027, 1, 1))
+    sizes = []
+
+    def handler(req):
+        n = len(json.loads(req.content)["requests"])
+        sizes.append(n)
+        return embed_response(n)
+
+    vecs = make_adapter(handler, limiter=limiter).embed([f"q{i}" for i in range(250)])
+    assert sizes == [100, 100, 50]
+    assert len(vecs) == 250
+    assert limiter.used_today() == 3  # 每送一批算一次
+
+
+def test_embed_error_raises():
+    with pytest.raises(LLMError, match="embedding"):
+        make_adapter(lambda req: httpx.Response(400, text="bad")).embed(["x"])
