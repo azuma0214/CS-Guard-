@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>CS-Guard｜獨立盲標</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script src="/task.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <header><b>CS-Guard　／　獨立盲標</b><span id="progress"></span></header>
+      <p id="notice" role="status">讀取指派的回合中…</p>
+      <button id="retry" hidden>重新讀取</button>
+      <form hidden autocomplete="off">
+        <h1 id="title"></h1>
+        <section>
+          <div id="history"></div>
+          <h2>客戶訊息</h2>
+          <p id="messages"></p>
+          <p id="time"></p>
+          <h2>當時的訂單</h2>
+          <p id="order"></p>
+          <details>
+            <summary>相關政策條文</summary>
+            <div id="policy"></div>
+          </details>
+        </section>
+        <fieldset id="first">
+          <legend>01　判斷客戶需求</legend>
+          <label>主要主題<select id="primary" required></select></label>
+          <div class="pair">
+            <label>其他主題 1<select id="extra1"></select></label
+            ><label>其他主題 2<select id="extra2"></select></label>
+          </div>
+          <div class="pair">
+            <label
+              >情緒<select id="emotion" required>
+                <option value="">請選擇</option>
+                <option value="none">無</option>
+                <option value="E1">E1 不滿</option>
+                <option value="E2">E2 強烈憤怒</option>
+                <option value="E3">E3 不當行為</option>
+              </select></label
+            >
+            <label
+              >依規範應轉真人嗎？<select id="handoff" required>
+                <option value="">請選擇</option>
+                <option value="yes">是</option>
+                <option value="no">否</option>
+              </select></label
+            >
+          </div>
+          <button id="reveal" type="submit">確認並查看客服回覆</button>
+        </fieldset>
+        <fieldset id="second" disabled hidden>
+          <legend>02　判斷客服回覆</legend>
+          <p id="reply"></p>
+          <p id="facts"></p>
+          <label>主要問題<select id="category" required></select></label>
+          <label
+            >變通分數（僅多種問法題組填寫）<select id="score">
+              <option value="">不適用</option>
+              <option>1</option>
+              <option>2</option>
+              <option>3</option>
+              <option>4</option>
+              <option>5</option>
+            </select></label
+          >
+          <label
+            >備註（可記錄次要問題或猶豫原因）<textarea
+              id="note"
+              rows="3"
+              maxlength="1000"
+            ></textarea>
+          </label>
+          <button id="save" type="submit">儲存標註</button>
+        </fieldset>
+        <p id="result" role="status"></p>
+        <nav>
+          <button type="button" id="back">上一回合</button
+          ><button type="button" id="next">下一回合</button>
+        </nav>
+      </form>
+    </main>
+  </body>
+</html>
