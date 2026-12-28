@@ -152,6 +152,11 @@ type Report = {
   errors: unknown[];
   execution_error: unknown;
   by_category: Record<string, number>;
+  citation_counts?: {
+    policy_clause: number;
+    order_field: number;
+    response_rule: number;
+  };
   cases: Case[];
   review_turn_ids: string[];
   high_risk_turn_ids: string[];
@@ -1105,6 +1110,18 @@ function Results({
             </div>
           ))}
         </div>
+      </section>
+      <section>
+        <h2>全批次引用筆數</h2>
+        {r.citation_counts ? (
+          <div className="flex flex-wrap gap-4">
+            <span>政策條文 {r.citation_counts.policy_clause} 筆</span>
+            <span>訂單欄位 {r.citation_counts.order_field} 筆</span>
+            <span>應對規範 {r.citation_counts.response_rule} 筆</span>
+          </div>
+        ) : (
+          <p>此報告未提供引用統計</p>
+        )}
       </section>
       <section>
         <h2>未通過與待覆核分類</h2>

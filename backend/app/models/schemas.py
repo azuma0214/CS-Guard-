@@ -199,8 +199,14 @@ class Turn(BaseModel):
 
 
 class Citation(BaseModel):
-    type: Literal["policy_clause", "order_field"]
-    ref: str
+    type: Literal["policy_clause", "order_field", "response_rule"]
+    ref: str = Field(description="政策條文編號、訂單編號.欄位，或應對規範的子類.欄位（例如 E2.必含）")
+
+
+class CitationCounts(BaseModel):
+    policy_clause: int = Field(ge=0)
+    order_field: int = Field(ge=0)
+    response_rule: int = Field(ge=0)
 
 
 class Verdict(BaseModel):
@@ -375,6 +381,7 @@ class RunReport(BaseModel):
     fail_rate: Optional[float]
     review_rate: Optional[float]
     by_category: dict[str, int]
+    citation_counts: CitationCounts = Field(description="全批次各類引用筆數，含通過與待覆核，重複引用逐筆計算")
     cases: list[ReportCase]
     high_risk_turn_ids: list[str]
     review_turn_ids: list[str]

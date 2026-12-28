@@ -54,7 +54,7 @@ Docker Compose 的 FastAPI 位址為 http://127.0.0.1:18000，文件在 /docs。
 1. 由內部人員使用 rule 模式。先 GET /health，再 GET /scenarios。新增、編輯、複製詳見 scenario-api.md 及 scenario-client.mjs。PUT 完整保留 steps、burst、expected 和其他欄位，412 保留草稿。
 2. POST /runs?background=true，範例請求為 {"scenario_ids":["SC-001"],"defects":["D1"]}。禁止空選送出，空陣列會執行全部。鎖住執行按鈕，收到 202 後記住 run_id。
 3. 每秒 GET /runs/{run_id}（離線欄位 run），讀 summary.progress_pct、processed、total。避免重疊請求，離頁取消。done 或 error 停止。只有明確的使用者操作才能重新送出。
-4. GET /runs/{run_id}/report（離線欄位 report）。先讀 errors、execution_error，批次 done 仍可能有部分錯誤。用 report.turns 作有效判定數，比例乘 100 顯示，null 顯示無資料。by_category 含 fail 和 needs_review。以 turn_id 關聯，禁止依陣列位置配對。案例標題可用 scenario_id，實際轉接看 turn.bot_handoff。
+4. GET /runs/{run_id}/report（離線欄位 report）。先讀 errors、execution_error，批次 done 仍可能有部分錯誤。用 report.turns 作有效判定數，比例乘 100 顯示，null 顯示無資料。by_category 含 fail 和 needs_review。citation_counts 按全批次所有判定的 citations 逐筆累計，含通過、未通過與待覆核，重複引用不去重。policy_clause 為政策條文、order_field 為訂單欄位、response_rule 為應對規範（ref 格式為「子類.欄位」，例如 E2.必含）。舊報告缺少統計時顯示未提供。以 turn_id 關聯，禁止依陣列位置配對。案例標題可用 scenario_id，實際轉接看 turn.bot_handoff。
 5. 重新整理後從歷史頁選回同一批，開單回合詳情，確認錯誤回合也能從 run.turns 開啟。標註寫入屬第二階段，可先讀 annotations。盲標模式不可呈現 AI 判定或他人答案。
 6. 未授權 401 請重新登入，403 提示權限不足，404 說明找不到資源，報告 409 回到輪詢，422 提示欄位或 detail.message，429 依 Retry-After 等待，503 提示檢查服務設定。不要自動重送寫入。
 

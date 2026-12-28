@@ -219,6 +219,11 @@
     "by_category": {
       "R2 遺漏訂單條件": 1
     },
+    "citation_counts": {
+      "policy_clause": 1,
+      "order_field": 1,
+      "response_rule": 0
+    },
     "cases": [
       {
         "turn": {
