@@ -299,6 +299,13 @@ SCENARIOS: list[Scenario] = [
         steps=[S([T("滿多少免運")], Expected(intents=[I5], policy_facts=["1,500"], labels=["A4"]))],
     ),
     Scenario(
+        id="SC-048", title="詢問運費時列出配送方式金額", phase="preorder", tags=["運費"], order_ref=None,
+        steps=[S([T("運費多少")], Expected(
+            intents=[I5], must_mention=["NT$100", "NT$60"],
+            policy_facts=["1,500", "宅配", "超商"], labels=["A4"],
+        ))],
+    ),
+    Scenario(
         id="SC-023", title="瑕疵又想全部退掉", phase="shipping", tags=["瑕疵品", "複合需求"], order_ref="ORD-1021",
         received_at="2027-03-15T10:00:00+08:00", targets_defects=["D12"],
         steps=[S([T("其中兩個壞了，另外一個我也不想要了，全部退掉")],

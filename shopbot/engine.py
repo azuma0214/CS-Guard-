@@ -39,6 +39,7 @@ DEFECT_WORDS = ("瑕疵", "裂", "破損", "缺角", "壞掉", "壞了", "壞的
 CANCEL_WORDS = ("取消", "改地址", "改收件", "修改", "換地址", "更改")
 STOCK_WORDS = ("現貨", "庫存", "有貨")
 FREE_WORDS = ("免運", "運費", "發貨", "海外")
+SHIPPING_FEE_QUERY_WORDS = ("多少", "怎麼算", "計算")
 SPECIFY_RE = re.compile(r"(希望|指定|想要).{0,12}(出貨|寄)|(\d{1,2}[/月]\d{1,2}).{0,6}(出貨|寄)")
 SHIP_WORDS = ("出貨", "什麼時候", "何時", "幾時", "哪一天", "哪天", "幾號", "多久", "到貨", "到哪", "寄出", "寄送")
 SPEC_WORDS = ("材質", "尺寸", "多大", "多長", "清洗", "保養", "使用方式", "色差", "顏色", "品質", "褪色")
@@ -457,7 +458,10 @@ class ShopBot:
             else:
                 parts.append("請提供訂單編號，我才能查詢預計出貨日；出貨後會再公告。")
         if "A4" in labels:
-            parts.append("單筆訂單滿 NT$1,500 免運，商品從台灣出貨。")
+            if "運費" in text and any(word in text for word in SHIPPING_FEE_QUERY_WORDS):
+                parts.append("單筆訂單滿 NT$1,500 免運；未滿 NT$1,500 時，宅配運費 NT$100、超商取貨運費 NT$60。")
+            else:
+                parts.append("單筆訂單滿 NT$1,500 免運，商品從台灣出貨。")
         if "D1" in labels:
             parts.append("這款是專案預購商品，目前沒有現貨；預購結束後才會製作，出貨時間依專案公告。")
         if "D2" in labels:
