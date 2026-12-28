@@ -18,7 +18,8 @@
   超出範圍題沒有類別，算在比對到的那組。
 - 每題用「比對到的那組」的 τ_hi 決定是否直接回答，所以兩組的 τ_hi 互相影響，要一起掃。
 - 高風險組誤答必須 0 題；符合的組合中，高風險反問最少，再取低風險誤答率與反問率最接近的。
-- τ_lo 各組另外取平衡點（追問會確認子類，所以只看「超出範圍沒被拒絕」與「應回答被拒絕」）。
+- τ_lo 各組另外取平衡點（追問會確認子類，所以只看「超出範圍沒被拒絕」與「應回答被拒絕」），
+  候選值必須小於 τ_hi（§5.6：一定要留追問這一段）。
 
 開發題目不可取自評估集（§5.6）。
 """
@@ -128,7 +129,7 @@ def tune(groups: dict[str, list[dict]], max_wrong_high: int = 0, taus: list[floa
     if best is None:
         return {"low": None, "high": None}
     hi = best[1]
-    return {g: {"hi": hi[g], "lo": pick_lo(groups[g], [t for t in taus if t <= hi[g]])} for g in hi}
+    return {g: {"hi": hi[g], "lo": pick_lo(groups[g], [t for t in taus if t < hi[g]])} for g in hi}
 
 
 def report(groups: dict[str, list[dict]], chosen: dict) -> dict:

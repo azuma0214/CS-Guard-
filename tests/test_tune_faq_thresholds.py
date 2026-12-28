@@ -39,10 +39,10 @@ def test_high_risk_question_matched_to_low_entry_stays_in_high_group():
     assert (r["matched_group"], r["correct"]) == ("low", False)
 
 
-def test_tune_gives_both_groups_and_lo_not_above_hi():
+def test_tune_gives_both_groups_and_lo_below_hi():
     chosen = tune(score_questions(ENTRIES, QUESTIONS, VECTORS), max_wrong_high=0)
     for g in ("low", "high"):
-        assert chosen[g]["lo"] <= chosen[g]["hi"]
+        assert chosen[g]["lo"] < chosen[g]["hi"]  # §5.6：一定要留追問這一段
 
 
 def test_tune_empty_group_is_none():

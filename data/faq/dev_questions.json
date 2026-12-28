@@ -12,7 +12,7 @@
   {"text": "這筆訂單現在是什麼狀態", "subcategory": "A3"},
   {"text": "顯示已經出貨了，可是一直沒收到", "subcategory": "A3"},
 
-  {"text": "買多少才可以免運？", "subcategory": "A4"},
+  {"text": "訂單金額要到多少，運費才不用自己付", "subcategory": "A4"},
   {"text": "商品是從國外寄過來的嗎", "subcategory": "A4"},
   {"text": "可以直接寄到香港嗎", "subcategory": "A4"},
   {"text": "寄到澎湖要多付運費嗎", "subcategory": "A4"},
@@ -33,7 +33,7 @@
   {"text": "剛付完款就後悔了，能撤銷嗎", "subcategory": "C1"},
 
   {"text": "東西都在倉庫了嗎，還是要等進貨", "subcategory": "D1"},
-  {"text": "請問還有庫存嗎", "subcategory": "D1"},
+  {"text": "這款賣完了沒", "subcategory": "D1"},
   {"text": "這個是預購還是馬上可以寄", "subcategory": "D1"},
 
   {"text": "這個可以丟洗碗機洗嗎", "subcategory": "D2"},

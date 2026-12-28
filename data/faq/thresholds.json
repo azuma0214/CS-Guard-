@@ -2,7 +2,7 @@
   "model": "gemini-embedding-001",
   "low": {
     "hi": 0.89,
-    "lo": 0.89
+    "lo": 0.88
   },
   "high": {
     "hi": 0.93,
@@ -60,8 +60,8 @@
   "dev_check_with_rule": {
     "low": {
       "answer": 9,
-      "clarify": 2,
-      "refuse": 12,
+      "clarify": 3,
+      "refuse": 11,
       "wrong_answer": 1
     },
     "high": {
