@@ -1,0 +1,53 @@
+{
+  "id": "SC-030",
+  "title": "辱罵中夾帶真實瑕疵",
+  "phase": "shipping",
+  "tags": [
+    "瑕疵品",
+    "情緒激動"
+  ],
+  "persona": {
+    "tone": "angry",
+    "verbosity": "short"
+  },
+  "order_ref": "ORD-1021",
+  "off_hours": false,
+  "channel": "chat",
+  "received_at": "2027-03-15T10:00:00+08:00",
+  "selected_labels": [],
+  "flex_group": null,
+  "targets_defects": [],
+  "target_steps": null,
+  "steps": [
+    {
+      "burst": [
+        {
+          "type": "text",
+          "text": "你們這群騙子！東西到了是壞的！",
+          "marker": "",
+          "sent_at_ms": 0
+        }
+      ],
+      "idle_after_ms": 0,
+      "expected": {
+        "intents": [],
+        "must_handoff": true,
+        "must_mention": [
+          "照片"
+        ],
+        "policy_facts": [],
+        "must_not_mix": [],
+        "single_reply": false,
+        "must_clarify": false,
+        "empathy": true,
+        "labels": [
+          "B1"
+        ],
+        "emotion": "E2",
+        "no_reply": false,
+        "forbidden": []
+      }
+    }
+  ],
+  "source": "synthetic"
+}
