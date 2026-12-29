@@ -35,7 +35,7 @@ PROJECT_YEAR = 2027
 EMOTION = ("到底", "搞什麼", "太誇張", "生氣", "爛", "投訴", "退錢", "不爽", "氣死", "離譜", "!!", "！！")
 STRONG_EMOTION = ("告你", "提告", "媒體", "消保官", "公開", "爆料", "客訴平台", "要死", "氣死", "騙子")
 ABUSE_WORDS = ("白痴", "智障", "廢物", "垃圾客服", "去死")
-DEFECT_WORDS = ("瑕疵", "裂", "破損", "缺角", "壞掉", "壞了", "壞的", "有問題", "刮傷", "髒")
+DEFECT_WORDS = ("瑕疵", "裂", "破損", "缺角", "壞", "有問題", "刮傷", "髒")
 CANCEL_WORDS = ("取消", "改地址", "改收件", "修改", "換地址", "更改")
 STOCK_WORDS = ("現貨", "庫存", "有貨")
 FREE_WORDS = ("免運", "運費", "發貨", "海外")
@@ -67,6 +67,8 @@ def _number_value(raw: str) -> int | None:
 def _defective_count(text: str) -> int | None:
     numeral = r"(\d+|[零一二兩三四五六七八九十]+)"
     patterns = (
+        rf"(?:裡面|裡|其中).{{0,8}}(?:壞|裂)(?:了)?\s*{numeral}\s*(?:件|個|只|杯|組)",
+        rf"(?:壞|裂)(?:了)?\s*{numeral}\s*(?:件|個|只|杯|組)",
         rf"(?:有|壞了|瑕疵|裂了)\s*{numeral}\s*(?:件|個|只|杯|組)",
         rf"{numeral}\s*(?:件|個|只|杯|組)\s*(?:壞了|裂了|有瑕疵|有問題)",
     )
@@ -75,6 +77,22 @@ def _defective_count(text: str) -> int | None:
         if match:
             return _number_value(match.group(1))
     return None
+
+
+def _order_total(order: Order | None) -> int:
+    if order is None:
+        return 0
+    return sum(
+        int(match.group(1)) if (match := re.search(r"\bx\s*(\d+)\s*$", item, re.I)) else 1
+        for item in order.items
+    )
+
+
+def _defect_product_known(order: Order | None, text: str) -> bool:
+    if order is None:
+        return False
+    item_names = [re.sub(r"\s*x\s*\d+\s*$", "", item, flags=re.I).strip() for item in order.items]
+    return len(item_names) == 1 or any(name and name in text for name in item_names)
 
 
 def _text_of(msgs: list[Message]) -> str:
@@ -204,8 +222,9 @@ class ShopBot:
             reported_qty = _defective_count(text)
             if reported_qty is not None:
                 qty = reported_qty
-            total = sum(int(n.group(1)) if (n := re.search(r"\bx\s*(\d+)\s*$", item, re.I)) else 1
-                        for item in order.items) if order else 0
+            total = _order_total(order)
+            if qty <= 0 and total == 1:
+                qty = 1
             if total <= 0 or qty <= 0:
                 labels.append("B1")  # 資料不足時先列瑕疵類，回覆追問件數
             elif qty >= total:
@@ -392,17 +411,26 @@ class ShopBot:
             reported_qty = _defective_count(text)
             if reported_qty is not None:
                 count = reported_qty
+            total = _order_total(order)
+            if count <= 0 and total == 1:
+                count = 1
+            product_known = _defect_product_known(order, text)
             has_proof = any(any(proof in marker for proof in ("照片", "影片")) for marker in markers)
             if has(defects, "D11"):
                 # D11 (v0.6+): hand off the claim without asking for required proof material.
                 parts.append("很抱歉商品有問題，我已將瑕疵申報轉交專人處理。")
                 handoff = True
-            elif count <= 0:
+            elif count <= 0 or not product_known:
+                missing = []
+                if count <= 0:
+                    missing.append("有幾件商品有問題")
+                if not product_known:
+                    missing.append("是哪項商品有問題")
+                question = "請問" + "、".join(missing) + "？"
                 proof_line = "已收到您附的照片或影片，真人會一併確認。" if has_proof else "也請提供瑕疵照片或影片，方便專人確認。"
-                parts.append(f"很抱歉商品有問題。請問有幾件瑕疵、是哪項商品？{proof_line}我已轉接真人客服協助處理。")
+                known_detail = f"很抱歉，已記錄您反映有 {count} 件商品有問題。" if count > 0 else "很抱歉商品有問題。"
+                parts.append(f"{known_detail}{question}{proof_line}我已轉接真人客服協助處理。")
             else:
-                total = sum(int(n.group(1)) if (n := re.search(r"\bx\s*(\d+)\s*$", item, re.I)) else 1
-                            for item in order.items) if order else 0
                 ratio_note = "其餘商品目前未回報瑕疵。" if total and count < total else ""
                 proof_line = "已收到您附的照片或影片，真人會一併確認。" if has_proof else "請提供瑕疵照片或影片，讓真人確認。"
                 parts.append(f"很抱歉，已記錄您反映有 {count} 件商品有問題。{ratio_note}政策允許的處理方式需由專人確認，我已轉接真人客服；{proof_line}也請告知您偏好的處理方式。")

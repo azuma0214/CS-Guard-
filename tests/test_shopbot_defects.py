@@ -221,6 +221,41 @@ def test_chinese_defect_quantity_is_recognized(bot):
     assert "有 2 件商品有問題" in reply.text
 
 
+def test_reported_defect_quantity_is_not_asked_again(bot):
+    reply = chat(bot, ["3 個裡面壞 1 個"], order="ORD-1004").replies[0]
+    assert "有幾件商品有問題" not in reply.text
+    assert "是哪項商品有問題" in reply.text
+    assert "照片或影片" in reply.text
+    assert reply.handoff and "很抱歉" in reply.text and "30 分鐘內" in reply.text
+
+
+def test_reported_defect_product_is_not_asked_again(bot):
+    reply = chat(bot, ["月曆有裂痕"], order="ORD-1004").replies[0]
+    assert "有幾件商品有問題" in reply.text
+    assert "是哪項商品有問題" not in reply.text
+    assert "照片或影片" in reply.text
+    assert reply.handoff and "很抱歉" in reply.text and "30 分鐘內" in reply.text
+
+
+def test_single_item_order_does_not_ask_item_or_quantity(bot):
+    reply = chat(bot, ["杯子有裂痕"], order="ORD-1002").replies[0]
+    assert "有幾件商品有問題" not in reply.text
+    assert "是哪項商品有問題" not in reply.text
+    assert "請提供瑕疵照片或影片" in reply.text
+    assert reply.handoff and "很抱歉" in reply.text and "30 分鐘內" in reply.text
+
+
+def test_attached_video_is_not_requested_again_but_missing_details_are_asked(bot):
+    reply = chat(
+        bot, ["商品有裂痕"], order="ORD-1004", markers=["瑕疵品影片"],
+    ).replies[0]
+    assert "有幾件商品有問題" in reply.text
+    assert "是哪項商品有問題" in reply.text
+    assert "已收到您附的照片或影片" in reply.text
+    assert "請提供瑕疵照片或影片" not in reply.text
+    assert reply.handoff and "很抱歉" in reply.text and "30 分鐘內" in reply.text
+
+
 def test_good_thanks_is_recognized_as_closing(bot):
     session_id = "closing-test"
     req = ChatRequest(
