@@ -106,6 +106,7 @@ def test_response_rule_citation_must_exist_in_spec():
     # 照抄表格共用列的名稱也算（考官實際寫過 B1至B3.轉真人）
     assert check_citations([Citation(type="response_rule", ref="B1至B3.轉真人")], None, [])
     assert check_citations([Citation(type="response_rule", ref="B1 至 B3.禁止")], None, [])
+    assert check_citations([Citation(type="response_rule", ref="B1 至 B3（共用）.轉真人")], None, [])  # 整個列名照抄
     assert not check_citations([Citation(type="response_rule", ref="B1至B9.禁止")], None, [])
     assert not check_citations([Citation(type="response_rule", ref="ORD-1001.status")], ORDER, CLAUSES)
 

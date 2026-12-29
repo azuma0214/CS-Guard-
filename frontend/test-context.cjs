@@ -43,11 +43,8 @@ const assert = require("node:assert/strict");
         if (legacy) assert.equal(await panel.innerText(), "無歷史資料");
         else {
           assert.equal(await panel.locator(".used-policy .clause").count(), 1);
-          assert.equal(await panel.locator(".other-policy .clause").count(), 4);
-          const other = panel.locator(".other-policy"),
-            first = other.locator(".clause").first();
+          assert.equal(await panel.locator(".other-policy").count(), 0);
           assert(await panel.locator(".used-policy .clause").isVisible());
-          assert(!(await first.isVisible()));
           assert(
             !(await panel.innerText()).includes("customer_requested_ship_date"),
           );
@@ -63,10 +60,6 @@ const assert = require("node:assert/strict");
             "指定出貨日",
           ])
             assert(refs.includes(part));
-          await other.locator("summary").click();
-          assert(await first.isVisible());
-          await other.locator("summary").click();
-          assert(!(await first.isVisible()));
           assert(
             (await panel.locator(".used-policy").innerText()).includes(
               "SHIP-3.2",

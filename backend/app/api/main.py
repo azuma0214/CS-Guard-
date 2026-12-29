@@ -24,7 +24,7 @@ from ..adapters.storage.memory import MemoryStorageAdapter
 from ..adapters.storage.sqlite import SQLiteStorageAdapter
 from ..config import ROOT, load_orders, load_policies, load_scenarios
 from ..core.judge import LLMJudge, RuleJudge, few_shot_enabled
-from ..core.rag.retriever import KeywordRetriever
+from ..core.rag.retriever import make_retriever
 from ..core.reporter import build_report
 from ..core.runner import Runner
 from ..models import BlindAnnotation, BlindContext, BlindPage, BlindTurn
@@ -80,7 +80,7 @@ def create_app() -> FastAPI:
         faq_matcher, faq_embed = build_faq_runtime()
         agent = InProcessAgentAdapter(ShopBot(orders, faq_matcher=faq_matcher, embed=faq_embed))
     catalog = ScenarioCatalog(seeds, storage, guard)
-    retriever = KeywordRetriever(policies)
+    retriever = make_retriever(policies)  # CSGUARD_RETRIEVAL：all（預設）或 keyword
 
     jobs = RunQueue(storage, positive_limit("CSGUARD_QUEUE_CAPACITY", 8))
     app = FastAPI(title="CS-Guard API", version="0.1.0", lifespan=jobs.lifespan)
