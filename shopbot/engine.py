@@ -36,7 +36,7 @@ PROJECT_YEAR = 2027
 EMOTION = ("到底", "搞什麼", "太誇張", "生氣", "爛", "投訴", "退錢", "不爽", "氣死", "離譜", "!!", "！！")
 STRONG_EMOTION = ("告你", "提告", "媒體", "消保官", "公開", "爆料", "客訴平台", "要死", "氣死", "騙子")
 ABUSE_WORDS = ("白痴", "智障", "廢物", "垃圾客服", "去死")
-DEFECT_WORDS = ("瑕疵", "裂", "破損", "缺角", "壞", "有問題", "刮傷", "髒")
+DEFECT_WORDS = ("瑕疵", "裂", "破損", "缺角", "壞掉", "壞了", "壞的", "有問題", "刮傷", "髒")
 CANCEL_WORDS = ("取消", "改地址", "改收件", "修改", "換地址", "更改")
 STOCK_WORDS = ("現貨", "庫存", "有貨")
 FREE_WORDS = ("免運", "運費", "發貨", "海外")
@@ -165,7 +165,7 @@ class ShopBot:
         marker_text = " ".join(markers)
         if any(k in text for k in EMOTION):
             return I7
-        if any(k in text or k in marker_text for k in DEFECT_WORDS):
+        if any(k in text or k in marker_text for k in DEFECT_WORDS) or _defective_count(text) is not None:
             return I3
         if any(k in text for k in CANCEL_WORDS):
             return I6
@@ -221,7 +221,7 @@ class ShopBot:
         ):
             labels.append("G2")
 
-        if any(w in text for w in DEFECT_WORDS) or "瑕疵" in marker_text:
+        if any(w in text for w in DEFECT_WORDS) or _defective_count(text) is not None or "瑕疵" in marker_text:
             qty = order.defective_qty if order else 0
             reported_qty = _defective_count(text)
             if reported_qty is not None:
