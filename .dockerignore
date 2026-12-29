@@ -7,3 +7,4 @@
 **/*.sqlite*
 **/*.db
 data/annotations/*.csv
+deploy/line/.env*
