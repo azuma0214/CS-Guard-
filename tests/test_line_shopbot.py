@@ -9,12 +9,13 @@ from fastapi.testclient import TestClient
 from app.api import line_shopbot as bridge
 
 
-def post(client, n, text, user="tester", kind="text"):
+def post(client, n, text, user="tester", kind="text", timestamp=None):
     raw = json.dumps(
         {
             "events": [
                 {
                     "type": "message",
+                    **({"timestamp": timestamp} if timestamp else {}),
                     "source": {"type": "user", "userId": user},
                     "message": (
                         {"type": "text", "text": text}
