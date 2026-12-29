@@ -58,6 +58,7 @@ jobs:
           docker compose up --build -d --wait --wait-timeout 120
           docker compose exec -T shopbot python - < scripts/smoke_faq_image.py
           docker compose exec -T api python -c 'from app.core.playbook import load_playbook; assert load_playbook()'
+          docker compose exec -T api python - < scripts/smoke_fewshot_image.py
           run_id="$(python scripts/smoke_compose.py)"
           test -n "$run_id"
           docker compose up -d --no-deps --force-recreate --wait --wait-timeout 90 api

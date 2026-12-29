@@ -60,7 +60,7 @@ _SUBCATEGORY = re.compile(r"[A-G]\d")
 @lru_cache(maxsize=4)
 def response_rules(path: Path = SPEC_PATH) -> frozenset[str]:
     """§5.4 表格裡有內容的「子類.欄位」，例如 A1.必含；寫「—」的欄位不算（沒有規範可引用）。
-    「B1 至 B3（共用）」展開成 B1、B2、B3。"""
+    「B1 至 B3（共用）」展開成 B1、B2、B3，也接受照抄表格列名的 B1至B3.欄位（比對時去掉空白）。"""
     lines = path.read_text(encoding="utf-8").splitlines()
     section = _between(lines, "### 5.4 ", "### 5.5 ")
     header = next(line for line in section if line.startswith("| 子類"))
@@ -73,7 +73,7 @@ def response_rules(path: Path = SPEC_PATH) -> frozenset[str]:
         found = _SUBCATEGORY.findall(cells[0])
         if "至" in cells[0] and len(found) == 2:
             letter, lo, hi = found[0][0], int(found[0][1]), int(found[1][1])
-            found = [f"{letter}{n}" for n in range(lo, hi + 1)]
+            found = [f"{letter}{n}" for n in range(lo, hi + 1)] + [f"{found[0]}至{found[1]}"]
         for column, value in zip(columns[1:], cells[1:]):
             if column in RULE_FIELDS and value not in ("", "—", "-"):
                 rules.update(f"{sub}.{RULE_FIELDS[column]}" for sub in found)

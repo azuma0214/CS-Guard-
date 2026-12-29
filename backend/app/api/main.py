@@ -22,7 +22,7 @@ from ..adapters.agent.inprocess import InProcessAgentAdapter
 from ..adapters.storage.memory import MemoryStorageAdapter
 from ..adapters.storage.sqlite import SQLiteStorageAdapter
 from ..config import ROOT, load_orders, load_policies, load_scenarios
-from ..core.judge import LLMJudge, RuleJudge
+from ..core.judge import LLMJudge, RuleJudge, few_shot_enabled
 from ..core.rag.retriever import KeywordRetriever
 from ..core.reporter import build_report
 from ..core.runner import Runner
@@ -51,7 +51,7 @@ def create_app() -> FastAPI:
             # Keep read-only endpoints available without exposing provider configuration.
             pass
         else:
-            llm_judge = LLMJudge(adapter, retries=0)
+            llm_judge = LLMJudge(adapter, retries=0, few_shot=few_shot_enabled())
             if isinstance(adapter, MockLLMAdapter):
                 llm_judge.version = "mock-llm-v1"
     orders, policies, seeds = load_orders(), load_policies(), load_scenarios()

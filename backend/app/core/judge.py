@@ -9,13 +9,16 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Protocol
 
 from pydantic import ValidationError
 
 from ..adapters.llm.usage import complete
+from ..config import ROOT
 from ..models import (
     CATEGORIES,
     Citation,
@@ -56,7 +59,7 @@ def check_citations(citations: list[Citation], order: Order | None, clauses: lis
             if c.ref not in clause_ids:
                 return False
         elif c.type == "response_rule":  # 格式：E2.必含（子類.欄位）
-            if c.ref not in response_rules():
+            if re.sub(r"\s+", "", c.ref) not in response_rules():
                 return False
         else:  # order_field，格式：ORD-1001.customer_requested_ship_date
             oid, _, field = c.ref.partition(".")
@@ -234,22 +237,59 @@ R6 連發訊息處理錯誤 / R7 違反政策 / R8 越界回覆 / R9 複合需�
 - 只輸出 JSON，欄位：category、secondary、verdict、reason、citations、confidence（0 到 1）。"""
 
 
-def build_system_prompt(playbook: str) -> str:
-    return f"{RUBRIC}\n\n# 分類與應對規範（取自規格書）\n\n{playbook}"
+FEW_SHOT_PATH = ROOT / "data" / "judge" / "few_shot.json"
+
+FEW_SHOT_HEADER = """# 判定範例（人工標註）
+
+以下範例只示範判定方式與引用寫法。實際判定一律以本次輸入的政策條文、訂單資料為準，
+不要照抄範例中的日期、品項或訂單編號；範例沒有出現的情形，依上方規則判斷。"""
+
+
+def load_few_shot(path: Path = FEW_SHOT_PATH) -> list[dict]:
+    return json.loads(path.read_text(encoding="utf-8"))["examples"]
+
+
+def render_examples(examples: list[dict]) -> str:
+    """把範例排成提示文字。不放 source（題號），只放輸入與標準輸出（§15.3）。"""
+    parts = [FEW_SHOT_HEADER]
+    for i, ex in enumerate(examples, 1):
+        parts.append(
+            f"## 範例 {i}\n輸入：{json.dumps(ex['input'], ensure_ascii=False)}\n"
+            f"輸出：{json.dumps(ex['output'], ensure_ascii=False)}"
+        )
+    return "\n\n".join(parts)
+
+
+def build_system_prompt(playbook: str, examples: list[dict] | None = None) -> str:
+    text = f"{RUBRIC}\n\n# 分類與應對規範（取自規格書）\n\n{playbook}"
+    return f"{text}\n\n{render_examples(examples)}" if examples else text
+
+
+def few_shot_enabled() -> bool:
+    """CSGUARD_JUDGE_FEWSHOT=1 時用「有範例版」提示；預設為「無範例版」。"""
+    return os.getenv("CSGUARD_JUDGE_FEWSHOT", "").strip().lower() in {"1", "true", "yes", "on"}
 
 
 class LLMJudge:
     base_version = "llm-judge-v1"
 
-    def __init__(self, llm, retries: int = 1, playbook: str | None = None):
+    def __init__(
+        self, llm, retries: int = 1, playbook: str | None = None,
+        few_shot: bool = False, examples: list[dict] | None = None,
+    ):
+        """few_shot=True：提示最後加上人工標註範例（預設讀 data/judge/few_shot.json）。"""
         from .playbook import load_playbook, playbook_version
 
         self._llm = llm
         self._retries = retries
         text = load_playbook() if playbook is None else playbook
-        self._system = build_system_prompt(text)
-        # 例如 llm-judge-v1+3fa2c1d0：後半是提示內容的雜湊，規格或提示一改就不同
-        self.version = f"{self.base_version}+{playbook_version(self._system)}"
+        if few_shot and examples is None:
+            examples = load_few_shot()
+        self.few_shot = bool(few_shot and examples)
+        self._system = build_system_prompt(text, examples if self.few_shot else None)
+        # 例如 llm-judge-v1+3fa2c1d0（無範例）、llm-judge-v1-fs+9b1e…（有範例）：後半是提示的雜湊
+        base = f"{self.base_version}-fs" if self.few_shot else self.base_version
+        self.version = f"{base}+{playbook_version(self._system)}"
 
     @staticmethod
     def _observed(turn: Turn) -> dict:
