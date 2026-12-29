@@ -59,7 +59,7 @@ def check_citations(citations: list[Citation], order: Order | None, clauses: lis
             if c.ref not in clause_ids:
                 return False
         elif c.type == "response_rule":  # 格式：E2.必含（子類.欄位）
-            if c.ref not in response_rules():
+            if re.sub(r"\s+", "", c.ref) not in response_rules():
                 return False
         else:  # order_field，格式：ORD-1001.customer_requested_ship_date
             oid, _, field = c.ref.partition(".")
