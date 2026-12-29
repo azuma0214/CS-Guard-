@@ -13,6 +13,7 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Response
 
 from .guard import WriteGuard, positive_limit
 from .jobs import RunQueue
+from .line_review import line_routes
 from .scenarios import ScenarioCatalog, scenario_routes
 from ..adapters.llm.factory import make_llm
 from ..adapters.llm.gemini import LLMError
@@ -88,6 +89,7 @@ def create_app() -> FastAPI:
     def health() -> dict:
         return {"status": "ok"}
 
+    app.include_router(line_routes(guard))
     app.include_router(scenario_routes(catalog, errors))
 
     internal = {

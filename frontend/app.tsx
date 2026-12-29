@@ -1,3 +1,4 @@
+import { LineMonitor } from "./LineMonitor";
 import { References } from "./Snapshot";
 import { Detail } from "./panels";
 import { Facts } from "./Facts";
@@ -18,6 +19,7 @@ const icons = [
   "M6 4l13 8-13 8z",
   "M4 20V10 M12 20V4 M20 20v-7",
   "M3 11a9 9 0 1 1 2 7 M3 5v6h6 M12 7v6l4 2",
+  "M3 4h18v13H9l-6 4z M7 9h10 M7 12h6",
 ];
 function Evidence({ id }: { id?: string }) {
   const info = demoInfo(id);
@@ -172,6 +174,7 @@ function App() {
       review: false,
       reviewer: null as string | null,
       internal: false,
+      lineAdmin: false,
       pub: false,
       approved: [] as string[],
     }),
@@ -434,7 +437,7 @@ function App() {
           CS-Guard
         </div>
         <nav className="grid grid-cols-2 md:grid-cols-1 gap-2">
-          {["考題管理", "測試執行", "風險報告", "歷史紀錄"].map((x, i) =>
+          {["考題管理", "測試執行", "風險報告", "歷史紀錄", ...(config.live && config.internal && !config.pub ? ["LINE 即時對話"] : [])].map((x, i) =>
             config.pub && i !== 2 ? null : (
               <button
                 disabled={busy}
@@ -525,6 +528,7 @@ function App() {
               </div>
             )}
             {busy && <p role="status">處理中…</p>}
+            {page === 4 && <LineMonitor admin={config.lineAdmin} />}
             {page === 3 && <Records onOpen={openBatch} />}
             {!config.live && page === 2 && (
               <div className="row mb-4">
