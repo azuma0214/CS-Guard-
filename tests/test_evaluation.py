@@ -156,6 +156,6 @@ def test_usage_survives_restart(api_headers, monkeypatch, tmp_path):
         assert info["estimated_usd"] == pytest.approx(0.0007)
         assert info["calls"][0]["model_version"] == "version-2"
         assert info["calls"][0]["model"] == "configured"
-        assert ev["judge_version"].startswith("llm-judge-v1+") and ev["retrieval"]["top_k"] == 5
+        assert ev["judge_version"].startswith("llm-judge-v1+") and ev["retrieval"]["label"] == "全部條文"
         assert "private" not in json.dumps(info)
         assert submit(c)["summary"]["usage"]["estimated_usd"] is None

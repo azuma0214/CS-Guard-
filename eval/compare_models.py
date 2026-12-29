@@ -22,7 +22,7 @@ sys.path.insert(0, str(ROOT))
 
 from app.adapters.llm.factory import load_dotenv, make_llm  # noqa: E402
 from app.core.judge import JudgeContext, LLMJudge  # noqa: E402
-from app.core.rag.retriever import KeywordRetriever, search_split, split_questions  # noqa: E402
+from app.core.rag.retriever import Retriever, make_retriever, search_split, split_questions  # noqa: E402
 from app.core.runner import retrieval_hints  # noqa: E402
 from app.models import Message, Order, PolicyClause, Turn  # noqa: E402
 from eval.run_llm_judge import RecordingLLM  # noqa: E402
@@ -50,7 +50,7 @@ def history(previous: list[str]) -> tuple[Turn, ...]:
     return tuple(turns)
 
 
-def judge_one(judge: LLMJudge, retriever: KeywordRetriever, t: dict):
+def judge_one(judge: LLMJudge, retriever: Retriever, t: dict):
     past = history(t["previous"])
     turn = make_turn(t["turn_id"], t["customer_burst"], t["bot_replies"], t["bot_handoff"],
                      t["replies_in_step"], len(past))
@@ -87,6 +87,8 @@ def main() -> None:
     ap.add_argument("--score-only", action="store_true", help="只用已存的結果計分，不呼叫 LLM")
     ap.add_argument("--few-shot", action="store_true", help="用有範例版提示；結果另存 <模型>-fs.json")
     ap.add_argument("--tag", default="", help="結果檔名後綴，例如 v2，避免蓋掉舊結果")
+    ap.add_argument("--retrieval", choices=["all", "keyword"], default="all",
+                    help="all：全部條文給評審（預設，與平台相同）；keyword：關鍵字前 5 名（對照）")
     args = ap.parse_args()
 
     answers_path = args.answers.expanduser().resolve()
@@ -103,7 +105,7 @@ def main() -> None:
 
     if not args.score_only:
         trial = json.loads(TRIAL.read_text())
-        retriever = KeywordRetriever([PolicyClause(**p) for p in trial["policies"]])
+        retriever = make_retriever([PolicyClause(**p) for p in trial["policies"]], args.retrieval)
         llm = RecordingLLM(make_llm(), dry_run=False)
         judge = LLMJudge(llm, retries=0, few_shot=args.few_shot)  # 與平台的 llm 模式相同：格式錯誤不重問，才數得出來
         wanted = set(args.turns)

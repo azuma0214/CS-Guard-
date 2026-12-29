@@ -6,6 +6,7 @@
 """
 from __future__ import annotations
 
+import os
 import re
 from typing import Protocol
 
@@ -84,3 +85,37 @@ def search_split(retriever: Retriever, query: str, questions: list[str], k: int 
     if not missing:
         return ranked
     return ranked[: max(k - len(missing), 0)] + missing[:k]
+
+
+# ---- 全部條文（評審預設）---------------------------------------------------------
+# 組長 2026-12-29 決定（§9.3 第 7 點）：檢索實驗中關鍵字版 Recall@5 只有 0.647、
+# embedding 0.971（eval/results/retrieval_eval.md）。條文只有約 40 條，乾脆每次都全部交給評審，
+# 順序照政策檔固定，結果才能重現；關鍵字版保留當對照。條文變多、提示放不下時，改用 embedding 檢索。
+
+
+class AllClausesRetriever:
+    label = "全部條文"
+
+    def __init__(self, policies: list[PolicyClause]):
+        self._items = [{"clause_id": p.clause_id, "title": p.title, "text": p.text} for p in policies]
+
+    def search(self, query: str, k: int = 5) -> list[dict]:
+        """不看查詢、不截前 k 名：每次都回傳全部條文，順序與政策檔相同。"""
+        return [dict(c) for c in self._items]
+
+    def describe(self) -> dict:
+        return {"mode": "all", "label": self.label, "type": type(self).__name__,
+                "clauses": len(self._items), "top_k": None}
+
+
+RETRIEVAL_MODES = ("all", "keyword")
+
+
+def make_retriever(policies: list[PolicyClause], mode: str | None = None) -> Retriever:
+    """mode 預設讀 CSGUARD_RETRIEVAL：all（全部條文，預設）或 keyword（關鍵字前 k 名，對照用）。"""
+    mode = (mode or os.getenv("CSGUARD_RETRIEVAL", "") or "all").strip().lower()
+    if mode == "all":
+        return AllClausesRetriever(policies)
+    if mode == "keyword":
+        return KeywordRetriever(policies)
+    raise ValueError(f"CSGUARD_RETRIEVAL must be one of {RETRIEVAL_MODES}, got {mode!r}")

@@ -24,7 +24,7 @@ from app.adapters.llm.factory import USAGE_FILE, load_dotenv, make_llm  # noqa: 
 from app.adapters.storage.memory import MemoryStorageAdapter  # noqa: E402
 from app.config import load_orders, load_policies, load_scenarios  # noqa: E402
 from app.core.judge import JudgeContext, LLMJudge  # noqa: E402
-from app.core.rag.retriever import KeywordRetriever  # noqa: E402
+from app.core.rag.retriever import make_retriever  # noqa: E402
 from app.core.runner import Runner  # noqa: E402
 from app.models import RunConfig  # noqa: E402
 from shopbot.engine import ShopBot  # noqa: E402
@@ -73,6 +73,8 @@ def main() -> None:
     ap.add_argument("--defects", nargs="*", default=[])
     ap.add_argument("--dry-run", action="store_true", help="只印提示，不呼叫 LLM")
     ap.add_argument("--few-shot", action="store_true", help="用有範例版提示（data/judge/few_shot.json）")
+    ap.add_argument("--retrieval", choices=["all", "keyword"], default=None,
+                    help="all：全部條文（預設）；keyword：關鍵字前 5 名（對照）")
     args = ap.parse_args()
 
     load_dotenv()
@@ -86,7 +88,7 @@ def main() -> None:
     runner = Runner(
         agent=InProcessAgentAdapter(ShopBot(orders)),
         judge=judge,
-        retriever=KeywordRetriever(policies),
+        retriever=make_retriever(policies, args.retrieval),
         storage=MemoryStorageAdapter(orders, policies),
         scenarios=scenarios,
     )

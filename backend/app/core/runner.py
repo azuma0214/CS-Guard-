@@ -115,7 +115,9 @@ class Runner:
         result.summary["blind_context"] = blind_context
         result.summary["usage"] = usage.summary()
         result.summary["judge_version"] = getattr(self.judge, "version", None)
-        result.summary["retrieval"] = {"top_k": self.top_k, "type": type(self.retriever).__name__}
+        describe = getattr(self.retriever, "describe", None)
+        result.summary["retrieval"] = describe() if describe else {
+            "mode": "keyword", "label": "關鍵字", "type": type(self.retriever).__name__, "top_k": self.top_k}
         self.storage.save_run(result)
         return result
 

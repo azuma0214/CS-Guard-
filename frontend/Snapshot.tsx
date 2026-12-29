@@ -125,12 +125,13 @@ export function Snapshot({ data }: { data: Data }) {
       <p>{data.verdict?.reason || "無判定理由"}</p>
       <b>引用依據</b>
       <References data={data} />
-      {[true, false].map((actual) => {
-        const items = clauses.filter((k) => used.has(k.clause_id) === actual);
+      {(() => {
+        // 12/29 起評審收到全部條文；報告只列評審實際引用的條文，不列其餘未引用的。
+        const items = clauses.filter((k) => used.has(k.clause_id));
         if (!items.length) return null;
-        const content = (
-          <>
-            {" "}
+        return (
+          <div className="used-policy">
+            <b>實際引用條文（{items.length}）</b>{" "}
             {items.map((k) => (
               <div className="clause" key={k.clause_id}>
                 <strong>
@@ -139,20 +140,9 @@ export function Snapshot({ data }: { data: Data }) {
                 <p>{k.text}</p>
               </div>
             ))}
-          </>
-        );
-        return actual ? (
-          <div className="used-policy" key="used">
-            <b>實際引用條文（{items.length}）</b>
-            {content}
           </div>
-        ) : (
-          <details key="other" className="other-policy">
-            <summary>其他參考條文（{items.length}） · 未引用</summary>
-            {content}
-          </details>
         );
-      })}
+      })()}
       {!clauses.length && <p>無條文資料</p>}
     </div>
   );
