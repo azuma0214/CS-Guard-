@@ -143,6 +143,7 @@ def test_gemini_report_offline(api_headers, gemini, valid):
                   citations=[{"type": "order_field", "ref": ref}])
     gemini.return_value = httpx.Response(200, json={
         "candidates": [{"content": {"parts": [{"text": json.dumps(result)}]}}],
+        "modelVersion": "gemini-3.6-flash",
         "usageMetadata": {"promptTokenCount": 20, "candidatesTokenCount": 5},
     })
     with TestClient(create_app(), headers=api_headers) as client:
@@ -166,6 +167,9 @@ def test_gemini_report_offline(api_headers, gemini, valid):
     verdict, = run["verdicts"]
     assert verdict["citation_valid"] is valid
     assert verdict["verdict"] == ("fail" if valid else "needs_review")
+    assert report["judge_models"] == ["gemini-3.6-flash"]
+    assert report["judge_version"] == verdict["judge_version"]
+    assert "usage" not in report
     assert report["turns"] == 1 and report["failed"] == int(valid)
     assert report["needs_review"] == int(not valid)
     usage = run["summary"]["usage"]

@@ -202,7 +202,11 @@ export function Detail({
       )}
       <Snapshot data={x} />
       {action}
-      <p>檢索編號　{x.retrieved.join("、") || "無"}</p>
+      {x.retrieval_mode === "all" && x.retrieved.length > 0 ? (
+        <p>條文來源：全部 {x.retrieved.length} 條</p>
+      ) : (
+        <p>檢索編號　{x.retrieved.join("、") || "無"}</p>
+      )}
     </article>
   );
 }
