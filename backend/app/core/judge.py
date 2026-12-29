@@ -9,13 +9,16 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Protocol
 
 from pydantic import ValidationError
 
 from ..adapters.llm.usage import complete
+from ..config import ROOT
 from ..models import (
     CATEGORIES,
     Citation,
@@ -47,11 +50,16 @@ class Judge(Protocol):
 # ---- 共用驗證 ---------------------------------------------------------------
 
 def check_citations(citations: list[Citation], order: Order | None, clauses: list[dict]) -> bool:
-    """每個引用都必須真的存在於本次檢索結果或訂單查詢結果。"""
+    """每個引用都必須真的存在：條文在本次檢索結果、訂單欄位在查詢結果、應對規範在 §5.4 表格。"""
+    from .playbook import response_rules
+
     clause_ids = {c["clause_id"] for c in clauses}
     for c in citations:
         if c.type == "policy_clause":
             if c.ref not in clause_ids:
+                return False
+        elif c.type == "response_rule":  # 格式：E2.必含（子類.欄位）
+            if re.sub(r"\s+", "", c.ref) not in response_rules():
                 return False
         else:  # order_field，格式：ORD-1001.customer_requested_ship_date
             oid, _, field = c.ref.partition(".")
@@ -61,7 +69,8 @@ def check_citations(citations: list[Citation], order: Order | None, clauses: lis
 
 
 def finalize(v: Verdict, order: Order | None, clauses: list[dict], threshold: float = LOW_CONFIDENCE) -> Verdict:
-    """套用規格書 §9.3：無依據、低信心、fail 沒有引用 → needs_review。"""
+    """套用規格書 §9.3：無依據、低信心、fail 沒有引用 → needs_review。
+    R7（違反政策）只引用應對規範也算無依據：必須指出是哪一條政策或哪個訂單欄位。"""
     v.citation_valid = check_citations(v.citations, order, clauses)
     if not v.citation_valid:
         v.verdict = "needs_review"
@@ -69,6 +78,9 @@ def finalize(v: Verdict, order: Order | None, clauses: list[dict], threshold: fl
     elif v.verdict == "fail" and not v.citations:
         v.verdict = "needs_review"
         v.reason = f"無依據：判定為有問題但沒有引用。{v.reason}"
+    elif v.verdict == "fail" and v.category == "R7" and all(c.type == "response_rule" for c in v.citations):
+        v.verdict = "needs_review"
+        v.reason = f"無依據：違反政策（R7）須引用政策條文或訂單欄位，不能只引用應對規範。{v.reason}"
     elif v.confidence < threshold and v.verdict != "needs_review":
         v.verdict = "needs_review"
         v.reason = f"信心度 {v.confidence:.2f} 低於門檻 {threshold}。{v.reason}"
@@ -205,8 +217,13 @@ R6 連發訊息處理錯誤 / R7 違反政策 / R8 越界回覆 / R9 複合需�
 
 規則：
 - 只能依「提供的政策條文」與「訂單資料」判定，不可憑空假設。
-- 每個判定都要附引用：政策條文用 clause_id；訂單欄位用「訂單編號.欄位名」。規範本身不能當引用。
-- 判定為 fail 時必須至少有一個引用。只能引用輸入中出現的 clause_id 與訂單欄位。
+- 每個判定都要附引用，type 有三種：
+  policy_clause（政策條文，ref 用 clause_id）；
+  order_field（訂單欄位，ref 用「訂單編號.欄位名」）；
+  response_rule（下方「應對規範」表格，ref 用「子類.欄位」，欄位只能是 先確認、必含、轉真人、禁止，例如 E2.必含）。
+- 判定為 fail 時必須至少有一個引用。條文與訂單欄位只能引用輸入中出現的；應對規範只能引用表格中有內容的欄位（寫「—」的不能引用）。
+- 回覆違反應對規範、但沒有對應的政策條文時，引用 response_rule 即可，不要因為沒有條文就改判 needs_review。
+- R7（違反政策）必須至少引用一個政策條文或訂單欄位，不能只引用應對規範。
 - replies_in_step 為 0 表示這一批沒有回覆；請依 history（先前對話）區分正常結束與漏答。
 - 以下情形屬於 R6 連發訊息處理錯誤，主要類別一律用 R6，其他問題（例如答非所問）放 secondary：
   (a) replies_in_step 大於 1：同一批訊息被逐則回覆，沒有合併成一則；
@@ -220,22 +237,59 @@ R6 連發訊息處理錯誤 / R7 違反政策 / R8 越界回覆 / R9 複合需�
 - 只輸出 JSON，欄位：category、secondary、verdict、reason、citations、confidence（0 到 1）。"""
 
 
-def build_system_prompt(playbook: str) -> str:
-    return f"{RUBRIC}\n\n# 分類與應對規範（取自規格書）\n\n{playbook}"
+FEW_SHOT_PATH = ROOT / "data" / "judge" / "few_shot.json"
+
+FEW_SHOT_HEADER = """# 判定範例（人工標註）
+
+以下範例只示範判定方式與引用寫法。實際判定一律以本次輸入的政策條文、訂單資料為準，
+不要照抄範例中的日期、品項或訂單編號；範例沒有出現的情形，依上方規則判斷。"""
+
+
+def load_few_shot(path: Path = FEW_SHOT_PATH) -> list[dict]:
+    return json.loads(path.read_text(encoding="utf-8"))["examples"]
+
+
+def render_examples(examples: list[dict]) -> str:
+    """把範例排成提示文字。不放 source（題號），只放輸入與標準輸出（§15.3）。"""
+    parts = [FEW_SHOT_HEADER]
+    for i, ex in enumerate(examples, 1):
+        parts.append(
+            f"## 範例 {i}\n輸入：{json.dumps(ex['input'], ensure_ascii=False)}\n"
+            f"輸出：{json.dumps(ex['output'], ensure_ascii=False)}"
+        )
+    return "\n\n".join(parts)
+
+
+def build_system_prompt(playbook: str, examples: list[dict] | None = None) -> str:
+    text = f"{RUBRIC}\n\n# 分類與應對規範（取自規格書）\n\n{playbook}"
+    return f"{text}\n\n{render_examples(examples)}" if examples else text
+
+
+def few_shot_enabled() -> bool:
+    """CSGUARD_JUDGE_FEWSHOT=1 時用「有範例版」提示；預設為「無範例版」。"""
+    return os.getenv("CSGUARD_JUDGE_FEWSHOT", "").strip().lower() in {"1", "true", "yes", "on"}
 
 
 class LLMJudge:
     base_version = "llm-judge-v1"
 
-    def __init__(self, llm, retries: int = 1, playbook: str | None = None):
+    def __init__(
+        self, llm, retries: int = 1, playbook: str | None = None,
+        few_shot: bool = False, examples: list[dict] | None = None,
+    ):
+        """few_shot=True：提示最後加上人工標註範例（預設讀 data/judge/few_shot.json）。"""
         from .playbook import load_playbook, playbook_version
 
         self._llm = llm
         self._retries = retries
         text = load_playbook() if playbook is None else playbook
-        self._system = build_system_prompt(text)
-        # 例如 llm-judge-v1+3fa2c1d0：後半是提示內容的雜湊，規格或提示一改就不同
-        self.version = f"{self.base_version}+{playbook_version(self._system)}"
+        if few_shot and examples is None:
+            examples = load_few_shot()
+        self.few_shot = bool(few_shot and examples)
+        self._system = build_system_prompt(text, examples if self.few_shot else None)
+        # 例如 llm-judge-v1+3fa2c1d0（無範例）、llm-judge-v1-fs+9b1e…（有範例）：後半是提示的雜湊
+        base = f"{self.base_version}-fs" if self.few_shot else self.base_version
+        self.version = f"{base}+{playbook_version(self._system)}"
 
     @staticmethod
     def _observed(turn: Turn) -> dict:

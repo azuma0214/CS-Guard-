@@ -172,3 +172,37 @@ def test_gemini_report_offline(api_headers, gemini, valid):
     assert usage["call_count"] == usage["http_attempts"] == 1
     assert (usage["input_tokens"], usage["output_tokens"]) == (20, 5)
     assert usage["calls"][0]["turn_id"] == verdict["turn_id"]
+
+
+def test_r7_response_rule_review_survives_restart_without_blind_leak(api_headers, monkeypatch, tmp_path):
+    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{tmp_path / 'review.db'}")
+    monkeypatch.setenv("CSGUARD_JUDGE_MODE", "llm")
+    citation = {"type": "response_rule", "ref": "C1.禁止"}
+    llm = Mock()
+    llm.complete.return_value = {"parsed": {
+        "category": "R7", "verdict": "fail", "confidence": 0.95,
+        "reason": "offline-review-only", "citations": [citation],
+    }}
+    monkeypatch.setattr("app.api.main.make_llm", lambda: llm)
+    with TestClient(create_app(), headers=api_headers) as c:
+        run = c.post("/runs", json={"scenario_ids": ["SC-001"]}).json()
+        url = "/runs/" + run["run_id"]
+        turn_id = run["turns"][0]["turn_id"]
+        verdict = run["verdicts"][0]
+        assert verdict["verdict"] == "needs_review" and verdict["citation_valid"]
+        assert verdict["category"] == "R7" and verdict["citations"][0]["ref"] == citation["ref"]
+        annotation = {"turn_id": turn_id, "annotator": "reviewer", "category": "R4"}
+        assert c.post("/annotations", json=annotation).json() == {"ok": True}
+
+    with TestClient(create_app(), headers=api_headers) as c:
+        report = c.get(url + "/report").json()
+        assert report["review_turn_ids"] == [turn_id]
+        assert report["citation_counts"]["response_rule"] == 1
+        assert report["cases"][0]["verdict"] == verdict
+        assert report["cases"][0]["annotation_count"] == 1
+        assert c.get(url + "/annotations").json()["items"][0]["category"] == "R4"
+        blind = c.get(url + "/blind")
+        assert blind.status_code == 200 and blind.json()["total"] == 1
+        for hidden in ("response_rule", citation["ref"], "offline-review-only", "defect_targets",
+                       "reviewer", "needs_review", "R7", "R4"):
+            assert hidden not in blind.text

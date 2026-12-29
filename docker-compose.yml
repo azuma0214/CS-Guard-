@@ -2,6 +2,15 @@ services:
   shopbot:
     build: .
     command: ["uvicorn", "shopbot.app:app", "--host", "0.0.0.0", "--port", "8100"]
+    environment:
+      LLM_PROVIDER: "${LLM_PROVIDER:-mock}"
+      LLM_API_KEY: "${LLM_API_KEY:-}"
+      LLM_EMBED_MODEL: "${LLM_EMBED_MODEL:-gemini-embedding-001}"
+      LLM_EMBED_DAILY_CALL_LIMIT: "${LLM_EMBED_DAILY_CALL_LIMIT:-100}"
+      LLM_EMBED_TIMEOUT_SECONDS: "${LLM_EMBED_TIMEOUT_SECONDS:-8}"
+      LLM_EMBED_USAGE_FILE: "${LLM_EMBED_USAGE_FILE:-/srv/state/.faq_embedding_usage.json}"
+    volumes:
+      - state:/srv/state
     healthcheck: &health
       test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8100/health', timeout=2).close()"]
       interval: 5s
@@ -19,6 +28,7 @@ services:
       DATABASE_URL: sqlite:////srv/state/csguard.sqlite
       CSGUARD_API_KEY: "${CSGUARD_API_KEY:-}"
       CSGUARD_JUDGE_MODE: "${CSGUARD_JUDGE_MODE:-rule}"
+      CSGUARD_JUDGE_FEWSHOT: "${CSGUARD_JUDGE_FEWSHOT:-0}"
       LLM_PROVIDER: "${LLM_PROVIDER:-mock}"
       LLM_API_KEY: "${LLM_API_KEY:-}"
       LLM_INPUT_USD_PER_MILLION: "${LLM_INPUT_USD_PER_MILLION:-}"

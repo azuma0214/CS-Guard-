@@ -1,0 +1,74 @@
+{
+  "model": "gemini-embedding-001",
+  "low": {
+    "hi": 0.89,
+    "lo": 0.88
+  },
+  "high": {
+    "hi": 0.93,
+    "lo": 0.86
+  },
+  "max_wrong_high": 0,
+  "high_risk_subcategories": [
+    "A2",
+    "A3",
+    "B1",
+    "B2",
+    "B3",
+    "C1",
+    "D2",
+    "G1",
+    "G2"
+  ],
+  "dev_questions": 70,
+  "dev_report": {
+    "low": {
+      "questions": 23,
+      "in_scope": 10,
+      "out_of_scope": 13,
+      "wrong": 1,
+      "wrong_rate": 0.0435,
+      "wrong_ci95": [
+        0.0077,
+        0.2099
+      ],
+      "clarify": 0,
+      "clarify_rate": 0.0,
+      "clarify_ci95": [
+        0.0,
+        0.2775
+      ]
+    },
+    "high": {
+      "questions": 47,
+      "in_scope": 30,
+      "out_of_scope": 17,
+      "wrong": 0,
+      "wrong_rate": 0.0,
+      "wrong_ci95": [
+        0.0,
+        0.0756
+      ],
+      "clarify": 22,
+      "clarify_rate": 0.7333,
+      "clarify_ci95": [
+        0.5555,
+        0.8582
+      ]
+    }
+  },
+  "dev_check_with_rule": {
+    "low": {
+      "answer": 9,
+      "clarify": 3,
+      "refuse": 11,
+      "wrong_answer": 1
+    },
+    "high": {
+      "answer": 8,
+      "clarify": 25,
+      "refuse": 14,
+      "wrong_answer": 0
+    }
+  }
+}

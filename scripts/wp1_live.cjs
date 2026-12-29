@@ -1,0 +1,227 @@
+// Isolated live HTTP acceptance. Run after building frontend, with Chrome installed.
+const assert = require("node:assert/strict");
+const { spawn } = require("node:child_process");
+const { randomUUID } = require("node:crypto");
+const { once } = require("node:events");
+const fs = require("node:fs");
+const path = require("node:path");
+const { chromium } = require("node:module").createRequire(
+  path.resolve(__dirname, "../frontend/package.json"),
+)("playwright");
+
+const root = path.resolve(__dirname, "..");
+const frontend = path.join(root, "frontend");
+const base = "http://127.0.0.1:3210";
+const api = "http://127.0.0.1:18000";
+const env = {
+  ...process.env,
+  CSGUARD_ROOT: root,
+  CSGUARD_API_KEY: randomUUID(),
+  CSGUARD_TESTING: "1",
+  CSGUARD_JUDGE_MODE: "rule",
+  DATABASE_URL: "memory",
+  AGENT_BASE_URL: "",
+  LLM_API_KEY: "",
+  LLM_PROVIDER: "mock",
+  PYTHONUTF8: "1",
+};
+const children = [];
+function start(cmd, args, cwd, settings, stream, ready) {
+  const child = spawn(cmd, args, { cwd, env: settings, windowsHide: true });
+  children.push(child);
+  return new Promise((resolve, reject) => {
+    child.once("error", reject);
+    child.once("exit", () =>
+      reject(Error("Service stopped. Check dependencies and ports.")),
+    );
+    let output = "";
+    child[stream].setEncoding("utf8").on("data", (chunk) => {
+      output += chunk;
+      const match = output.match(ready);
+      if (match) resolve(match[1]);
+    });
+    setTimeout(() => reject(Error("Service startup timeout")), 20000).unref();
+  });
+}
+
+async function verify(browser, password) {
+  const page = await browser.newPage({
+    httpCredentials: { username: "D", password },
+  });
+  page.setDefaultTimeout(10000);
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  const row = (id) =>
+    page.locator(".item").filter({ has: page.getByText(id, { exact: true }) });
+  const response = (suffix, method) =>
+    page.waitForResponse(
+      (r) =>
+        r.url() === base + "/api" + suffix && r.request().method() === method,
+    );
+  const errors = [];
+  page.on("pageerror", (err) => errors.push(err.name));
+  assert.equal((await fetch(base + "/api/config")).status, 401);
+  await page.goto(base);
+  const config = await page.request.get(base + "/api/config");
+  assert.equal((await config.json()).live, true);
+  assert.ok(!(await config.text()).includes(env.CSGUARD_API_KEY));
+  const original = await (
+    await page.request.get(base + "/api/scenarios/SC-001")
+  ).json();
+  assert.equal(original.id, "SC-001");
+  await row(original.id).getByText("複製").click();
+  const created = response("/scenarios", "POST");
+  await button("儲存").click();
+  const saved = await created;
+  assert.equal(saved.status(), 201);
+  const copy = await saved.json();
+  assert.ok(copy.id && copy.id !== original.id);
+  assert.deepEqual(copy, {
+    ...original,
+    id: copy.id,
+    title: original.title + " 副本",
+  });
+  const download = page.waitForEvent("download");
+  await row(copy.id).getByText("下載 JSON").click();
+  const file = await download;
+  assert.equal(file.suggestedFilename(), copy.id + ".json");
+  assert.deepEqual(
+    JSON.parse(fs.readFileSync(await file.path(), "utf8")),
+    copy,
+  );
+  assert.deepEqual(
+    await (await page.request.get(base + "/api/scenarios/SC-001")).json(),
+    original,
+  );
+  console.log("PASS: F1 copy, full JSON download, original unchanged");
+
+  const copyUrl = base + "/api/scenarios/" + copy.id;
+  const headers = { Origin: base, "If-Match": saved.headers().etag };
+  const updated = { ...copy, title: "WP1 ETag" };
+  const put = (data, headers) => page.request.put(copyUrl, { data, headers });
+  assert.equal((await put(updated, { Origin: base })).status(), 428);
+  assert.equal(
+    (
+      await put(updated, { ...headers, Origin: "https://example.invalid" })
+    ).status(),
+    403,
+  );
+  assert.equal((await put(updated, headers)).status(), 200);
+  assert.equal((await put(copy, headers)).status(), 412);
+  assert.deepEqual(await (await page.request.get(copyUrl)).json(), updated);
+  console.log("PASS: origin, missing and stale If-Match");
+
+  await row(original.id).getByRole("checkbox").check();
+  await button("設定測試（1）").click();
+  await page.getByText(/選擇缺陷 D1/).click();
+  await page
+    .locator("label")
+    .filter({ has: page.getByText("D1", { exact: true }) })
+    .getByRole("checkbox")
+    .check();
+  const accepted = response("/runs?background=true", "POST");
+  const result = page.waitForResponse(
+    (r) =>
+      r.url().startsWith(base + "/api/runs/") && r.url().endsWith("/report"),
+    { timeout: 30000 },
+  );
+  const before = Date.now();
+  await button("送出測試（使用額度）").click();
+  const [job, reportResponse] = await Promise.all([accepted, result]);
+  assert.equal(job.status(), 202);
+  const id = (await job.json()).run_id;
+  const url = "/runs/" + id;
+  const report = await reportResponse.json();
+  assert.equal(report.run_id, id);
+  assert.equal(report.cases[0].verdict.category, "R2");
+  const detail = page.getByRole("button", { name: /查看回合/ }).first();
+  await detail.waitFor();
+  const elapsed = Date.now() - before;
+  assert.ok(elapsed < 30000);
+  console.log("PASS: F6 browser to report (rule), ms:", elapsed);
+  await page.reload();
+  await button("歷史紀錄").click();
+  await row(id).getByText("查看報告").click();
+  const turn = response("/turns/" + report.cases[0].turn.turn_id, "GET");
+  await detail.click();
+  const snapshot = await (await turn).json();
+  assert.equal(snapshot.turn.run_id, id);
+  assert.ok(snapshot.context.order);
+  assert.ok(snapshot.verdict.citations.length > 0);
+  assert.deepEqual(
+    snapshot.verdict.citations,
+    report.cases[0].verdict.citations,
+  );
+  const review = page.locator("article fieldset").first();
+  await review.getByText("同意", { exact: true }).click();
+  await review.getByText("儲存覆核").click();
+  await review.getByText(/已儲存 · 同意 · R2/).waitFor();
+  await review.getByText("推翻", { exact: true }).click();
+  await review.getByLabel("改判分類").selectOption("N");
+  await review.getByText("更新覆核").click();
+  await review.getByText(/已儲存 · 推翻 · N/).waitFor();
+  const records = await (
+    await page.request.get(base + "/api" + url + "/annotations")
+  ).json();
+  assert.equal(records.total, 1);
+  assert.equal(records.items[0].category, "N");
+  const metrics = await (await fetch(api + url + "/calibration")).json();
+  assert.equal(metrics.n, 1);
+  assert.equal(metrics.agreement, 0);
+  assert.deepEqual(errors, []);
+  console.log("PASS: history, review update, backend calibration");
+}
+
+async function run() {
+  assert.ok(
+    fs.existsSync(path.join(frontend, "dist/index.html")),
+    "Build frontend first",
+  );
+  await start(
+    process.env.PYTHON || "python",
+    [
+      "-m",
+      "uvicorn",
+      "app.api.main:app",
+      "--app-dir",
+      "backend",
+      "--host",
+      "127.0.0.1",
+      "--port",
+      "18000",
+    ],
+    root,
+    env,
+    "stderr",
+    /Uvicorn running/,
+  );
+  const password = await start(
+    process.execPath,
+    ["server.mjs"],
+    frontend,
+    { ...env, MODE: "live", ROLE: "admin", REVIEWER_ID: "wp1" },
+    "stdout",
+    /單次啟動密碼 ([a-f0-9]{36})/,
+  );
+  const browser = await chromium.launch({ channel: "chrome" });
+  try {
+    await verify(browser, password);
+  } finally {
+    await browser.close();
+  }
+}
+run()
+  .catch((err) => {
+    console.error(err);
+    process.exitCode = 1;
+  })
+  .finally(async () => {
+    await Promise.all(
+      children
+        .filter((c) => c.pid && c.exitCode === null)
+        .map((c) => {
+          const done = once(c, "exit");
+          c.kill();
+          return done;
+        }),
+    );
+  });

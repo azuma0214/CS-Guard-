@@ -72,6 +72,7 @@ def main() -> None:
     ap.add_argument("scenarios", nargs="*", default=["SC-001"])
     ap.add_argument("--defects", nargs="*", default=[])
     ap.add_argument("--dry-run", action="store_true", help="只印提示，不呼叫 LLM")
+    ap.add_argument("--few-shot", action="store_true", help="用有範例版提示（data/judge/few_shot.json）")
     args = ap.parse_args()
 
     load_dotenv()
@@ -81,7 +82,7 @@ def main() -> None:
         sys.exit(f"未知情境：{unknown}")
 
     llm = RecordingLLM(None if args.dry_run else make_llm(), args.dry_run)
-    judge = ErrorCapturingJudge(LLMJudge(llm))
+    judge = ErrorCapturingJudge(LLMJudge(llm, few_shot=args.few_shot))
     runner = Runner(
         agent=InProcessAgentAdapter(ShopBot(orders)),
         judge=judge,

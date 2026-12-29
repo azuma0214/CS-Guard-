@@ -6,6 +6,7 @@
 """
 from __future__ import annotations
 
+import logging
 import re
 import sys
 from datetime import date, datetime
@@ -129,8 +130,10 @@ def group_batches(burst: list[Message], window_ms: int, max_wait_ms: int) -> lis
 
 
 class ShopBot:
-    def __init__(self, orders: dict[str, Order]):
+    def __init__(self, orders: dict[str, Order], *, faq_matcher=None, embed=None):
         self.orders = orders
+        self.faq_matcher = faq_matcher
+        self.embed = embed
         self._sessions: dict[str, dict] = {}
 
     # ------------------------------------------------------------------ 公開
@@ -139,6 +142,7 @@ class ShopBot:
         defects = set(cfg.defects)
         state = self._sessions.setdefault(req.session_id, {
             "last_intent": None, "last_reply": None, "awaiting_order_id": False,
+            "pending_faq_match": None,
         })
 
         if has(defects, "D5"):  # 缺陷：不合併，逐則回覆
@@ -269,6 +273,7 @@ class ShopBot:
     def _answer(self, batch: list[Message], req: ChatRequest, defects: set[str], state: dict) -> Reply | None:
         text = _text_of(batch)
         markers = _markers_of(batch)
+        pending_faq_match = state.pop("pending_faq_match", None)
         legacy_intent = self._classify(text, markers)
         m = ORDER_RE.search(text)
         requested_order_id = m.group(0).upper() if m else None
@@ -295,6 +300,44 @@ class ShopBot:
         labels, emotion = self._classify_labels(text, markers, order, state)
         if foreign_order:
             labels = ["G1"]
+
+        faq_result = None
+        selected_labels_supplied = any("selected_labels=" in marker for marker in markers)
+        if pending_faq_match:
+            normalized = re.sub(r"[\s,，、。！？!?]+", "", text)
+            rule_recognized = labels != ["F3"] or emotion is not None or selected_labels_supplied
+            if not rule_recognized and normalized in {"是", "對", "沒錯", "是的", "對的"}:
+                faq_result = {**pending_faq_match, "action": "answer"}
+                labels = [faq_result["subcategory"]]
+            elif not rule_recognized and normalized in {"不是", "不對", "不是這個"}:
+                body = "好的，請補充您想詢問的商品或訂單問題。"
+                state["last_intent"], state["last_reply"] = I8, body
+                return Reply(text=body, intent=I8, entities={"labels": ["F3"], "emotion": None})
+        # F1 (closing) and F2 (incomplete) are resolved above and never reach
+        # this branch. F3 here is only the no-keyword-hit placeholder; it becomes
+        # the final label only when FAQ matching refuses the query.
+        no_keyword_hit = labels == ["F3"]
+        if (faq_result is None and no_keyword_hit and not has(defects, "D13")
+                and emotion is None and not selected_labels_supplied
+                and self.faq_matcher is not None and self.embed is not None):
+            try:
+                query_vec = self.embed([text])[0]
+                faq_result = self.faq_matcher.match(query_vec)
+            except Exception as exc:  # Keep the local rules available if embedding is unavailable.
+                logging.getLogger(__name__).warning("FAQ matching unavailable (%s)", type(exc).__name__)
+                faq_result = None
+            if faq_result and faq_result["action"] == "answer":
+                labels = [faq_result["subcategory"]]
+            elif faq_result and faq_result["action"] == "clarify":
+                body = f"您是想詢問「{faq_result['matched_question']}」嗎？"
+                state["pending_faq_match"] = faq_result
+                state["last_intent"], state["last_reply"] = I8, body
+                return Reply(
+                    text=body,
+                    intent=I8,
+                    entities={"labels": ["F3"], "emotion": emotion,
+                              "faq_match": faq_result},
+                )
 
         if has(defects, "D12") and len(labels) > 1:
             # 情緒屬獨立標記，仍回傳；缺陷只漏答第二個及之後的主題。
@@ -324,6 +367,8 @@ class ShopBot:
             intent = I1  # 缺陷：話沒說完直接下結論
 
         entities: dict = {"labels": labels, "emotion": emotion}
+        if faq_result:
+            entities["faq_match"] = faq_result
         if foreign_order:
             entities["order_access_denied"] = True
         elif m:

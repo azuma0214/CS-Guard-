@@ -137,6 +137,7 @@ class GeminiLLMAdapter:
         sleep: Callable[[float], None] = time.sleep,
         clock: Callable[[], float] = time.monotonic,
         min_interval_s: float = 0.0,
+        embed_model: str = "gemini-embedding-001",
     ):
         if not api_key:
             raise LLMError("缺少 LLM_API_KEY：請在專案根目錄的 .env 設定（不可提交）")
@@ -152,6 +153,7 @@ class GeminiLLMAdapter:
         self._min_interval = max(0.0, min_interval_s)
         self._last_sent: float | None = None
         self._use_schema = True
+        self.embed_model = embed_model
 
     # ------------------------------------------------------------------ 請求
     @staticmethod
@@ -175,24 +177,24 @@ class GeminiLLMAdapter:
         if wait > 0:
             self._sleep(wait)
 
-    def _send(self, body: dict) -> httpx.Response:
+    def _send(self, body: dict, path: str | None = None) -> httpx.Response:
         self._limiter.take()  # 每一次真的送出去都算，包括重試
         self._last_sent = self._clock()
         sent_request()
         return self._client.post(
-            f"/models/{self.model}:generateContent",
+            path or f"/models/{self.model}:generateContent",
             json=body,
             headers={"x-goog-api-key": self._key},
         )
 
-    def _post(self, body: dict) -> httpx.Response:
+    def _post(self, body: dict, path: str | None = None) -> httpx.Response:
         last: Exception | None = None
         server_wait = 0.0
         for attempt in range(self._retries + 1):
             self._pace(server_wait)
             server_wait = 0.0
             try:
-                r = self._send(body)
+                r = self._send(body, path)
             except httpx.TimeoutException as e:  # 逾時：重試
                 last = e
                 continue
@@ -256,4 +258,17 @@ class GeminiLLMAdapter:
         }
 
     def embed(self, texts: list[str]) -> list[list[float]]:
-        raise NotImplementedError("Gemini embedding 尚未實作；檢索目前用關鍵字版（core/rag）")
+        """把多段文字轉成向量（用於 §5.6 FAQ 相似度）。一次最多送 100 段；每送一次算一次呼叫。"""
+        vectors: list[list[float]] = []
+        for start in range(0, len(texts), 100):
+            batch = texts[start:start + 100]
+            body = {"requests": [
+                {"model": f"models/{self.embed_model}", "content": {"parts": [{"text": t}]},
+                 "taskType": "SEMANTIC_SIMILARITY"}
+                for t in batch
+            ]}
+            r = self._post(body, f"/models/{self.embed_model}:batchEmbedContents")
+            if r.status_code != 200:
+                raise LLMError(f"Gemini embedding 失敗：HTTP {r.status_code}：{r.text[:300]}")
+            vectors.extend(e["values"] for e in r.json()["embeddings"])
+        return vectors
