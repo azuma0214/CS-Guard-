@@ -149,3 +149,17 @@ def test_reject_duplicate_signature_and_large_body(db):
     assert c.post(URL, headers=[header, header]).status_code == 401
     assert send(c, raw=b" " * (1024**2 + 1)) == 413
     assert not db.exists()
+
+
+def test_default_quota_boundaries(db):
+    received = []
+    with TestClient(
+        create_line_app(SECRET, db, received.append, clock=lambda: 500)
+    ) as c:
+        assert send(c, *(event(i) for i in range(21))) == 200
+        assert len(received) == 20
+        for user in range(14):
+            assert send(c, *(event(f"{user}-{i}", str(user)) for i in range(20))) == 200
+        assert len(received) == 300
+        assert send(c, event(999, "new")) == 200
+        assert len(received) == 300
