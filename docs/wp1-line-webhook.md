@@ -37,3 +37,5 @@ python -m uvicorn app.api.line_webhook:create_from_env --factory --app-dir backe
 4. A、B 組確認組員與展示現場的准入方式、提示「請只使用虛構訂單，勿輸入真實個資」及正式額度，再安排 HTTPS 網址、LINE Verify 和端對端驗收。目前尚未開放外網或實作參與者准入。
 
 參考 [LINE 簽章驗證](https://developers.line.biz/en/docs/messaging-api/verify-webhook-signature/) 和 [Webhook 接收與重送](https://developers.line.biz/en/docs/messaging-api/receiving-messages/)。
+
+另見 [LINE 展示部署與驗收](wp1-line-demo.md)。展示服務使用獨立入口，預設關閉。
