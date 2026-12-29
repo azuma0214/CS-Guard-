@@ -24,6 +24,7 @@ class LineMessage:
     user_key: str
     text: str = field(repr=False)
     reply_token: str = field(repr=False)
+    kind: str = "text"
 
 
 def _messages(body, secret):
@@ -43,16 +44,17 @@ def _messages(body, secret):
         if required(e, "type") != "message" or e.get("mode", "active") != "active":
             continue
         source = e["source"]
-        if (
-            required(source, "type") != "user"
-            or required(e["message"], "type") != "text"
-        ):
+        if required(source, "type") != "user":
+            continue
+        kind = required(e["message"], "type")
+        if kind not in ("text", "image", "sticker"):
             continue
         yield LineMessage(
             key("event:", required(e, "webhookEventId")),
             key("user:", required(source, "userId")),
-            required(e["message"], "text"),
+            required(e["message"], "text") if kind == "text" else "",
             required(e, "replyToken"),
+            kind,
         )
 
 
@@ -91,13 +93,15 @@ def create_line_app(
     path: Path,
     handler: Callable[[LineMessage], None] | None = None,
     *,
-    per_minute=5,
-    daily=100,
+    admit: Callable[[LineMessage], bool] | None = None,
+    lifespan=None,
+    per_minute=20,
+    daily=300,
     clock=time.time,
 ):
     if per_minute < 1 or daily < 1:
         raise ValueError("LINE limits must be positive")
-    app = FastAPI(openapi_url=None, docs_url=None, redoc_url=None)
+    app = FastAPI(lifespan=lifespan, openapi_url=None, docs_url=None, redoc_url=None)
     signing_key = secret.strip().encode()
 
     def deliver(messages):
@@ -110,6 +114,8 @@ def create_line_app(
                 "CREATE INDEX IF NOT EXISTS receipts_user ON receipts(user_key,ts)"
             )
             for msg in messages:
+                if admit is not None and not admit(msg):
+                    continue
                 if not _reserve(db, msg, clock, per_minute, daily):
                     continue
                 try:
@@ -160,6 +166,6 @@ def create_from_env():
         os.getenv("LINE_CHANNEL_SECRET", ""),
         ROOT / ("line-dry.sqlite" if dry_run else "line.sqlite"),
         (lambda msg: None) if dry_run else None,
-        per_minute=int(os.getenv("LINE_PER_USER_PER_MINUTE", "5")),
-        daily=int(os.getenv("LINE_DAILY_LIMIT", "100")),
+        per_minute=int(os.getenv("LINE_PER_USER_PER_MINUTE", "20")),
+        daily=int(os.getenv("LINE_DAILY_LIMIT", "300")),
     )

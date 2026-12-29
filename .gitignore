@@ -12,3 +12,4 @@ data/annotations/*.csv
 .llm_usage.json
 .faq_embedding_usage.json
 /artifacts/platform-acceptance/
+/deploy/line/.env.rotate
