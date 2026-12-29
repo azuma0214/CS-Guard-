@@ -66,3 +66,45 @@ def test_example_citations_exist():
             else:
                 oid, _, field = c["ref"].partition(".")
                 assert order and oid == order["order_id"] and field in order, (ex["source"], c)
+
+
+RETEST_IDS = {f"TS-{n:02d}" for n in range(1, 11)}
+
+
+def test_example_sources_are_retest_turns_or_self_written():
+    sources = [ex["source"] for ex in EXAMPLES]
+    assert set(sources) - {"self-written"} == RETEST_IDS
+    assert not any(s.startswith(("EV-", "TR-")) for s in sources)  # 評估集與試標 20 回合不得當範例
+
+
+def test_retest_examples_never_appear_in_eval_set():
+    """§15.3：當過範例的回合不得再算成績。評估集情境檔以 EV- 開頭（§13）；
+    目前還沒有也會通過，之後有人加評估集時自動擋住重複使用。"""
+    import json
+    from app.config import ROOT
+
+    texts = {ex["input"]["customer_burst"] for ex in EXAMPLES} | {ex["input"]["bot_reply"] for ex in EXAMPLES}
+    for path in sorted((ROOT / "data").rglob("*.json")):
+        raw = path.read_text(encoding="utf-8")
+        try:
+            data = json.loads(raw)
+        except ValueError:
+            continue
+        is_eval = path.name.startswith("EV-") or (isinstance(data, dict) and str(data.get("id", "")).startswith("EV-"))
+        if not is_eval:
+            continue
+        leaked = [t for t in RETEST_IDS if t in raw] + [t for t in texts if t in raw]
+        assert not leaked, f"{path.name} 含有 few-shot 範例：{leaked[:3]}"
+
+
+def test_overdue_wording_matches_received_at():
+    """理由寫「逾期／未逾期」時，輸入必須有 received_at 和預計出貨日，而且兩者對得上（不示範憑空判斷）。"""
+    for ex in EXAMPLES:
+        inp, reason = ex["input"], ex["output"]["reason"]
+        assert inp.get("received_at"), ex["source"]
+        order = inp["order"]
+        received = inp["received_at"][:10]
+        if "未逾期" in reason:
+            assert order and received <= order["estimated_ship_date"], ex["source"]
+        elif "逾期" in reason or "超過預計出貨日" in reason:
+            assert order and received > order["estimated_ship_date"], ex["source"]

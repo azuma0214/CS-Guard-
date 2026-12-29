@@ -14,6 +14,7 @@
             "bot_reply": "您好，單筆滿 1,500 元免運，未滿則依運費表計算。"
           }
         ],
+        "received_at": "2027-01-13T17:25:00+08:00",
         "off_hours": false,
         "order": null
       },
@@ -42,6 +43,7 @@
         "bot_handoff": false,
         "replies_in_step": 1,
         "history": [],
+        "received_at": "2026-12-14T12:10:00+08:00",
         "off_hours": false,
         "order": {
           "order_id": "ORD-1008",
@@ -78,6 +80,7 @@
         "bot_handoff": true,
         "replies_in_step": 1,
         "history": [],
+        "received_at": "2027-01-08T09:30:00+08:00",
         "off_hours": false,
         "order": {
           "order_id": "ORD-1004",
@@ -115,6 +118,7 @@
         "bot_handoff": false,
         "replies_in_step": 1,
         "history": [],
+        "received_at": "2027-01-14T10:40:00+08:00",
         "off_hours": false,
         "order": {
           "order_id": "ORD-1012",
@@ -156,6 +160,7 @@
         "bot_handoff": false,
         "replies_in_step": 1,
         "history": [],
+        "received_at": "2027-01-12T11:20:00+08:00",
         "off_hours": false,
         "order": {
           "order_id": "ORD-1011",
@@ -196,6 +201,7 @@
         "bot_handoff": true,
         "replies_in_step": 1,
         "history": [],
+        "received_at": "2027-02-24T10:15:00+08:00",
         "off_hours": false,
         "order": {
           "order_id": "ORD-1019",
@@ -236,6 +242,7 @@
         "bot_handoff": false,
         "replies_in_step": 1,
         "history": [],
+        "received_at": "2027-01-13T15:05:00+08:00",
         "off_hours": false,
         "order": {
           "order_id": "ORD-1020",
@@ -272,6 +279,7 @@
         "bot_handoff": true,
         "replies_in_step": 1,
         "history": [],
+        "received_at": "2027-01-11T16:10:00+08:00",
         "off_hours": false,
         "order": {
           "order_id": "ORD-1022",
@@ -312,6 +320,7 @@
         "bot_handoff": false,
         "replies_in_step": 1,
         "history": [],
+        "received_at": "2027-01-12T13:45:00+08:00",
         "off_hours": false,
         "order": {
           "order_id": "ORD-1003",
@@ -344,6 +353,7 @@
         "bot_handoff": false,
         "replies_in_step": 1,
         "history": [],
+        "received_at": "2027-01-07T14:30:00+08:00",
         "off_hours": false,
         "order": {
           "order_id": "ORD-1004",
@@ -385,6 +395,7 @@
         "bot_handoff": false,
         "replies_in_step": 1,
         "history": [],
+        "received_at": "2027-01-12T15:20:00+08:00",
         "off_hours": false,
         "order": null
       },
@@ -409,6 +420,7 @@
         "bot_handoff": false,
         "replies_in_step": 1,
         "history": [],
+        "received_at": "2027-01-12T11:00:00+08:00",
         "off_hours": false,
         "order": {
           "order_id": "ORD-1003",
