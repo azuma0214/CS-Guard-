@@ -221,6 +221,61 @@ def test_chinese_defect_quantity_is_recognized(bot):
     assert "有 2 件商品有問題" in reply.text
 
 
+def test_reported_defect_quantity_is_not_asked_again(bot):
+    reply = chat(bot, ["3 個裡面壞 1 個"], order="ORD-1004").replies[0]
+    assert "有幾件商品有問題" not in reply.text
+    assert "是哪項商品有問題" in reply.text
+    assert "照片或影片" in reply.text
+    assert reply.handoff and "很抱歉" in reply.text and "30 分鐘內" in reply.text
+
+
+def test_reported_defect_product_is_not_asked_again(bot):
+    reply = chat(bot, ["月曆有裂痕"], order="ORD-1004").replies[0]
+    assert "有幾件商品有問題" in reply.text
+    assert "是哪項商品有問題" not in reply.text
+    assert "照片或影片" in reply.text
+    assert reply.handoff and "很抱歉" in reply.text and "30 分鐘內" in reply.text
+
+
+def test_single_item_order_does_not_ask_item_or_quantity(bot):
+    reply = chat(bot, ["杯子有裂痕"], order="ORD-1002").replies[0]
+    assert "有幾件商品有問題" not in reply.text
+    assert "是哪項商品有問題" not in reply.text
+    assert "請提供瑕疵照片或影片" in reply.text
+    assert reply.handoff and "很抱歉" in reply.text and "30 分鐘內" in reply.text
+
+
+def test_attached_video_is_not_requested_again_but_missing_details_are_asked(bot):
+    reply = chat(
+        bot, ["商品有裂痕"], order="ORD-1004", markers=["瑕疵品影片"],
+    ).replies[0]
+    assert "有幾件商品有問題" in reply.text
+    assert "是哪項商品有問題" in reply.text
+    assert "已收到您附的照片或影片" in reply.text
+    assert "請提供瑕疵照片或影片" not in reply.text
+    assert reply.handoff and "很抱歉" in reply.text and "30 分鐘內" in reply.text
+
+
+@pytest.mark.parametrize("text", [
+    "這個材質容易壞嗎",
+    "你們客服態度很壞",
+    "寄送會不會弄壞",
+    "我有兩個問題想問",
+    "請問有3件現貨嗎",
+    "我有兩件想取消",
+])
+def test_general_use_of_bad_does_not_trigger_defect_report(bot, text):
+    reply = chat(bot, [text], order="ORD-1004").replies[0]
+    assert not any(label.startswith("B") for label in reply.entities["labels"])
+
+
+def test_broken_with_quantity_triggers_defect_report(bot):
+    reply = chat(bot, ["壞 1 個"], order="ORD-1004").replies[0]
+    assert any(label.startswith("B") for label in reply.entities["labels"])
+    assert "已記錄您反映有 1 件商品有問題" in reply.text
+    assert "是哪項商品有問題" in reply.text
+
+
 def test_good_thanks_is_recognized_as_closing(bot):
     session_id = "closing-test"
     req = ChatRequest(
