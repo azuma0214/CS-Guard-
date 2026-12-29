@@ -1,0 +1,12 @@
+{$LINE_DOMAIN} {
+    @webhook {
+        method POST
+        path /line/webhook
+    }
+    handle @webhook {
+        reverse_proxy webhook:18001
+    }
+    handle {
+        respond 404
+    }
+}

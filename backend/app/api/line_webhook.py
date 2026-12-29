@@ -91,6 +91,7 @@ def create_line_app(
     path: Path,
     handler: Callable[[LineMessage], None] | None = None,
     *,
+    admit: Callable[[LineMessage], bool] | None = None,
     per_minute=5,
     daily=100,
     clock=time.time,
@@ -110,6 +111,8 @@ def create_line_app(
                 "CREATE INDEX IF NOT EXISTS receipts_user ON receipts(user_key,ts)"
             )
             for msg in messages:
+                if admit is not None and not admit(msg):
+                    continue
                 if not _reserve(db, msg, clock, per_minute, daily):
                     continue
                 try:

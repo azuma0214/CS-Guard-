@@ -1,0 +1,39 @@
+name: csguard-line
+services:
+  webhook:
+    build: .
+    command: ["python", "-m", "uvicorn", "app.api.line_shopbot:create_from_env", "--factory", "--host", "0.0.0.0", "--port", "18001", "--workers", "1", "--no-access-log"]
+    environment:
+      LINE_LIVE: "${LINE_LIVE:-0}"
+      LINE_DRY_RUN: "${LINE_DRY_RUN:-0}"
+      LINE_CHANNEL_SECRET: "${LINE_CHANNEL_SECRET:?missing channel secret}"
+      LINE_CHANNEL_ACCESS_TOKEN: "${LINE_CHANNEL_ACCESS_TOKEN:?missing token}"
+      LINE_DEMO_INVITE: "${LINE_DEMO_INVITE:?missing invite}"
+      LINE_DAILY_LIMIT: "${LINE_DAILY_LIMIT:-100}"
+      LINE_PER_USER_PER_MINUTE: "${LINE_PER_USER_PER_MINUTE:-5}"
+      LINE_STATE_DIR: /srv/state
+    volumes:
+      - line_state:/srv/state
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 18001), 2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 6
+  edge:
+    image: caddy:2-alpine
+    depends_on:
+      webhook:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      LINE_DOMAIN: "${LINE_DOMAIN:?missing hostname}"
+    volumes:
+      - ./deploy/line/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+volumes:
+  line_state:
+  caddy_data:
+  caddy_config:
