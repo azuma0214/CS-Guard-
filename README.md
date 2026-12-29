@@ -1,9 +1,9 @@
 # CS-Guard
 
 電商客服 AI 上線前稽核平台（專案預購型電商）。
-本倉庫是專案骨架：**全 Mock 就能從情境跑到判定**，各角色把自己的 Mock 換成真實實作即可。
+可在本機用規則考官跑完情境、報告與人工覆核。參見 [WP1 瀏覽器驗收和跨組交接](docs/wp1-phase4.md)。
 
-文件：`docs/CS-Guard-spec.md`（規格書）、`docs/CS-Guard-architecture.md`（架構與分工）、`docs/annotation-guide.md`（標註準則 v0）。
+文件：`docs/CS-Guard-spec.md`（規格書）、`docs/CS-Guard-architecture.md`（架構與分工）、`docs/annotation-guide.md`（標註準則）。
 
 ## 批次評估與 CSV 匯出
 
@@ -63,7 +63,7 @@ API 文件：啟動後開 `http://localhost:8000/docs`。
 - 開啟 [API 文件](http://127.0.0.1:18000/docs)。ShopBot 僅在 Compose 網路提供服務，健康檢查通過後 API 才會啟動。
 - Compose 固定使用內部 ShopBot 與獨立的 SQLite 磁碟區 `state`，不會沿用本機的資料庫與 Agent 網址。
 - 用 `docker compose ps` 看狀態，`docker compose logs --tail 80` 查錯。用 `docker compose down` 停止並保留資料，請勿加 `-v`，以免刪除資料。
-- A 分支推送、main 推送或 PR 會執行測試及容器驗證。CI 使用臨時金鑰，完成後清除 CI 專用磁碟區。
+- 推送至 main、feature/wp1-platform-integration、feature/wp1-platform-acceptance 或建立及更新 PR 時，會執行測試及容器驗證。CI 使用臨時金鑰，完成後清除 CI 專用磁碟區。
 
 已在 PowerShell 載入相同金鑰並備妥 Python 時，可選擇執行以下驗證。會使用兩次批次額度，並重建 API，請先等其他工作完成。
 
@@ -173,20 +173,20 @@ SQLite 路徑相對於專案根目錄。直接啟動時請明確設定環境變�
 訂單與政策仍從原本的 JSON 載入。設為 memory 可切回記憶體，切換不會搬移先前資料。
 容器重建前需另外掛載資料庫所在目錄，避免資料隨容器移除。
 
-## 已經是真的、與還是 Mock 的
+## 平台元件與驗證方式
 
 | 部分 | 狀態 | 接手 |
 |---|---|---|
 | 契約模型（`backend/app/models`） | 真的；輸出到 `contracts/` | 全員 |
 | Runner、Reporter、API 路由 | 同步或背景執行，可選記憶體或 SQLite | A |
-| ShopBot-Mock（缺陷 D1 至 D9、訊息緩衝） | 真的；意圖判斷是關鍵字規則 | B |
-| 模擬客戶 | 腳本式；LLM 變體產生器還沒做 | B |
-| 政策檢索 | **關鍵字版基準線**；向量檢索還沒做 | C |
-| 評審 | **規則式基準線**（會讀標準答案）；`LLMJudge` 只有骨架，沒接真實 LLM | C |
-| LLMAdapter | 只有 Mock | C |
+| ShopBot | 先套用規則，符合條件時才比對 FAQ。可用程序內或 HTTP 模式 | B |
+| 模擬客戶 | 依腳本送出訊息批 | B |
+| 政策檢索 | Runner 目前使用 KeywordRetriever。FAQ 向量只用於 ShopBot 分類 | C、A |
+| 評審 | rule、mock、llm 三種模式，支援政策、訂單及應對規範引用 | C、A |
+| LLMAdapter | Mock 與 Gemini，請從判定版本及用量確認實際使用的模式 | C |
 | StorageAdapter | 記憶體與 SQLite | A |
-| 前端 | 還沒開始 | D |
-| 資料 | 22 條政策、10 筆訂單、20 個情境，皆為種子 | E |
+| 前端 | 模擬、內部 live、公開報告與獨立盲標代理。校準統計目前由後端提供 | D |
+| 資料 | 公開情境、訂單、政策及 FAQ，私人評估題另行保管 | E |
 
 > **不要把 `run_injection.py` 的 100% 偵測率當成系統成效。**
 > 規則式評審會讀情境的 expected，等於看過答案。它的用途是證明流程通、缺陷行為正確。
@@ -199,7 +199,7 @@ SQLite 路徑相對於專案根目錄。直接啟動時請明確設定環境變�
 | `backend/app/api`、`core/runner.py`、`core/reporter.py`、`adapters/storage`、`docker-compose.yml`、`.github` | A |
 | `shopbot/`、`core/simulator.py`、`adapters/agent` | B |
 | `core/judge.py`、`core/rag/`、`adapters/llm` | C |
-| `frontend/`（尚未建立） | D |
+| `frontend/` | D |
 | `data/` | E |
 | `eval/`、`tests/`、`docs/` | F |
 | `contracts/`、`backend/app/models` | 全員（改動需全員同意） |
@@ -236,8 +236,6 @@ SQLite 路徑相對於專案根目錄。直接啟動時請明確設定環境變�
 - `Scenario` 新增 `channel`（chat、form、email）、`received_at`、`selected_labels`。
 - `Order` 新增 `defective_qty`；`Annotation` 新增 `labels`、`emotion`；`ChatContext` 新增 `channel`、`received_at`。
 - 風險類別新增 R8 越界回覆、R9 複合需求漏答。
-- 規格 v0.7 已定、程式或資料還沒跟上的清單，見規格書 §16.4。
-- 尚未做：ShopBot 的新分類行為與 D10 至 D16、SC-019 至 SC-033 的種子情境、評審依應對規範評分。
 
 ### WP1 平台離線驗收
 
@@ -256,4 +254,4 @@ python scripts/platform_acceptance.py
 | A-03 隔離 | 檢查受保護的盲標分頁，標註前後與重啟後內容一致。金鑰輪替後舊憑證及盲標代碼失效。 |
 | A-04 中斷 | 獨立子程序在一批執行、一批排隊時異常退出。重啟標記 interrupted，不自動重跑。驗證已完成批次、再次接單與 SQLite 完整性。 |
 
-使用暫存 SQLite、程序內 ShopBot 和 FastAPI TestClient。效能採 mock，其餘採 rule。這些結果不代表真實模型準確度、併發吞吐量或瀏覽器延遲。盲標代理角色授權需由 D 組另驗，Docker 重建測試由 compose 工作執行。CI 將四項測試分到 platform-acceptance 工作，摘要與下載檔保留於 Actions，下載檔設定保留 14 天。
+使用暫存 SQLite、程序內 ShopBot 和 FastAPI TestClient。效能採 mock，其餘採 rule。這些結果不代表真實模型準確度、併發吞吐量或瀏覽器延遲。獨立盲標與前端代理另由 wp1-browser 工作驗證，Docker 重建測試由 compose 工作執行。CI 將四項測試分到 platform-acceptance 工作，摘要與下載檔保留於 Actions，下載檔設定保留 14 天。

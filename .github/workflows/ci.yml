@@ -17,8 +17,41 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
+      - name: WP1 Python lint
+        run: |
+          python -m pip install ruff==0.11.12
+          python -m ruff check --select E9,F backend/app/api backend/app/adapters/storage backend/app/core/runner.py backend/app/core/reporter.py scripts/platform_acceptance.py tests/test_platform_acceptance.py tests/test_wp1_calibration.py
       - name: 測試（含契約同步檢查與全 Mock 端到端）
         run: python -m pytest -q --ignore=tests/test_platform_acceptance.py
+
+  wp1-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CSGUARD_TESTING: "1"
+      CSGUARD_JUDGE_MODE: rule
+      LLM_PROVIDER: mock
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: python -m pip install -r requirements.txt
+      - name: Build frontend and test proxy roles
+        working-directory: frontend
+        run: |
+          npm ci
+          npm install --prefix "$RUNNER_TEMP/wp1" --no-save playwright@1.56.1
+          npm test
+          npm run build
+      - name: Check browser workflow and blind isolation with local FastAPI
+        run: |
+          export NODE_PATH="$RUNNER_TEMP/wp1/node_modules"
+          node scripts/wp1_live.cjs
+          node frontend/blind/test.cjs
 
   platform-acceptance:
     runs-on: ubuntu-latest
