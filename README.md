@@ -255,3 +255,5 @@ python scripts/platform_acceptance.py
 | A-04 中斷 | 獨立子程序在一批執行、一批排隊時異常退出。重啟標記 interrupted，不自動重跑。驗證已完成批次、再次接單與 SQLite 完整性。 |
 
 使用暫存 SQLite、程序內 ShopBot 和 FastAPI TestClient。效能採 mock，其餘採 rule。這些結果不代表真實模型準確度、併發吞吐量或瀏覽器延遲。獨立盲標與前端代理另由 wp1-browser 工作驗證，Docker 重建測試由 compose 工作執行。CI 將四項測試分到 platform-acceptance 工作，摘要與下載檔保留於 Actions，下載檔設定保留 14 天。
+
+[LINE Webhook 本機驗收與 A、B 組交接](docs/wp1-line-webhook.md)
