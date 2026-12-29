@@ -131,7 +131,8 @@ SQLite 的 api_usage 只記時間、操作和情境數，跨程序共用，下�
 - `rule` 讀取題目的預期答案，僅供流程驗證。
 - `mock` 使用離線固定輸出，判定為待覆核，版本為 `mock-llm-v1`。此模式不呼叫外部服務。
 - `llm` 在 API 啟動時呼叫 `make_llm()`。使用 Gemini 時設定 `CSGUARD_JUDGE_MODE=llm`、`LLM_PROVIDER=gemini`、`LLM_MODEL`、`LLM_API_KEY`、`LLM_DAILY_CALL_LIMIT`（每日請求數，含重試，依美國太平洋時間的日期重算）和 `LLM_MIN_INTERVAL_SECONDS`（免費方案每分鐘 5 次，設 13）。缺少模型或金鑰時，執行端點回傳 503 `judge_unavailable`。供應商留空或設為 mock 時只使用離線模擬，判定版本標為 `mock-llm-v1`。
-- Docker Compose 從本機 .env 傳入設定，只提供給 API 容器。重建請執行 `docker compose up -d --build`。映像檔包含考官讀取的 `docs/CS-Guard-spec.md`，每日用量存於持久化的 `/srv/state/.llm_usage.json`。
+- ShopBot FAQ embedding 使用獨立 Gemini adapter，需設定 `LLM_PROVIDER=gemini`、`LLM_API_KEY`、`LLM_EMBED_DAILY_CALL_LIMIT`、`LLM_EMBED_MODEL`（需與 `data/faq/vectors.json` 相同，預設 `gemini-embedding-001`）。embedding 有獨立每日額度檔 `.faq_embedding_usage.json`，不使用考官的 13 秒間隔、不重試；連線或服務失敗時回到原本 ShopBot 回覆。`LLM_EMBED_TIMEOUT_SECONDS` 可調單次請求逾時，預設 8 秒。
+- Docker Compose 從本機 .env 將評審與 FAQ embedding 設定分別傳給 API、ShopBot 容器。重建請執行 `docker compose up -d --build`。映像檔包含考官讀取的 `docs/CS-Guard-spec.md`；兩種呼叫的每日用量各自存於持久化 state volume。
 - 平台每個回合只呼叫一次 Adapter。逾時、HTTP 429 及伺服器錯誤由 Gemini Adapter 負責重試，平台不另行重送。無法解析的評審輸出交人工覆核。
 
 評審例外會保留對話及檢索紀錄。請用 `turn_id` 關聯 turns 與 verdicts，兩個陣列可能長度不同。
