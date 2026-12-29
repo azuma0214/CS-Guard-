@@ -56,6 +56,7 @@ jobs:
           echo "::add-mask::$CSGUARD_API_KEY"
           docker compose config --quiet
           docker compose up --build -d --wait --wait-timeout 120
+          docker compose exec -T shopbot python - < scripts/smoke_faq_image.py
           docker compose exec -T api python -c 'from app.core.playbook import load_playbook; assert load_playbook()'
           run_id="$(python scripts/smoke_compose.py)"
           test -n "$run_id"

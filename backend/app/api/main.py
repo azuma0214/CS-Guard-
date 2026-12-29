@@ -35,6 +35,7 @@ from eval.evaluation import Evaluation, evaluate_run  # noqa: E402
 from eval.export_csv import export_csv  # noqa: E402
 from eval.metrics import calibration  # noqa: E402
 from shopbot.engine import ShopBot  # noqa: E402
+from shopbot.faq_runtime import build_faq_runtime  # noqa: E402
 
 
 def create_app() -> FastAPI:
@@ -42,6 +43,7 @@ def create_app() -> FastAPI:
     if mode not in {"rule", "mock", "llm"}:
         raise ValueError("CSGUARD_JUDGE_MODE must be rule, mock or llm")
     llm_judge = None
+    adapter = None
     if mode == "llm":
         try:
             adapter = make_llm()
@@ -71,10 +73,11 @@ def create_app() -> FastAPI:
         503: {"description": "Server key not configured. Read only."},
     }
     base_url = os.environ.get("AGENT_BASE_URL")
-    agent = (
-        HttpAgentAdapter(base_url, timeout_s=positive_limit("CSGUARD_AGENT_TIMEOUT_SECONDS", 30))
-        if base_url else InProcessAgentAdapter(ShopBot(orders))
-    )
+    if base_url:
+        agent = HttpAgentAdapter(base_url, timeout_s=positive_limit("CSGUARD_AGENT_TIMEOUT_SECONDS", 30))
+    else:
+        faq_matcher, faq_embed = build_faq_runtime()
+        agent = InProcessAgentAdapter(ShopBot(orders, faq_matcher=faq_matcher, embed=faq_embed))
     catalog = ScenarioCatalog(seeds, storage, guard)
     retriever = KeywordRetriever(policies)
 

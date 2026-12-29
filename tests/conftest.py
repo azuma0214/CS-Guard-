@@ -1,6 +1,11 @@
+import os
 import secrets
 
 import pytest
+
+
+# Application tests must never construct a real embedding client from a developer's .env.
+os.environ["CSGUARD_TESTING"] = "1"
 
 
 @pytest.fixture

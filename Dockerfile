@@ -8,6 +8,7 @@ COPY backend/ backend/
 COPY shopbot/ shopbot/
 COPY eval/ eval/
 COPY data/orders/ data/orders/
+COPY data/faq/faq.json data/faq/thresholds.json data/faq/vectors.json data/faq/
 COPY data/policies/ data/policies/
 COPY data/scenarios/ data/scenarios/
 USER 10001:10001
