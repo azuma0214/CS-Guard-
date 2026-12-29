@@ -981,6 +981,25 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "LineSelection": {
+        "additionalProperties": false,
+        "properties": {
+          "defect": {
+            "enum": [
+              "off",
+              "D9",
+              "D1"
+            ],
+            "title": "Defect",
+            "type": "string"
+          }
+        },
+        "required": [
+          "defect"
+        ],
+        "title": "LineSelection",
+        "type": "object"
+      },
       "Message": {
         "properties": {
           "marker": {
@@ -2226,6 +2245,122 @@
           }
         },
         "summary": "Health"
+      }
+    },
+    "/line/reviews": {
+      "get": {
+        "operationId": "line_reviews_line_reviews_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Line-Admin-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Line-Admin-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Line Reviews Line Reviews Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "CSGuardKey": []
+          }
+        ],
+        "summary": "Line Reviews"
+      }
+    },
+    "/line/settings": {
+      "post": {
+        "operationId": "line_settings_line_settings_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Line-Admin-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Line-Admin-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LineSelection"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Line Settings Line Settings Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "CSGuardKey": []
+          }
+        ],
+        "summary": "Line Settings"
       }
     },
     "/runs": {

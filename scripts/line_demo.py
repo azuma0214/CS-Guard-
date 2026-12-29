@@ -26,7 +26,7 @@ def init(path):
         f.write(
             "NGROK_AUTHTOKEN=\nLINE_CHANNEL_SECRET=\nLINE_CHANNEL_ACCESS_TOKEN=\n"
             f"{INVITE}={secrets.token_urlsafe(18)}\n"
-            "LINE_PER_USER_PER_MINUTE=20\nLINE_DAILY_LIMIT=300\n"
+            "LINE_PER_USER_PER_MINUTE=20\nLINE_DAILY_LIMIT=300\nLINE_SCORE_DAILY_LIMIT=100\n"
         )
 
 
@@ -160,6 +160,7 @@ def main():
         values[INVITE],
         FOLDER / "line-live.sqlite",
         mode=mode,
+        score_limit=int(values.get("LINE_SCORE_DAILY_LIMIT", "100")),
         per_minute=int(values["LINE_PER_USER_PER_MINUTE"]),
         daily=int(values["LINE_DAILY_LIMIT"]),
     )

@@ -4,7 +4,9 @@ import asyncio
 import hmac
 import logging
 import os
+import secrets
 from contextlib import asynccontextmanager
+from datetime import datetime
 from pathlib import Path
 from threading import Lock
 
@@ -15,7 +17,8 @@ from starlette.concurrency import run_in_threadpool
 from app.adapters.llm.factory import load_dotenv
 from app.api.line_webhook import create_line_app
 from app.config import load_orders
-from app.models import ChatRequest, Message
+from app.core.line_review import TAIPEI, Exchange, LineReview
+from app.models import BotConfig, ChatContext, ChatRequest, Message
 
 NOTICE = "請只使用虛構訂單，勿輸入真實個資。"
 WELCOME = "通關成功！" + NOTICE
@@ -30,7 +33,17 @@ def _convert(msg):
 
 
 def build(
-    secret, token, invite, path, *, mode="stub", transport=None, delay=3.0, **limits
+    secret,
+    token,
+    invite,
+    path,
+    *,
+    mode="stub",
+    transport=None,
+    delay=3.0,
+    review=None,
+    score_limit=100,
+    **limits,
 ):
     if not secret.strip() or not token.strip() or len(invite.strip()) < 16:
         raise ValueError("Missing LINE credentials or invalid demo invite")
@@ -39,12 +52,17 @@ def build(
     if mode == "shopbot":
         from shopbot.engine import ShopBot
 
-        bot = ShopBot(load_orders())
+        orders = load_orders()
+        review = review or LineReview(
+            Path(path).with_name("line-review.sqlite"), score_limit
+        )
+        sessions = {}
     members = set()
     join_lock = Lock()
     pending = {}
     tasks = set()
     session_locks = {}
+    scoring_locks = {}
 
     def is_invite(msg):
         return msg.kind == "text" and hmac.compare_digest(
@@ -66,52 +84,91 @@ def build(
             )
             response.raise_for_status()
 
-    def answer(user, burst, reply_token):
-        if all(msg.kind == "sticker" for msg in burst):
+    def answer(user, burst, state):
+        # A generation boundary invalidates old queued messages even after switching back.
+        if state != review.state():
             return
-        # The adapter has already grouped this turn. Keep all relative offsets at zero.
-        result = bot.chat(
-            ChatRequest(session_id=user, burst=[_convert(msg) for msg in burst])
-        )
-        text = "\n".join(r.text.strip() for r in result.replies if r.text.strip())
+        generation, defect = state
+        if user not in sessions or sessions[user][0] != generation:
+            sessions[user] = (
+                generation,
+                "LINE-" + secrets.token_hex(6),
+                ShopBot(orders),
+            )
+        _, code, bot = sessions[user]
+        stamp = datetime.fromtimestamp(burst[-1].received_ms / 1000, TAIPEI).isoformat()
+        messages = [_convert(msg) for msg in burst]
+        replies = []
+        if not all(msg.kind == "sticker" for msg in burst):
+            replies = bot.chat(
+                ChatRequest(
+                    session_id=code,
+                    burst=messages,
+                    config=BotConfig(defects=[] if defect == "off" else [defect]),
+                    context=ChatContext(received_at=stamp),
+                )
+            ).replies
+        text = "\n".join(r.text.strip() for r in replies if r.text.strip())[:2400]
+        if review.state() != state:
+            return
         if text:
-            send(reply_token, text[:2400])
+            send(burst[-1].reply_token, text)
+        question = "\n".join(
+            msg.text if msg.kind == "text" else f"[{msg.kind}]" for msg in burst
+        )
+        return code, Exchange(question, text, stamp, any(r.handoff for r in replies))
 
-    async def flush(user, burst):
+    async def flush(user, burst, state):
         async with session_locks.setdefault(user, asyncio.Lock()):
             try:
-                await run_in_threadpool(answer, user, burst, burst[-1].reply_token)
+                result = await run_in_threadpool(answer, user, burst, state)
             except Exception:
-                # Already acknowledged. No retry with a possibly consumed replyToken.
                 logging.getLogger(__name__).warning("LINE batch delivery failed")
+                return
+        # Never hold the reply lock while grading. Keep history ordered per conversation.
+        if result:
+            code, turn = result
+            async with scoring_locks.setdefault(code, asyncio.Lock()):
+                try:
+                    await run_in_threadpool(review.record, code, state, turn)
+                except Exception:
+                    logging.getLogger(__name__).warning("LINE review storage failed")
 
     def due(user):
-        _, burst = pending.pop(user)
-        task = asyncio.create_task(flush(user, burst))
+        _, burst, state = pending.pop(user)
+        task = asyncio.create_task(flush(user, burst, state))
         tasks.add(task)
         task.add_done_callback(tasks.discard)
 
-    def enqueue(msg):
-        # Only the ASGI event loop owns timers and pending lists.
+    def enqueue(msg, state):
         user = msg.user_key
-        timer, burst = pending.get(user, (None, []))
+        timer, burst, old = pending.get(user, (None, [], state))
         if timer:
             timer.cancel()
+        if old != state:
+            burst = []
         burst.append(msg)
-        pending[user] = (asyncio.get_running_loop().call_later(delay, due, user), burst)
+        pending[user] = (
+            asyncio.get_running_loop().call_later(delay, due, user),
+            burst,
+            state,
+        )
 
     @asynccontextmanager
     async def lifespan(app):
         try:
             yield
         finally:
-            for timer, _ in pending.values():
+            for timer, _, _ in pending.values():
                 timer.cancel()
             pending.clear()
             if tasks:
                 await asyncio.gather(*tasks)
             members.clear()
             session_locks.clear()
+            scoring_locks.clear()
+            if mode == "shopbot":
+                sessions.clear()
 
     def reply(msg):
         if is_invite(msg):
@@ -123,7 +180,7 @@ def build(
             if msg.kind != "sticker":
                 send(msg.reply_token, STUB)
         else:
-            from_thread.run_sync(enqueue, msg)
+            from_thread.run_sync(enqueue, msg, review.state())
 
     return create_line_app(
         secret, path, reply, admit=admit, lifespan=lifespan, **limits
@@ -140,6 +197,7 @@ def create_from_env():
         os.getenv("LINE_DEMO_INVITE", "").strip(),
         Path(os.getenv("LINE_STATE_DIR", ".")) / "line-live.sqlite",
         mode="shopbot",
+        score_limit=int(os.getenv("LINE_SCORE_DAILY_LIMIT", "100")),
         daily=int(os.getenv("LINE_DAILY_LIMIT", "300")),
         per_minute=int(os.getenv("LINE_PER_USER_PER_MINUTE", "20")),
     )

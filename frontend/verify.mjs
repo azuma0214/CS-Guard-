@@ -6,6 +6,8 @@ const seen = [];
 let lastReview;
 const mock = createServer((req, res) => {
   seen.push([req.url, req.headers["x-api-key"]]);
+  if(req.url.startsWith("/line/"))return res.writeHead(200).end(JSON.stringify({admin:req.headers["x-line-admin-key"]==="fake-admin"}));
+  assert.equal(req.headers["x-line-admin-key"],undefined);
   if (req.method === "PUT" && req.headers["if-match"] === '"old"')
     return res.writeHead(412).end('{"detail":"stale"}');
   if (req.url === "/annotations" && req.method === "POST") {
@@ -31,6 +33,7 @@ async function test(MODE, ROLE, REVIEWER_ID = "d1") {
     env: {
       ...process.env,
       MODE,
+      LINE_ADMIN_KEY:"fake-admin",
       ROLE,
       REVIEWER_ID,
       PUBLIC_RUN_IDS: "ok",
@@ -60,6 +63,7 @@ async function test(MODE, ROLE, REVIEWER_ID = "d1") {
     const mark = (category = "R2", turn_id = "T-1") =>
       call("/annotations", "POST", { turn_id, category, note: "確認", annotator: "spoof" });
     if (MODE === "public") {
+      assert.equal((await call("/line/reviews")).status,403);
       assert.equal((await mark()).status, 403);
       assert.equal((await post()).status, 403);
       assert.equal((await call("/turns/T-1")).status, 403);
@@ -72,6 +76,9 @@ async function test(MODE, ROLE, REVIEWER_ID = "d1") {
     assert.equal((await call("/runs")).status, 401);
     headers.Authorization =
       "Basic " + Buffer.from("D:" + pass).toString("base64");
+    headers["X-Line-Admin-Key"]="fake-admin";
+    assert.equal((await (await call("/line/reviews")).json()).admin, ROLE==="admin");
+    assert.equal((await call("/line/settings","POST",{defect:"D9"})).status,ROLE==="admin"?200:403);
     if (!REVIEWER_ID || ROLE === "viewer" || ROLE === "editor") {
       assert.equal((await mark()).status, 403);
       if (ROLE !== "viewer") return;

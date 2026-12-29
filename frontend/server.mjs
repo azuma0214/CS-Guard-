@@ -22,6 +22,7 @@ if (
   throw Error("Invalid mode or role");
 const write = live && !!key && ["editor", "admin"].includes(role),
   review = live && !!key && ["reviewer", "admin"].includes(role);
+const lineAdmin = live && !!key && role === "admin" && !!env.LINE_ADMIN_KEY && env.LINE_ADMIN_KEY !== key;
 const reviewer = review && env.REVIEWER_ID?.trim()
   ? "review:" + env.REVIEWER_ID.trim()
   : null;
@@ -59,6 +60,7 @@ app.get("/api/config", (req, res) =>
     write,
     review,
     reviewer,
+    lineAdmin,
     internal: live && !!key,
     fixtures: mode === "demo" ? fixtures : undefined,
   }),
@@ -75,15 +77,19 @@ app.use("/api", express.json({ limit: "1mb" }), async (req, res) => {
     ann = /^\/runs\/[\w-]+\/annotations$/.test(path),
     turn = /^\/turns\/[\w-]+$/.test(path);
   const marking = method === "POST" && path === "/annotations";
+  const lineRead = method === "GET" && path === "/line/reviews";
+  const lineWrite = method === "POST" && path === "/line/settings";
+  if ((lineRead && (!live || !key)) || (lineWrite && !lineAdmin))
+    return res.sendStatus(403);
   const allowed =
     method === "GET"
-      ? history ||
+      ? lineRead || history ||
         ann ||
         turn ||
         report ||
         /^\/(health|scenarios(\/SC-[\w-]+)?|runs\/[\w-]+)$/.test(path)
       : method === "POST"
-        ? marking || path === "/scenarios" || req.url === "/runs?background=true"
+        ? lineWrite || marking || path === "/scenarios" || req.url === "/runs?background=true"
         : method === "PUT" && /^\/scenarios\/SC-[\w-]+$/.test(path);
   if (!allowed) return res.sendStatus(404);
   if (
@@ -115,7 +121,8 @@ app.use("/api", express.json({ limit: "1mb" }), async (req, res) => {
     req.body = { turn_id, category, note, annotator: reviewer };
   }
   const headers = { Accept: "application/json" };
-  if (writing || ann || history || turn) headers["X-API-Key"] = key;
+  if ((lineRead || lineWrite) && lineAdmin) headers["X-Line-Admin-Key"] = env.LINE_ADMIN_KEY;
+  if (lineRead || writing || ann || history || turn) headers["X-API-Key"] = key;
   if (writing) headers["Content-Type"] = "application/json";
   if (method === "PUT") headers["If-Match"] = req.headers["if-match"];
   const target = new URL("http://127.0.0.1:18000" + path);

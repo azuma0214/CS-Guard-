@@ -25,6 +25,7 @@ class LineMessage:
     text: str = field(repr=False)
     reply_token: str = field(repr=False)
     kind: str = "text"
+    received_ms: int = 0
 
 
 def _messages(body, secret):
@@ -49,12 +50,16 @@ def _messages(body, secret):
         kind = required(e["message"], "type")
         if kind not in ("text", "image", "sticker"):
             continue
+        stamp = e.get("timestamp", int(time.time() * 1000))
+        if type(stamp) is not int or not 0 < stamp < 4102444800000:
+            raise ValueError
         yield LineMessage(
             key("event:", required(e, "webhookEventId")),
             key("user:", required(source, "userId")),
             required(e["message"], "text") if kind == "text" else "",
             required(e, "replyToken"),
             kind,
+            stamp,
         )
 
 

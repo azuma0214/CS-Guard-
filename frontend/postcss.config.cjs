@@ -1,1 +1,1 @@
-module.exports={plugins:{tailwindcss:{content:['./app.tsx','./panels.tsx','./Review.tsx']},autoprefixer:{}}}
+module.exports={plugins:{tailwindcss:{content:['./app.tsx','./LineMonitor.tsx','./panels.tsx','./Review.tsx']},autoprefixer:{}}}

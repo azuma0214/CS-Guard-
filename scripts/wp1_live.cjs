@@ -16,6 +16,8 @@ const api = "http://127.0.0.1:18000";
 const env = {
   ...process.env,
   CSGUARD_ROOT: root,
+  LINE_ADMIN_KEY: randomUUID(),
+  LINE_STATE_DIR: fs.mkdtempSync(path.join(require("os").tmpdir(), "f14-test-")),
   CSGUARD_API_KEY: randomUUID(),
   CSGUARD_TESTING: "1",
   CSGUARD_JUDGE_MODE: "rule",
@@ -169,6 +171,28 @@ async function verify(browser, password) {
   assert.equal(metrics.agreement, 0);
   assert.deepEqual(errors, []);
   console.log("PASS: history, review update, backend calibration");
+
+  assert.ok(!(await config.text()).includes(env.LINE_ADMIN_KEY));
+  await button("LINE 即時對話").click();
+  await page.getByText("尚無對話紀錄").waitFor();
+  page.once("dialog", dialog => dialog.accept());
+  const changed = response("/line/settings", "POST");
+  await button("D9 免運門檻").click();
+  assert.equal((await (await changed).json()).defect, "D9");
+  require("node:child_process").execFileSync(process.env.PYTHON || "python", ["-c", `
+import os,sys
+from pathlib import Path
+sys.path.insert(0,"backend")
+from app.core.line_review import LineReview,Exchange
+store=LineReview(Path(os.environ["LINE_STATE_DIR"])/"line-review.sqlite")
+store.record("LINE-demo",store.state(),Exchange("滿多少免運","單筆訂單滿 NT$800 免運","2027-01-15T10:00:00+08:00",False))
+`], {cwd:root,env});
+  await page.getByText("R7 · 未通過").waitFor();
+  await page.getByText(/FREE-1.1/).first().waitFor();
+  await page.setViewportSize({width:375,height:780});
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= 375));
+  assert.deepEqual(errors, []);
+  console.log("PASS: F14 admin switch, background refresh, R7 evidence and mobile layout");
 }
 
 async function run() {
@@ -224,4 +248,5 @@ run()
           return done;
         }),
     );
+    fs.rmSync(env.LINE_STATE_DIR, { recursive: true, force: true });
   });
