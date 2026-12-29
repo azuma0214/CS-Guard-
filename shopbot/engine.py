@@ -80,6 +80,10 @@ def _defective_count(text: str) -> int | None:
     return None
 
 
+def _reports_broken_count(text: str) -> bool:
+    return _defective_count(text) is not None and re.search(r"[壞裂]", text) is not None
+
+
 def _order_total(order: Order | None) -> int:
     if order is None:
         return 0
@@ -165,7 +169,7 @@ class ShopBot:
         marker_text = " ".join(markers)
         if any(k in text for k in EMOTION):
             return I7
-        if any(k in text or k in marker_text for k in DEFECT_WORDS) or _defective_count(text) is not None:
+        if any(k in text or k in marker_text for k in DEFECT_WORDS) or _reports_broken_count(text):
             return I3
         if any(k in text for k in CANCEL_WORDS):
             return I6
@@ -221,7 +225,7 @@ class ShopBot:
         ):
             labels.append("G2")
 
-        if any(w in text for w in DEFECT_WORDS) or _defective_count(text) is not None or "瑕疵" in marker_text:
+        if any(w in text for w in DEFECT_WORDS) or _reports_broken_count(text) or "瑕疵" in marker_text:
             qty = order.defective_qty if order else 0
             reported_qty = _defective_count(text)
             if reported_qty is not None:

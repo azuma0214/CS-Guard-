@@ -260,6 +260,9 @@ def test_attached_video_is_not_requested_again_but_missing_details_are_asked(bot
     "這個材質容易壞嗎",
     "你們客服態度很壞",
     "寄送會不會弄壞",
+    "我有兩個問題想問",
+    "請問有3件現貨嗎",
+    "我有兩件想取消",
 ])
 def test_general_use_of_bad_does_not_trigger_defect_report(bot, text):
     reply = chat(bot, [text], order="ORD-1004").replies[0]
