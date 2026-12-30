@@ -166,6 +166,10 @@ type Report = {
   high_risk_turn_ids: string[];
 };
 const url = (id: string) => "/runs/" + encodeURIComponent(id);
+function visibleTags(tags: string[] = []) {
+  return tags.filter((tag) => !/^D\d+$/i.test(tag.trim()));
+}
+
 function App() {
   const [simBusy, setSimBusy] = state(false);
   const [multi, toggle] = state(true);
@@ -654,7 +658,7 @@ function App() {
                       onChange={(e) => chooseTag(e.target.value)}
                     >
                       <option value="">全部標籤</option>
-                      {[...new Set(qs.flatMap((x) => x.tags || []))].map(
+                      {[...new Set(qs.flatMap((x) => visibleTags(x.tags)))].map(
                         (x) => (
                           <option key={x}>{x}</option>
                         ),
@@ -693,7 +697,7 @@ function App() {
                         <b>{x.title}</b>
                       </label>
                       <span className="mark">
-                        {x.tags?.join(" / ") || x.channel}
+                        {visibleTags(x.tags).join(" / ") || x.channel}
                       </span>
                       <div className="ml-auto row">
                         <button
@@ -1070,7 +1074,7 @@ function Results({
     <>
       <div className="row">
         <b>
-          {r.run_id} / {r.status}
+          {r.run_id} / {r.status === "done" ? "完成" : r.status}
         </b>
         <button
           className="ml-auto"
@@ -1153,8 +1157,9 @@ function Results({
         {Object.entries(r.by_category).map(([k, n]) => (
           <div key={k} className="row my-2">
             {k}
-            <meter
-              className="flex-1"
+            <progress
+              aria-label={k}
+              className="flex-1 appearance-none accent-orange-600 [&::-webkit-progress-value]:bg-orange-600 [&::-moz-progress-bar]:bg-orange-600"
               max={r.failed + r.needs_review || 1}
               value={n}
             />
@@ -1187,15 +1192,16 @@ function Results({
             }}
           >
             <summary>
-              {t.scenario_id}　{review(c) ? "待覆核" : "未通過"}　
-              {risk(c) ? "高風險　" : ""}
+              {t.scenario_id} · {review(c) ? "待覆核" : "未通過"}
+              {risk(c) && " · 高風險"}
+              {" · "}
               {v.category}　{v.reason}
             </summary>
             <p>
-              客戶　
+              客戶：
               {t.customer_burst.map((m) => m.text || m.marker).join(" / ")}
             </p>
-            <p>客服　{t.bot_reply || "未回覆"}</p>
+            <p>客服：{t.bot_reply || "未回覆"}</p>
             <p>
               實際轉接　{t.bot_handoff ? "是" : "否"}　信心度{" "}
               {rate(v.confidence)}　已標註 <Count id={t.turn_id} fallback={rest.annotation_count} /> 人
