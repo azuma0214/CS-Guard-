@@ -60,7 +60,7 @@ export function References({ data }: { data: Data }) {
               {field ? id : ref}
               {field && (
                 <>
-                  　{fields[key]}
+                  {" · "}{fields[key]}
                   {shown != null && shown !== "" ? (
                     <strong>　{shown}</strong>
                   ) : c ? (
@@ -91,9 +91,11 @@ export function Snapshot({ data }: { data: Data }) {
     <div className="snapshot">
       <h2>測試當下的資料</h2>
       <div className="timing">
-        <span>收信時間　{c.received_at || "未提供"}</span>
+        <span>收信時間：{c.received_at?.replace(
+          /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}).*$/, "$1 $2",
+        ) || "未提供"}</span>
         <span>
-          是否為休息日　
+          是否為休息日：
           {c.off_hours == null ? "未記錄" : c.off_hours ? "休息日" : "非休息日"}
         </span>
       </div>
