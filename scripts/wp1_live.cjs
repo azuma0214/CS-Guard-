@@ -21,6 +21,7 @@ const env = {
   CSGUARD_API_KEY: randomUUID(),
   CSGUARD_TESTING: "1",
   CSGUARD_JUDGE_MODE: "rule",
+  CSGUARD_RETRIEVAL: "all",
   DATABASE_URL: "memory",
   AGENT_BASE_URL: "",
   LLM_API_KEY: "",
@@ -147,6 +148,9 @@ async function verify(browser, password) {
   await detail.click();
   const snapshot = await (await turn).json();
   assert.equal(snapshot.turn.run_id, id);
+  await page.getByText(/考官模型與提示版本.*規則考官.*rule-baseline/).waitFor();
+  await page.getByText("條文來源：全部 36 條", { exact: true }).first().waitFor();
+  assert.equal(await page.getByText(/^檢索編號/).count(), 0);
   assert.ok(snapshot.context.order);
   assert.ok(snapshot.verdict.citations.length > 0);
   assert.deepEqual(
@@ -171,6 +175,21 @@ async function verify(browser, password) {
   assert.equal(metrics.agreement, 0);
   assert.deepEqual(errors, []);
   console.log("PASS: history, review update, backend calibration");
+
+  // Same number of clauses, different mode. Do not infer the source from length.
+  await page.route("**/api" + url + "/report", (route) => route.fulfill({
+    json: { ...report, judge_models: ["gemini-3.6-flash"], judge_version: "llm-judge-v1+abc12345" },
+  }));
+  await page.route("**/api/turns/" + snapshot.turn.turn_id, (route) => route.fulfill({
+    json: { ...snapshot, retrieval_mode: "keyword" },
+  }));
+  await page.reload();
+  await button("歷史紀錄").click();
+  await row(id).getByText("查看報告").click();
+  await page.getByText(/Gemini 3\.6 Flash.*llm-judge-v1\+abc12345/).waitFor();
+  await detail.click();
+  await page.getByText("檢索編號 " + snapshot.retrieved.join("、"), { exact: true }).waitFor();
+  console.log("PASS: judge model, prompt version, all and keyword retrieval");
 
   assert.ok(!(await config.text()).includes(env.LINE_ADMIN_KEY));
   await button("LINE 即時對話").click();

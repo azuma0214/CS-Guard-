@@ -65,6 +65,8 @@ def test_report_case_context(client):
     url = "/turns/" + tid
     assert client.get(url, headers={"X-API-Key": "wrong"}).status_code == 401
     detail = client.get(url).json()
+    assert detail["retrieval_mode"] == "all"
+    assert report["judge_version"] == run["summary"]["judge_version"]
     ctx = detail["context"]
     assert set(ctx) == {"order", "received_at", "off_hours", "clauses"}
     assert ctx["order"]["estimated_ship_date"] == "2027-01-12"
@@ -83,7 +85,11 @@ def test_report_case_context(client):
 def test_legacy_detail_without_snapshot(client):
     old = RunResult.model_validate(run_one(client))
     assert "blind_context" not in old.summary
-    assert TurnDetail.from_run(old, old.turns[0], 0).context is None
+    old.summary.pop("retrieval", None)
+    detail = TurnDetail.from_run(old, old.turns[0], 0)
+    assert detail.context is None and detail.retrieval_mode is None
+    old.summary["retrieval"] = {"mode": "keyword"}
+    assert TurnDetail.from_run(old, old.turns[0], 0).retrieval_mode == "keyword"
 
 
 def test_validation_and_access(client):

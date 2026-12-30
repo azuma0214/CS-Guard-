@@ -142,6 +142,8 @@ type Case = {
   annotation_count: number;
 };
 type Report = {
+  judge_models?: string[];
+  judge_version?: string | null;
   run_id: string;
   status: string;
   turns: number;
@@ -1017,6 +1019,22 @@ function App() {
     </div>
   );
 }
+function judgeLabel(report: Report) {
+  const version = typeof report.judge_version === "string" ? report.judge_version : "";
+  const models = Array.isArray(report.judge_models)
+    ? report.judge_models.filter((id) => typeof id === "string" && id)
+    : [];
+  const model = models.map((id) =>
+    id.replace(/^gemini-([0-9.]+)-(flash|pro)$/i, (_, number, tier) =>
+      `Gemini ${number} ${tier.toLowerCase() === "flash" ? "Flash" : "Pro"}`,
+    ),
+  ).join("、");
+  if (!model && version.startsWith("rule-")) return `規則考官 · ${version}`;
+  if (!model && version.startsWith("mock-")) return `模擬考官 · ${version}`;
+  if (!model && !version) return "未記錄";
+  return `${model || "模型未記錄"} · ${version || "提示版本未記錄"}`;
+}
+
 function Results({
   internal,
   r,
@@ -1071,6 +1089,9 @@ function Results({
           下載 JSON
         </button>
       </div>
+      <p className="my-2 break-words text-sm text-slate-700">
+        <b>考官模型與提示版本</b>　{judgeLabel(r)}
+      </p>
       {(!!r.execution_error || !!r.errors.length) && (
         <p className="bg-orange-50 p-3">
           執行錯誤不計入失敗率。

@@ -69,7 +69,12 @@ def build_report(result: RunResult, scenarios: dict[str, Scenario], annotations:
         labels = saved.get(turn.turn_id, []) if saved is not None else _risk_labels(turn, scenarios)
         cases.append(ReportCase(turn=turn, verdict=verdict, high_risk_labels=labels,
                                 annotation_count=counts[turn.turn_id]))
+    # Read only the recorded judge calls, never the current environment or full usage log.
+    calls = (result.summary.get("usage") or {}).get("calls", [])
+    models = [c.get("model_version") or c.get("model") for c in calls]
     return RunReport(
+        judge_models=list(dict.fromkeys(m for m in models if m)),
+        judge_version=result.summary.get("judge_version"),
         run_id=result.run_id, status=result.status,
         passed=metrics.pop("pass"), failed=metrics.pop("fail"), **metrics,
         citation_counts={kind: citations[kind] for kind in ("policy_clause", "order_field", "response_rule")},
