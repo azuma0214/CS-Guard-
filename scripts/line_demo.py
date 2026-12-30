@@ -135,7 +135,12 @@ def main():
     parser.add_argument(
         "--shopbot", action="store_true", help="Only after the fixed reply test passes"
     )
+    parser.add_argument(
+        "--gemini", action="store_true", help="Use the pinned LINE judge with --shopbot"
+    )
     args = parser.parse_args()
+    if args.gemini and not args.shopbot:
+        parser.error("--gemini requires --shopbot")
     if args.init:
         init(ENV)
         print("Created deploy/line/.env. Fill it locally.")
@@ -160,14 +165,23 @@ def main():
         values[INVITE],
         FOLDER / "line-live.sqlite",
         mode=mode,
+        judge_mode="gemini" if args.gemini else "rule",
         score_limit=int(values.get("LINE_SCORE_DAILY_LIMIT", "100")),
         per_minute=int(values["LINE_PER_USER_PER_MINUTE"]),
         daily=int(values["LINE_DAILY_LIMIT"]),
     )
+    if args.gemini:
+        model, version, problem = app.state.gemini_status
+        if args.check and problem:
+            raise SystemExit(problem)
+        if not problem:
+            print("Gemini configuration:", model, version)
     exe = shutil.which("ngrok")
     if not exe:
         raise SystemExit("ngrok not installed or missing from PATH")
     print("Local settings present. Mode:", mode)
+    if args.shopbot:
+        print("LINE judge requested:", "gemini" if args.gemini else "rule")
     if args.start:
 
         def finish():
