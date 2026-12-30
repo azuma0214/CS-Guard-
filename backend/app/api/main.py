@@ -24,6 +24,7 @@ from ..adapters.storage.memory import MemoryStorageAdapter
 from ..adapters.storage.sqlite import SQLiteStorageAdapter
 from ..config import ROOT, load_orders, load_policies, load_scenarios
 from ..core.judge import LLMJudge, RuleJudge, few_shot_enabled
+from ..core.judge_cache import make_judge_cache
 from ..core.rag.retriever import make_retriever
 from ..core.reporter import build_report
 from ..core.runner import Runner
@@ -52,7 +53,8 @@ def create_app() -> FastAPI:
             # Keep read-only endpoints available without exposing provider configuration.
             pass
         else:
-            llm_judge = LLMJudge(adapter, retries=0, few_shot=few_shot_enabled())
+            # CSGUARD_JUDGE_CACHE=1 才開相同輸入快取（§11.1）；預設每次都真的呼叫
+            llm_judge = LLMJudge(adapter, retries=0, few_shot=few_shot_enabled(), cache=make_judge_cache())
             if isinstance(adapter, MockLLMAdapter):
                 llm_judge.version = "mock-llm-v1"
     orders, policies, seeds = load_orders(), load_policies(), load_scenarios()

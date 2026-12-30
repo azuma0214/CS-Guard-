@@ -10,6 +10,7 @@ dist/
 data/annotations/*.csv
 *.db
 .llm_usage.json
+.llm_cache/
 .faq_embedding_usage.json
 /artifacts/platform-acceptance/
 /deploy/line/.env.rotate
