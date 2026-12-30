@@ -128,7 +128,7 @@ export function Review({ id, ai }: { id: string; ai: string }) {
   const state = useReview();
   if (!state || !Object.hasOwn(categories, ai)) return null;
   if (!state.reviewer)
-    return <p>唯讀。請在前端伺服器設定 REVIEWER_ID 後重新啟動。</p>;
+    return <p>目前僅供查看</p>;
   if (state.error)
     return (
       <p role="alert">

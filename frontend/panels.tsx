@@ -175,10 +175,10 @@ export function Detail({
     <article className="bg-slate-50 p-4 my-3 rounded-xl">
       <small>{id}</small>
       <p>
-        客戶　
+        客戶：
         {x.turn.customer_burst.map((m: any) => m.text || m.marker).join(" ／ ")}
       </p>
-      <p>客服　{x.turn.bot_reply || "未回覆"}</p>
+      <p>客服：{x.turn.bot_reply || "未回覆"}</p>
       <p>
         實際轉接　{x.turn.bot_handoff ? "是" : "否"}　標註 <Count id={id} fallback={x.annotation_count} />{" "}
         人
