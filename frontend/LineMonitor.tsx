@@ -29,6 +29,7 @@ type Row = {
   citation: string | null;
   defect?: Mode;
   version: string;
+  model?: string | null;
 };
 type Report = { items: Row[]; used: number; limit: number; defect?: Mode };
 
@@ -86,7 +87,7 @@ export function LineMonitor({ admin }: { admin: boolean }) {
         <div>
           <h1>LINE 即時對話</h1>
           <p className="text-slate-600">
-            規則考官 · 最近 100 回合 · 不列入正式評估
+            最近 100 回合 · 不列入正式評估
           </p>
         </div>
         <div className="text-right">
@@ -197,6 +198,7 @@ export function LineMonitor({ admin }: { admin: boolean }) {
           </div>
           <div className="text-xs text-slate-600 mt-2">
             {r.citation && "引用 " + r.citation + " · "}
+            {r.model && r.model + " · "}
             {r.version}
           </div>
         </section>

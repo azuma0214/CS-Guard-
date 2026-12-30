@@ -19,6 +19,9 @@ from __future__ import annotations
 
 import json
 import re
+import sqlite3
+import threading
+from contextlib import closing
 import time
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -57,19 +60,33 @@ class DailyCallLimiter:
         self.path = path
         self._today = today
         self._memory: dict[str, int] = {}
+        self._lock = threading.Lock()
 
     def _load(self) -> dict[str, int]:
-        if self.path and self.path.exists():
+        if self.path:
             try:
-                return json.loads(self.path.read_text(encoding="utf-8"))
-            except (json.JSONDecodeError, OSError):
+                counts = json.loads(self.path.read_text(encoding="utf-8"))
+            except FileNotFoundError:
                 return {}
+            if not isinstance(counts, dict) or any(type(v) is not int or v < 0 for v in counts.values()):
+                raise LLMError("每日用量紀錄異常")
+            return counts
         return dict(self._memory)
 
     def used_today(self) -> int:
         return self._load().get(self._today().isoformat(), 0)
 
     def take(self) -> None:
+        # Serialize read/check/write across independent platform and LINE processes.
+        # Keep the existing JSON counter and release the lock before HTTP or retries.
+        with self._lock:
+            if not self.path:
+                return self._reserve()
+            with closing(sqlite3.connect(str(self.path) + ".lock.sqlite")) as db, db:
+                db.execute("BEGIN IMMEDIATE")
+                self._reserve()
+
+    def _reserve(self) -> None:
         key = self._today().isoformat()
         counts = self._load()
         used = counts.get(key, 0)
@@ -79,7 +96,9 @@ class DailyCallLimiter:
             )
         counts = {key: used + 1}  # 只保留今天
         if self.path:
-            self.path.write_text(json.dumps(counts), encoding="utf-8")
+            tmp = self.path.with_name(self.path.name + ".tmp")
+            tmp.write_text(json.dumps(counts), encoding="utf-8")
+            tmp.replace(self.path)
         else:
             self._memory = counts
 

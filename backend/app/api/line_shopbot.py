@@ -11,7 +11,7 @@ from pathlib import Path
 from threading import Lock
 
 import httpx
-from anyio import from_thread
+from anyio import CapacityLimiter, from_thread, to_thread
 from starlette.concurrency import run_in_threadpool
 
 from app.adapters.llm.factory import load_dotenv
@@ -43,18 +43,30 @@ def build(
     delay=3.0,
     review=None,
     score_limit=100,
+    judge_mode="rule",
     **limits,
 ):
     if not secret.strip() or not token.strip() or len(invite.strip()) < 16:
         raise ValueError("Missing LINE credentials or invalid demo invite")
     if mode not in ("stub", "shopbot"):
         raise ValueError("Invalid LINE reply mode")
+    if judge_mode not in ("rule", "gemini"):
+        raise ValueError("Invalid LINE judge mode")
+    judge = None
     if mode == "shopbot":
         from shopbot.engine import ShopBot
 
+        if judge_mode == "gemini" and review is None:
+            from app.core.line_gemini import LineGeminiJudge
+
+            load_dotenv()
+            judge = LineGeminiJudge(os.environ)
+            if judge.problem:
+                logging.getLogger(__name__).warning(judge.problem)
+
         orders = load_orders()
         review = review or LineReview(
-            Path(path).with_name("line-review.sqlite"), score_limit
+            Path(path).with_name("line-review.sqlite"), score_limit, judge=judge
         )
         sessions = {}
     members = set()
@@ -63,6 +75,8 @@ def build(
     tasks = set()
     session_locks = {}
     scoring_locks = {}
+    # Waiting on a paced Gemini request must not consume the webhook reply pool.
+    scoring_pool = CapacityLimiter(1 if judge_mode == "gemini" else 4)
 
     def is_invite(msg):
         return msg.kind == "text" and hmac.compare_digest(
@@ -130,7 +144,9 @@ def build(
             code, turn = result
             async with scoring_locks.setdefault(code, asyncio.Lock()):
                 try:
-                    await run_in_threadpool(review.record, code, state, turn)
+                    await to_thread.run_sync(
+                        review.record, code, state, turn, limiter=scoring_pool
+                    )
                 except Exception:
                     logging.getLogger(__name__).warning("LINE review storage failed")
 
@@ -182,9 +198,12 @@ def build(
         else:
             from_thread.run_sync(enqueue, msg, review.state())
 
-    return create_line_app(
+    app = create_line_app(
         secret, path, reply, admit=admit, lifespan=lifespan, **limits
     )
+    if judge is not None:
+        app.state.gemini_status = (judge.model, judge.version, judge.problem)
+    return app
 
 
 def create_from_env():
@@ -197,6 +216,7 @@ def create_from_env():
         os.getenv("LINE_DEMO_INVITE", "").strip(),
         Path(os.getenv("LINE_STATE_DIR", ".")) / "line-live.sqlite",
         mode="shopbot",
+        judge_mode=os.getenv("LINE_JUDGE_MODE", "rule"),
         score_limit=int(os.getenv("LINE_SCORE_DAILY_LIMIT", "100")),
         daily=int(os.getenv("LINE_DAILY_LIMIT", "300")),
         per_minute=int(os.getenv("LINE_PER_USER_PER_MINUTE", "20")),

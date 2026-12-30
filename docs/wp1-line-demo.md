@@ -32,7 +32,7 @@ notepad .\deploy\line\.env
 - 一對一傳錯碼應無回覆。傳正確通關碼後會收到一次個資提醒。再傳「你好」，應收到固定連線成功訊息。
 - 按 Ctrl+C，等到 `Invite rotated.` 且 ngrok 結束，再以新碼開始下一輪。若異常中斷，先確認程序都已停止，再執行 `python scripts/line_demo.py --rotate`。
 
-### F14 平台與規則考官
+### F14 平台與背景評分
 
 在同一份專案啟動平台及 LINE，兩個程序透過 `deploy/line/line-review.sqlite` 共用展示資料。先在專案根目錄安裝前端依賴並建置（Node.js 22 以上，首次或更新前端時執行）。
 
@@ -70,13 +70,30 @@ Pop-Location
 - 只用虛構資料。評分庫保存隨機對話代號、遮罩後的對話和稽核欄位，不保存 LINE ID、名稱、頭像、權杖或通關碼。遮罩針對常見電話、Email 和台灣地址，保留 ORD 編號，無法保證辨識非標準格式。原有去重及限額庫獨立運作。
 - 結束時先等評分完成，將設定切回正常，再關閉 LINE 與平台兩個視窗。設定會跨重啟保留。未完成的背景工作只在記憶體中，勿在評分途中強制結束。
 
-### 第二輪，ShopBot
+### 第二輪，ShopBot（規則版或 Gemini 擇一）
+
+#### Gemini 無範例版
+
+先在同一份專案的根目錄 `.env` 設定 `LLM_PROVIDER=gemini`、`LLM_MODEL=gemini-3.6-flash`、`LLM_API_KEY` 和與正式評估一致的正整數 `LLM_DAILY_CALL_LIMIT`。沿用既有金鑰和上限，不必放進 LINE 專用檔案。環境變數優先。第一個視窗照常執行 line_monitor.py，第二個視窗在專案根目錄執行：
+
+```powershell
+.\.venv\Scripts\python.exe scripts/line_demo.py --check --shopbot --gemini
+.\.venv\Scripts\python.exe scripts/line_demo.py --start --shopbot --gemini
+```
+
+- 先檢查第一行輸出的模型和 `llm-judge-v1+7592acda`，只檢查本機設定，不驗證金鑰或呼叫模型。第二行才會啟動隧道。使用其他 ASGI 啟動方式時，設定 `LINE_JUDGE_MODE=gemini` 給 create_from_env。
+- LINE 固定使用無範例提示、全部條文與無快取模式。通關後只用虛構資料。回覆送出後，遮罩過的當前對話和前文、轉接狀態、收信時間、對應測試訂單和政策條文會傳給 Gemini，缺陷開關不送出。先測正常和 D9「滿多少免運」，核對畫面的模型、版本、判定及引用。上表是規則考官的預期結果，Gemini 需實測。
+- 共用上限按太平洋時間計算，每次 Gemini HTTP 請求含重試都扣一次。正式評估與 LINE 必須使用相同的上限和同一個計數檔（預設專案根目錄 `.llm_usage.json`，也可共用 `LLM_USAGE_FILE` 絕對路徑）。不同電腦、不同專案副本或未掛載同一目錄的容器不會自動同步。兩個程序都要更新後重啟。
+- LINE 另按台灣時間扣回合額度，失敗的嘗試仍算一回合。LINE 超限不送 Gemini。共用額度用盡、共用上限未設或為 0、提示不符、無效引用或模型失敗，標「待人工確認」，不改用規則判分。測試時可先在 `deploy/line/.env` 設 `LINE_SCORE_DAILY_LIMIT=0`，重啟確認客服照常回覆且不呼叫模型，測完還原。請勿刪除共用計數檔。
+- 測完切回正常，等評分完成再按 Ctrl+C 關閉隧道和平台。下次省略 `--gemini` 即回到規則版。
+
+#### 規則版
 
 ```powershell
 .\.venv\Scripts\python.exe scripts/line_demo.py --start --shopbot
 ```
 
-確認畫面為 `Mode: shopbot`，使用新通關碼。在同一台電腦只開一個實例，重啟後需要重新加入。固定回覆和 ShopBot 都不呼叫 Gemini。
+確認畫面為 `Mode: shopbot`，使用新通關碼。在同一台電腦只開一個實例，重啟後需要重新加入。上述固定回覆及預設規則模式都不呼叫 Gemini。
 
 | 操作 | 預期結果 |
 | --- | --- |

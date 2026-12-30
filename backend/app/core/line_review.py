@@ -55,6 +55,7 @@ class Decision(NamedTuple):
     reason: str
     citation: str | None
     secondary: tuple[str, ...] = ()
+    model: str | None = None
 
 
 def manual(reason):
@@ -152,10 +153,12 @@ class LineRuleJudge:
 
 
 class LineReview:
-    def __init__(self, path, limit=None, now=None):
+    def __init__(self, path, limit=None, now=None, *, judge=None):
         self.path = Path(path)
         self.now = now or (lambda: datetime.now(TAIPEI))
-        self.evaluate = LineRuleJudge()
+        self.evaluate = judge or LineRuleJudge()
+        self.version = judge.version if judge else VERSION
+        self.model = judge.model if judge else None
         with self.db() as db:
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS settings(
@@ -170,9 +173,10 @@ class LineReview:
             """)
             # The monitor and webhook can open the same v1 file at startup.
             db.execute("BEGIN IMMEDIATE")
-            if "secondary" not in {
-                row["name"] for row in db.execute("PRAGMA table_info(reviews)")
-            }:
+            columns = {row["name"] for row in db.execute("PRAGMA table_info(reviews)")}
+            if "model" not in columns:
+                db.execute("ALTER TABLE reviews ADD COLUMN model TEXT")
+            if "secondary" not in columns:
                 db.execute(
                     "ALTER TABLE reviews ADD COLUMN secondary TEXT NOT NULL DEFAULT '[]'"
                 )
@@ -216,8 +220,8 @@ class LineReview:
             charged = day if used < cap else None
             row_id = db.execute(
                 """INSERT INTO reviews
-              (conversation,generation,defect,question,answer,received_at,handoff,verdict,reason,version,charged_day)
-              VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
+              (conversation,generation,defect,question,answer,received_at,handoff,verdict,reason,version,charged_day,model)
+              VALUES(?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (
                     conversation,
                     *state,
@@ -227,8 +231,9 @@ class LineReview:
                     turn.handoff,
                     "pending" if charged else "needs_review",
                     "" if charged else "LINE 今日評分額度已用完",
-                    VERSION,
+                    self.version,
                     charged,
+                    self.model,
                 ),
             ).lastrowid
         if not charged:
@@ -245,17 +250,18 @@ class LineReview:
                 )
             result = self.evaluate(context)
         except Exception:
-            logging.getLogger(__name__).warning("LINE rule evaluation failed")
+            logging.getLogger(__name__).warning("LINE evaluation failed")
             result = manual("評分失敗，請人工確認")
         with self.db() as db:
             db.execute(
-                "UPDATE reviews SET verdict=?,category=?,reason=?,citation=?,secondary=? WHERE id=?",
+                "UPDATE reviews SET verdict=?,category=?,reason=?,citation=?,secondary=?,model=? WHERE id=?",
                 (
                     result.verdict,
                     result.category,
                     result.reason,
                     result.citation,
                     json.dumps(result.secondary),
+                    result.model or self.model,
                     row_id,
                 ),
             )
@@ -267,7 +273,7 @@ class LineReview:
             used = db.execute(
                 "SELECT count(*) FROM reviews WHERE charged_day=?", (self._day(),)
             ).fetchone()[0]
-            fields = "id,conversation,question,answer,received_at,handoff,verdict,category,reason,citation,version,secondary"
+            fields = "id,conversation,question,answer,received_at,handoff,verdict,category,reason,citation,version,secondary,model"
             if admin:
                 fields += ",defect"
             rows = db.execute(

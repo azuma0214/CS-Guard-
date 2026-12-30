@@ -258,4 +258,4 @@ python scripts/platform_acceptance.py
 
 [LINE Webhook 本機驗收與 A、B 組交接](docs/wp1-line-webhook.md)
 
-[F14 LINE 即時對話、規則考官與管理員展示步驟](docs/wp1-line-demo.md)
+[F14 LINE 即時對話、Gemini 與規則考官展示步驟](docs/wp1-line-demo.md)
