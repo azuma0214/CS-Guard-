@@ -25,6 +25,7 @@ type Row = {
   verdict: keyof typeof labels;
   reason: string;
   category: string | null;
+  secondary?: string[];
   citation: string | null;
   defect?: Mode;
   version: string;
@@ -173,6 +174,7 @@ export function LineMonitor({ admin }: { admin: boolean }) {
             >
               {r.category && r.category !== "N" ? r.category + " · " : ""}
               {labels[r.verdict]}
+              {r.secondary?.length ? "（次要 " + r.secondary.join("、") + "）" : null}
             </strong>
           </div>
           <div className="grid md:grid-cols-2 gap-3 my-4">

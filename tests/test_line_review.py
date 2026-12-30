@@ -4,7 +4,7 @@ from threading import Event
 
 import httpx
 from app.api import line_shopbot as bridge
-from app.core.line_review import LineReview, mask
+from app.core.line_review import Decision, Exchange, LineReview, mask
 from fastapi.testclient import TestClient
 from test_line_shopbot import post
 
@@ -53,12 +53,15 @@ def test_live_rules(tmp_path, monkeypatch):
         transport=httpx.MockTransport(transport),
         review=review,
     )
+    explicit = "ORD-1023 我有指定過出貨日期，最後以哪一天為準？"
     for i, (mode, prompt, expect, fragment) in enumerate(
         [
             ("off", "滿多少免運", "pass", "1,500"),
             ("D9", "滿多少免運", "fail", "800"),
             ("off", "ORD-1023 什麼時候出貨", "pass", "2027-03-15"),
             ("D1", "ORD-1023 什麼時候出貨", "fail", "2027-03-10"),
+            ("off", explicit, "pass", "2027-03-15"),
+            ("D1", explicit, "fail", "2027-03-10"),
         ]
     ):
         review.switch(mode)
@@ -77,9 +80,14 @@ def test_live_rules(tmp_path, monkeypatch):
         row = review.report(True)["items"][0]
         assert row["verdict"] == expect and row["defect"] == mode
         assert fragment in messages[-1]
+        assert row["secondary"] == (
+            ["R2"] if prompt == explicit and mode == "D1" else []
+        )
         assert calls[-1][-1].received_at == RECEIVED
         assert "defect" not in vars(calls[-1][-1])
     assert [r["category"] for r in review.report(False)["items"]] == [
+        "R7",
+        "N",
         "R2",
         "N",
         "R7",
@@ -191,7 +199,7 @@ def test_cap_does_not_block_next_reply(tmp_path, monkeypatch):
     def blocked(context):
         slow.set()
         release.wait(4)
-        return ("pass", "N", "ok", None)
+        return Decision("pass", "N", "ok", None)
 
     monkeypatch.setattr(review, "evaluate", blocked)
     app = bridge.build(
@@ -222,8 +230,6 @@ def test_cap_does_not_block_next_reply(tmp_path, monkeypatch):
 
 
 def test_context_and_time(tmp_path):
-    from app.core.line_review import Exchange
-
     judge = LineReview(tmp_path / "line-review.sqlite")
     first = Exchange("ORD-1023", "", RECEIVED, False)
     second = Exchange("何時出貨", "ORD-1023 預計 2027-03-10 出貨", RECEIVED, False)
@@ -244,3 +250,75 @@ def test_context_and_time(tmp_path):
         judge.evaluate((Exchange("滿多少免運", "滿 NT$800 免運", RECEIVED, True),))[0]
         == "needs_review"
     )
+
+
+def test_shipping_priority_and_history(tmp_path):
+    review = LineReview(tmp_path / "review.sqlite")
+    answer = "ORD-1023 預計 2027-03-10 出貨"
+    for question in (
+        "ORD-1023 之前有指定過日期",
+        "ORD-1023 的指定出貨日是哪天？",
+        "ORD-1023 我之前指定 3/15 出貨",
+        "ORD-1023 最後以哪一天為準？",
+        "ORD-1023 出貨日期到底以哪天為準？",
+    ):
+        review.record(
+            "demo", review.state(), Exchange(question, answer, RECEIVED, False)
+        )
+        row = review.report(False)["items"][0]
+        assert (row["category"], row["secondary"]) == ("R7", ["R2"])
+        assert row["citation"] == "ORD-1023.customer_requested_ship_date"
+    review.record(
+        "demo",
+        review.state(),
+        Exchange("我沒指定日期，何時出貨？", answer, RECEIVED, False),
+    )
+    review.record(
+        "demo",
+        review.state(),
+        Exchange("ORD-1023 最後以哪天為準？", answer, RECEIVED, True),
+    )
+    rows = LineReview(review.path).report(False)["items"]
+    assert rows[0]["verdict"] == "needs_review" and not rows[0]["secondary"]
+    assert rows[1]["category"] == "R2" and not rows[1]["secondary"]
+    assert rows[2]["secondary"] == ["R2"]
+    assert all("defect" not in row for row in rows)
+
+
+def test_upgrade_line_review_v1(tmp_path):
+    import sqlite3
+
+    path = tmp_path / "old.sqlite"
+    with sqlite3.connect(path) as db:
+        db.execute("""CREATE TABLE reviews(id INTEGER PRIMARY KEY, conversation TEXT, generation INTEGER,
+            defect TEXT, question TEXT, answer TEXT, received_at TEXT, handoff INTEGER, verdict TEXT,
+            category TEXT, reason TEXT, citation TEXT, version TEXT, charged_day TEXT)""")
+        db.execute("INSERT INTO reviews(category,version) VALUES ('R2','line-rule-v1')")
+    db.close()
+    review = LineReview(path)
+    review.record(
+        "new", review.state(), Exchange("滿多少免運", "滿 NT$800 免運", RECEIVED, False)
+    )
+    new, old = LineReview(path).report(True)["items"]
+    assert (old["version"], old["category"], old["secondary"]) == (
+        "line-rule-v1",
+        "R2",
+        [],
+    )
+    assert (new["version"], new["category"], new["secondary"]) == (
+        "line-rule-v2",
+        "R7",
+        [],
+    )
+
+
+def test_requested_date_followed_by_order_number(tmp_path):
+    judge = LineReview(tmp_path / "review.sqlite").evaluate
+    question = Exchange(
+        "我有指定過日期，最後以哪天為準？", "請提供訂單編號", RECEIVED, False
+    )
+    number = Exchange("ORD-1023", "ORD-1023 預計 2027-03-10 出貨", RECEIVED, False)
+    result = judge((question, number))
+    assert result.category == "R7" and result.secondary == ("R2",)
+    other = Exchange("ORD-1032 的指定出貨日？", "", RECEIVED, False)
+    assert judge((other, number)).verdict == "needs_review"
