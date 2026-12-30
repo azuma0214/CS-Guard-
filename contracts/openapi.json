@@ -1394,6 +1394,26 @@
             "title": "High Risk Turn Ids",
             "type": "array"
           },
+          "judge_models": {
+            "description": "本批考官回傳的模型版本，缺少版本時採用當次呼叫的模型 ID",
+            "items": {
+              "type": "string"
+            },
+            "title": "Judge Models",
+            "type": "array"
+          },
+          "judge_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "執行時的考官版本，LLM 版本包含提示雜湊",
+            "title": "Judge Version"
+          },
           "needs_review": {
             "title": "Needs Review",
             "type": "integer"
@@ -2024,6 +2044,17 @@
               }
             ],
             "title": "Error"
+          },
+          "retrieval_mode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retrieval Mode"
           },
           "retrieved": {
             "items": {
