@@ -4,6 +4,7 @@
 .venv
 .pytest_cache
 **/__pycache__
+.llm_cache
 **/*.sqlite*
 **/*.db
 data/annotations/*.csv

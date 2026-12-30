@@ -17,7 +17,7 @@ from typing import Protocol
 
 from pydantic import ValidationError
 
-from ..adapters.llm.usage import complete
+from ..adapters.llm.usage import complete, record_cached
 from ..config import ROOT
 from ..models import (
     CATEGORIES,
@@ -275,13 +275,15 @@ class LLMJudge:
 
     def __init__(
         self, llm, retries: int = 1, playbook: str | None = None,
-        few_shot: bool = False, examples: list[dict] | None = None,
+        few_shot: bool = False, examples: list[dict] | None = None, cache=None,
     ):
-        """few_shot=True：提示最後加上人工標註範例（預設讀 data/judge/few_shot.json）。"""
+        """few_shot=True：提示最後加上人工標註範例（預設讀 data/judge/few_shot.json）。
+        cache：JudgeCache；None（預設）表示每次都真的呼叫模型，穩定性實驗必須用 None。"""
         from .playbook import load_playbook, playbook_version
 
         self._llm = llm
         self._retries = retries
+        self.cache = cache
         text = load_playbook() if playbook is None else playbook
         if few_shot and examples is None:
             examples = load_few_shot()
@@ -326,26 +328,44 @@ class LLMJudge:
     def evaluate(self, turn: Turn, order: Order | None, clauses: list[dict]) -> Verdict:
         return self.evaluate_with_context(turn, order, clauses, JudgeContext())
 
+    def _verdict(self, turn: Turn, res: dict, order: Order | None, clauses: list[dict]) -> Verdict:
+        out = JudgeOutput.model_validate(res["parsed"])
+        if out.category not in CATEGORIES or out.category == "R5":
+            raise ValueError(f"不允許的類別 {out.category}")
+        out.secondary = [c for c in out.secondary if c in CATEGORIES and c not in ("R5", "N")]
+        v = Verdict(turn_id=turn.turn_id, judge_version=self.version, **out.model_dump())
+        return finalize(v, order, clauses)
+
     def evaluate_with_context(
         self, turn: Turn, order: Order | None, clauses: list[dict], context: JudgeContext
     ) -> Verdict:
         messages = self.build_messages(turn, order, clauses, context=context)
+        # 會思考的模型，思考 token 也算在輸出上限內，所以上限給寬一點
+        options = dict(json_schema=JudgeOutput.model_json_schema(), temperature=0.0, max_tokens=4096)
+        key = None
+        if self.cache is not None:
+            model = getattr(self._llm, "model", None)
+            key = self.cache.key(model if isinstance(model, str) else None, self.version, messages, options)
+            hit = self.cache.get(key)
+            if hit is not None:
+                try:
+                    v = self._verdict(turn, hit, order, clauses)
+                except (ValidationError, ValueError, TypeError):
+                    pass  # 快取內容不合格就當沒命中
+                else:
+                    record_cached(self._llm, hit)
+                    return v
         err = "未知錯誤"
         for _ in range(self._retries + 1):
-            res = complete(
-                self._llm,
-                # 會思考的模型，思考 token 也算在輸出上限內，所以上限給寬一點
-                messages, json_schema=JudgeOutput.model_json_schema(), temperature=0.0, max_tokens=4096
-            )
+            res = complete(self._llm, messages, **options)
             try:
-                out = JudgeOutput.model_validate(res["parsed"])
-                if out.category not in CATEGORIES or out.category == "R5":
-                    raise ValueError(f"不允許的類別 {out.category}")
-                out.secondary = [c for c in out.secondary if c in CATEGORIES and c not in ("R5", "N")]
-                v = Verdict(turn_id=turn.turn_id, judge_version=self.version, **out.model_dump())
-                return finalize(v, order, clauses)
+                v = self._verdict(turn, res, order, clauses)
             except (ValidationError, ValueError, TypeError) as e:
                 err = str(e)[:200]
+            else:
+                if key is not None:
+                    self.cache.put(key, res)
+                return v
         return Verdict(
             turn_id=turn.turn_id,
             category="N",

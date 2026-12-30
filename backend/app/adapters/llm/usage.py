@@ -76,3 +76,18 @@ def complete(adapter, messages, **kwargs):
     if None not in (a, b, x, y):
         call["estimated_usd"] = float((a * x + b * y) / 1_000_000)
     return result
+
+
+def record_cached(adapter, result):
+    """Record a judge-cache hit: no HTTP request, no tokens billed, model still shown."""
+    scope = _current.get()
+    if not scope:
+        return
+    usage, turn_id = scope
+    model = getattr(adapter, "model", None)
+    version = result.get("model")
+    usage.calls.append(dict(
+        turn_id=turn_id, model=model if isinstance(model, str) else None,
+        model_version=version if isinstance(version, str) else None, temperature=0.0,
+        http_attempts=0, input_tokens=0, output_tokens=0, estimated_usd=0.0, status="cached",
+    ))

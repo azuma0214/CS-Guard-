@@ -31,7 +31,7 @@
 
 ## C 組用量與費用
 
-沿用模型的 judge_version，Gemini 版含提示雜湊。retrieval 記錄給評審的條文來源：預設「全部條文」（mode all，所有條文、順序固定）；設定 CSGUARD_RETRIEVAL=keyword 時為「關鍵字」與 top_k（對照用）。usage.calls 逐次記錄 turn_id、設定模型、回傳模型版本（供應商未提供時沿用設定名稱）、temperature、Token、HTTP 嘗試次數與回傳狀態。returned 表示有回應，仍可能因驗證失敗而需人工覆核。
+沿用模型的 judge_version，Gemini 版含提示雜湊。retrieval 記錄給評審的條文來源：預設「全部條文」（mode all，所有條文、順序固定）；設定 CSGUARD_RETRIEVAL=keyword 時為「關鍵字」與 top_k（對照用）。usage.calls 逐次記錄 turn_id、設定模型、回傳模型版本（供應商未提供時沿用設定名稱）、temperature、Token、HTTP 嘗試次數與回傳狀態。returned 表示有回應，仍可能因驗證失敗而需人工覆核；cached 表示命中考官的相同輸入快取（`CSGUARD_JUDGE_CACHE=1` 才會出現），沒有送出請求，Token 與費用記為 0。
 
 - call_count 是 Adapter.complete 呼叫數，http_attempts 是 Gemini 實際送出的請求數，包含重試。沿用 C 組的限流與重試。
 - 由伺服器環境設定 LLM_INPUT_USD_PER_MILLION 和 LLM_OUTPUT_USD_PER_MILLION，分別代表每百萬輸入與輸出 Token 美元單價。Compose 修改 .env 後重建 API。免費額度可明確填 0。兩個單價按輸入、輸出順序保存到 usd_per_million，不會追溯套用到舊批次。
