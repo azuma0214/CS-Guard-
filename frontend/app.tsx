@@ -1,3 +1,4 @@
+import { Trends } from "./Trends";
 import { LineMonitor } from "./LineMonitor";
 import { References } from "./Snapshot";
 import { Detail } from "./panels";
@@ -531,7 +532,10 @@ function App() {
             )}
             {busy && <p role="status">處理中…</p>}
             {page === 4 && <LineMonitor admin={config.lineAdmin} />}
-            {page === 3 && <Records onOpen={openBatch} />}
+            {page === 3 && (<>
+              <Trends onOpen={openBatch} />
+              <Records onOpen={openBatch} />
+            </>)}
             {!config.live && page === 2 && (
               <div className="row mb-4">
                 {choices.map((x, i) => (
