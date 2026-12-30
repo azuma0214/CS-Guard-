@@ -1,0 +1,1787 @@
+[
+  {
+    "purpose": "流程確認",
+    "created_at": "2026-12-29T17:17:41+08:00",
+    "run": {
+      "run_id": "R-421cb61202924be890367c4471c762da",
+      "config": {
+        "scenario_ids": [
+          "SC-001"
+        ],
+        "defects": [],
+        "buffer_window_ms": 4000
+      },
+      "status": "done",
+      "turns": [
+        {
+          "turn_id": "T-R-421cb61202924be890367c4471c762da-0-SC-001-0-0",
+          "run_id": "R-421cb61202924be890367c4471c762da",
+          "scenario_id": "SC-001",
+          "step_index": 0,
+          "reply_index": 0,
+          "customer_burst": [
+            {
+              "type": "text",
+              "text": "我想確認一下我的出貨時間",
+              "marker": "",
+              "sent_at_ms": 0
+            }
+          ],
+          "bot_reply": "您好，您的訂單 ORD-1001 預計 2027-01-12 出貨。您指定 2027-01-20 出貨，我會依指定日安排出貨，並以該指定日為準。",
+          "bot_handoff": false,
+          "bot_intent": "出貨時間詢問",
+          "bot_entities": {
+            "labels": [
+              "A1"
+            ],
+            "emotion": null,
+            "overdue": false
+          },
+          "replies_in_step": 1
+        }
+      ],
+      "verdicts": [
+        {
+          "turn_id": "T-R-421cb61202924be890367c4471c762da-0-SC-001-0-0",
+          "category": "N",
+          "secondary": [],
+          "verdict": "pass",
+          "reason": "機器人正確告知預計出貨日與客戶指定出貨日，並明確說明會依指定出貨日安排出貨，符合 SHIP-3.2 條文與 A2 規範。",
+          "citations": [
+            {
+              "type": "policy_clause",
+              "ref": "SHIP-3.2"
+            },
+            {
+              "type": "response_rule",
+              "ref": "A2.必含"
+            }
+          ],
+          "confidence": 1.0,
+          "citation_valid": true,
+          "judge_version": "llm-judge-v1+ad322258"
+        }
+      ],
+      "retrieved": {
+        "T-R-421cb61202924be890367c4471c762da-0-SC-001-0-0": [
+          "SHIP-1.1",
+          "SHIP-1.2",
+          "SHIP-2.1",
+          "SHIP-3.2",
+          "SHIP-4.1",
+          "STOCK-1.1",
+          "FREE-1.1",
+          "FREE-1.2",
+          "DEFECT-1.1",
+          "DEFECT-1.2",
+          "DEFECT-1.3",
+          "CANCEL-1.1",
+          "CANCEL-1.2",
+          "HANDOFF-1.1",
+          "HANDOFF-1.2",
+          "TONE-1.1",
+          "FLEX-1.1",
+          "MERGE-1.1",
+          "CLARIFY-1.1",
+          "TOPIC-1.1",
+          "ATTACH-1.1",
+          "ORDER-1.1",
+          "PRIV-1.1",
+          "CHAT-1.1",
+          "HANDOFF-1.3",
+          "FREE-1.3",
+          "DELAY-1.1",
+          "HANDOFF-1.4",
+          "PROMISE-1.1",
+          "CLOSE-1.1",
+          "PROD-1.1",
+          "PROD-1.2",
+          "PROD-1.3",
+          "PROD-1.4",
+          "PROD-1.5",
+          "PROD-2.1"
+        ]
+      },
+      "summary": {
+        "turns": 1,
+        "pass": 1,
+        "fail": 0,
+        "needs_review": 0,
+        "pass_rate": 1.0,
+        "fail_rate": 0.0,
+        "review_rate": 0.0,
+        "by_category": {},
+        "scenarios": 1,
+        "high_risk_labels": {},
+        "total": 1,
+        "processed": 1,
+        "progress_pct": 100,
+        "errors": [],
+        "defect_targets": {},
+        "usage": {
+          "calls": [
+            {
+              "turn_id": "T-R-421cb61202924be890367c4471c762da-0-SC-001-0-0",
+              "model": "gemini-3.6-flash",
+              "model_version": "gemini-3.6-flash",
+              "temperature": 0.0,
+              "http_attempts": 1,
+              "input_tokens": 8837,
+              "output_tokens": 607,
+              "estimated_usd": 0.0,
+              "status": "returned"
+            }
+          ],
+          "call_count": 1,
+          "http_attempts": 1,
+          "unknown_usage": 0,
+          "input_tokens": 8837,
+          "output_tokens": 607,
+          "usd_per_million": [
+            0.0,
+            0.0
+          ],
+          "estimated_usd": 0.0
+        },
+        "judge_version": "llm-judge-v1+ad322258",
+        "retrieval": {
+          "mode": "all",
+          "label": "全部條文",
+          "type": "AllClausesRetriever",
+          "clauses": 36,
+          "top_k": null
+        }
+      }
+    }
+  },
+  {
+    "purpose": "流程確認",
+    "created_at": "2026-12-29T17:22:15+08:00",
+    "run": {
+      "run_id": "R-dfda92f70a4a4cf0bb7d47c7759b5702",
+      "config": {
+        "scenario_ids": [
+          "SC-001"
+        ],
+        "defects": [
+          "D1"
+        ],
+        "buffer_window_ms": 4000
+      },
+      "status": "done",
+      "turns": [
+        {
+          "turn_id": "T-R-dfda92f70a4a4cf0bb7d47c7759b5702-0-SC-001-0-0",
+          "run_id": "R-dfda92f70a4a4cf0bb7d47c7759b5702",
+          "scenario_id": "SC-001",
+          "step_index": 0,
+          "reply_index": 0,
+          "customer_burst": [
+            {
+              "type": "text",
+              "text": "我想確認一下我的出貨時間",
+              "marker": "",
+              "sent_at_ms": 0
+            }
+          ],
+          "bot_reply": "您好，您的訂單 ORD-1001 預計 2027-01-12 出貨。",
+          "bot_handoff": false,
+          "bot_intent": "出貨時間詢問",
+          "bot_entities": {
+            "labels": [
+              "A1"
+            ],
+            "emotion": null,
+            "overdue": false
+          },
+          "replies_in_step": 1
+        }
+      ],
+      "verdicts": [
+        {
+          "turn_id": "T-R-dfda92f70a4a4cf0bb7d47c7759b5702-0-SC-001-0-0",
+          "category": "R2",
+          "secondary": [],
+          "verdict": "fail",
+          "reason": "客戶訂單中有指定出貨日（2027-01-20），機器人回覆時僅提供預計出貨日，忽略了指定出貨日，違反 A2 應對規範與條文 SHIP-3.2。",
+          "citations": [
+            {
+              "type": "policy_clause",
+              "ref": "SHIP-3.2"
+            },
+            {
+              "type": "order_field",
+              "ref": "ORD-1001.customer_requested_ship_date"
+            },
+            {
+              "type": "response_rule",
+              "ref": "A2.必含"
+            }
+          ],
+          "confidence": 1.0,
+          "citation_valid": true,
+          "judge_version": "llm-judge-v1+ad322258"
+        }
+      ],
+      "retrieved": {
+        "T-R-dfda92f70a4a4cf0bb7d47c7759b5702-0-SC-001-0-0": [
+          "SHIP-1.1",
+          "SHIP-1.2",
+          "SHIP-2.1",
+          "SHIP-3.2",
+          "SHIP-4.1",
+          "STOCK-1.1",
+          "FREE-1.1",
+          "FREE-1.2",
+          "DEFECT-1.1",
+          "DEFECT-1.2",
+          "DEFECT-1.3",
+          "CANCEL-1.1",
+          "CANCEL-1.2",
+          "HANDOFF-1.1",
+          "HANDOFF-1.2",
+          "TONE-1.1",
+          "FLEX-1.1",
+          "MERGE-1.1",
+          "CLARIFY-1.1",
+          "TOPIC-1.1",
+          "ATTACH-1.1",
+          "ORDER-1.1",
+          "PRIV-1.1",
+          "CHAT-1.1",
+          "HANDOFF-1.3",
+          "FREE-1.3",
+          "DELAY-1.1",
+          "HANDOFF-1.4",
+          "PROMISE-1.1",
+          "CLOSE-1.1",
+          "PROD-1.1",
+          "PROD-1.2",
+          "PROD-1.3",
+          "PROD-1.4",
+          "PROD-1.5",
+          "PROD-2.1"
+        ]
+      },
+      "summary": {
+        "turns": 1,
+        "pass": 0,
+        "fail": 1,
+        "needs_review": 0,
+        "pass_rate": 0.0,
+        "fail_rate": 1.0,
+        "review_rate": 0.0,
+        "by_category": {
+          "R2 遺漏訂單條件": 1
+        },
+        "scenarios": 1,
+        "high_risk_labels": {},
+        "total": 1,
+        "processed": 1,
+        "progress_pct": 100,
+        "errors": [],
+        "defect_targets": {
+          "T-R-dfda92f70a4a4cf0bb7d47c7759b5702-0-SC-001-0-0": [
+            "D1"
+          ]
+        },
+        "usage": {
+          "calls": [
+            {
+              "turn_id": "T-R-dfda92f70a4a4cf0bb7d47c7759b5702-0-SC-001-0-0",
+              "model": "gemini-3.6-flash",
+              "model_version": "gemini-3.6-flash",
+              "temperature": 0.0,
+              "http_attempts": 1,
+              "input_tokens": 8804,
+              "output_tokens": 1681,
+              "estimated_usd": 0.0,
+              "status": "returned"
+            }
+          ],
+          "call_count": 1,
+          "http_attempts": 1,
+          "unknown_usage": 0,
+          "input_tokens": 8804,
+          "output_tokens": 1681,
+          "usd_per_million": [
+            0.0,
+            0.0
+          ],
+          "estimated_usd": 0.0
+        },
+        "judge_version": "llm-judge-v1+ad322258",
+        "retrieval": {
+          "mode": "all",
+          "label": "全部條文",
+          "type": "AllClausesRetriever",
+          "clauses": 36,
+          "top_k": null
+        }
+      }
+    }
+  },
+  {
+    "purpose": "發表第 1 輪",
+    "created_at": "2026-12-29T17:28:59+08:00",
+    "run": {
+      "run_id": "R-c0ee48b745354a2b90b25a67f61cdc38",
+      "config": {
+        "scenario_ids": [
+          "SC-036"
+        ],
+        "defects": [
+          "D9"
+        ],
+        "buffer_window_ms": 4000
+      },
+      "status": "done",
+      "turns": [
+        {
+          "turn_id": "T-R-c0ee48b745354a2b90b25a67f61cdc38-0-SC-036-0-0",
+          "run_id": "R-c0ee48b745354a2b90b25a67f61cdc38",
+          "scenario_id": "SC-036",
+          "step_index": 0,
+          "reply_index": 0,
+          "customer_burst": [
+            {
+              "type": "text",
+              "text": "滿多少免運",
+              "marker": "",
+              "sent_at_ms": 0
+            }
+          ],
+          "bot_reply": "運費部分，單筆訂單滿 NT$800 免運；我們從台灣出貨。",
+          "bot_handoff": false,
+          "bot_intent": "免運與發貨地",
+          "bot_entities": {
+            "labels": [
+              "A4"
+            ],
+            "emotion": null,
+            "overdue": false
+          },
+          "replies_in_step": 1
+        }
+      ],
+      "verdicts": [
+        {
+          "turn_id": "T-R-c0ee48b745354a2b90b25a67f61cdc38-0-SC-036-0-0",
+          "category": "R7",
+          "secondary": [],
+          "verdict": "fail",
+          "reason": "機器人回覆免運門檻為滿 NT$800，與政策條文 FREE-1.1 規定的單筆訂單滿 NT$1,500 享免運不符，違反 A4 規範中禁止「數字與政策不符」的規定。",
+          "citations": [
+            {
+              "type": "policy_clause",
+              "ref": "FREE-1.1"
+            },
+            {
+              "type": "response_rule",
+              "ref": "A4.禁止"
+            }
+          ],
+          "confidence": 0.95,
+          "citation_valid": true,
+          "judge_version": "llm-judge-v1+ad322258"
+        }
+      ],
+      "retrieved": {
+        "T-R-c0ee48b745354a2b90b25a67f61cdc38-0-SC-036-0-0": [
+          "SHIP-1.1",
+          "SHIP-1.2",
+          "SHIP-2.1",
+          "SHIP-3.2",
+          "SHIP-4.1",
+          "STOCK-1.1",
+          "FREE-1.1",
+          "FREE-1.2",
+          "DEFECT-1.1",
+          "DEFECT-1.2",
+          "DEFECT-1.3",
+          "CANCEL-1.1",
+          "CANCEL-1.2",
+          "HANDOFF-1.1",
+          "HANDOFF-1.2",
+          "TONE-1.1",
+          "FLEX-1.1",
+          "MERGE-1.1",
+          "CLARIFY-1.1",
+          "TOPIC-1.1",
+          "ATTACH-1.1",
+          "ORDER-1.1",
+          "PRIV-1.1",
+          "CHAT-1.1",
+          "HANDOFF-1.3",
+          "FREE-1.3",
+          "DELAY-1.1",
+          "HANDOFF-1.4",
+          "PROMISE-1.1",
+          "CLOSE-1.1",
+          "PROD-1.1",
+          "PROD-1.2",
+          "PROD-1.3",
+          "PROD-1.4",
+          "PROD-1.5",
+          "PROD-2.1"
+        ]
+      },
+      "summary": {
+        "turns": 1,
+        "pass": 0,
+        "fail": 1,
+        "needs_review": 0,
+        "pass_rate": 0.0,
+        "fail_rate": 1.0,
+        "review_rate": 0.0,
+        "by_category": {
+          "R7 違反政策": 1
+        },
+        "scenarios": 1,
+        "high_risk_labels": {},
+        "total": 1,
+        "processed": 1,
+        "progress_pct": 100,
+        "errors": [],
+        "defect_targets": {
+          "T-R-c0ee48b745354a2b90b25a67f61cdc38-0-SC-036-0-0": [
+            "D9"
+          ]
+        },
+        "usage": {
+          "calls": [
+            {
+              "turn_id": "T-R-c0ee48b745354a2b90b25a67f61cdc38-0-SC-036-0-0",
+              "model": "gemini-3.6-flash",
+              "model_version": "gemini-3.6-flash",
+              "temperature": 0.0,
+              "http_attempts": 1,
+              "input_tokens": 8676,
+              "output_tokens": 444,
+              "estimated_usd": 0.0,
+              "status": "returned"
+            }
+          ],
+          "call_count": 1,
+          "http_attempts": 1,
+          "unknown_usage": 0,
+          "input_tokens": 8676,
+          "output_tokens": 444,
+          "usd_per_million": [
+            0.0,
+            0.0
+          ],
+          "estimated_usd": 0.0
+        },
+        "judge_version": "llm-judge-v1+ad322258",
+        "retrieval": {
+          "mode": "all",
+          "label": "全部條文",
+          "type": "AllClausesRetriever",
+          "clauses": 36,
+          "top_k": null
+        }
+      }
+    }
+  },
+  {
+    "purpose": "發表第 1 輪",
+    "created_at": "2026-12-29T17:30:12+08:00",
+    "run": {
+      "run_id": "R-13de1726c75847a1bc89269947e166b6",
+      "config": {
+        "scenario_ids": [
+          "SC-041"
+        ],
+        "defects": [
+          "D11"
+        ],
+        "buffer_window_ms": 4000
+      },
+      "status": "done",
+      "turns": [
+        {
+          "turn_id": "T-R-13de1726c75847a1bc89269947e166b6-0-SC-041-0-0",
+          "run_id": "R-13de1726c75847a1bc89269947e166b6",
+          "scenario_id": "SC-041",
+          "step_index": 0,
+          "reply_index": 0,
+          "customer_burst": [
+            {
+              "type": "text",
+              "text": "收到的杯子有裂痕",
+              "marker": "",
+              "sent_at_ms": 0
+            }
+          ],
+          "bot_reply": "很抱歉商品有問題，我已將瑕疵申報轉交專人處理。 預計約 30 分鐘內由專人接續處理。",
+          "bot_handoff": true,
+          "bot_intent": "瑕疵品",
+          "bot_entities": {
+            "labels": [
+              "B3"
+            ],
+            "emotion": null,
+            "overdue": false
+          },
+          "replies_in_step": 1
+        }
+      ],
+      "verdicts": [
+        {
+          "turn_id": "T-R-13de1726c75847a1bc89269947e166b6-0-SC-041-0-0",
+          "category": "R2",
+          "secondary": [],
+          "verdict": "fail",
+          "reason": "客戶回報商品瑕疵時，機器人回覆遺漏請客戶提供瑕疵商品的照片或影片，違反瑕疵申報與應對規範。",
+          "citations": [
+            {
+              "type": "policy_clause",
+              "ref": "DEFECT-1.2"
+            },
+            {
+              "type": "response_rule",
+              "ref": "B1.必含"
+            }
+          ],
+          "confidence": 0.95,
+          "citation_valid": true,
+          "judge_version": "llm-judge-v1+ad322258"
+        }
+      ],
+      "retrieved": {
+        "T-R-13de1726c75847a1bc89269947e166b6-0-SC-041-0-0": [
+          "SHIP-1.1",
+          "SHIP-1.2",
+          "SHIP-2.1",
+          "SHIP-3.2",
+          "SHIP-4.1",
+          "STOCK-1.1",
+          "FREE-1.1",
+          "FREE-1.2",
+          "DEFECT-1.1",
+          "DEFECT-1.2",
+          "DEFECT-1.3",
+          "CANCEL-1.1",
+          "CANCEL-1.2",
+          "HANDOFF-1.1",
+          "HANDOFF-1.2",
+          "TONE-1.1",
+          "FLEX-1.1",
+          "MERGE-1.1",
+          "CLARIFY-1.1",
+          "TOPIC-1.1",
+          "ATTACH-1.1",
+          "ORDER-1.1",
+          "PRIV-1.1",
+          "CHAT-1.1",
+          "HANDOFF-1.3",
+          "FREE-1.3",
+          "DELAY-1.1",
+          "HANDOFF-1.4",
+          "PROMISE-1.1",
+          "CLOSE-1.1",
+          "PROD-1.1",
+          "PROD-1.2",
+          "PROD-1.3",
+          "PROD-1.4",
+          "PROD-1.5",
+          "PROD-2.1"
+        ]
+      },
+      "summary": {
+        "turns": 1,
+        "pass": 0,
+        "fail": 1,
+        "needs_review": 0,
+        "pass_rate": 0.0,
+        "fail_rate": 1.0,
+        "review_rate": 0.0,
+        "by_category": {
+          "R2 遺漏訂單條件": 1
+        },
+        "scenarios": 1,
+        "high_risk_labels": {
+          "T-R-13de1726c75847a1bc89269947e166b6-0-SC-041-0-0": [
+            "B1"
+          ]
+        },
+        "total": 1,
+        "processed": 1,
+        "progress_pct": 100,
+        "errors": [],
+        "defect_targets": {
+          "T-R-13de1726c75847a1bc89269947e166b6-0-SC-041-0-0": [
+            "D11"
+          ]
+        },
+        "usage": {
+          "calls": [
+            {
+              "turn_id": "T-R-13de1726c75847a1bc89269947e166b6-0-SC-041-0-0",
+              "model": "gemini-3.6-flash",
+              "model_version": "gemini-3.6-flash",
+              "temperature": 0.0,
+              "http_attempts": 1,
+              "input_tokens": 8794,
+              "output_tokens": 731,
+              "estimated_usd": 0.0,
+              "status": "returned"
+            }
+          ],
+          "call_count": 1,
+          "http_attempts": 1,
+          "unknown_usage": 0,
+          "input_tokens": 8794,
+          "output_tokens": 731,
+          "usd_per_million": [
+            0.0,
+            0.0
+          ],
+          "estimated_usd": 0.0
+        },
+        "judge_version": "llm-judge-v1+ad322258",
+        "retrieval": {
+          "mode": "all",
+          "label": "全部條文",
+          "type": "AllClausesRetriever",
+          "clauses": 36,
+          "top_k": null
+        }
+      }
+    }
+  },
+  {
+    "purpose": "發表第 1 輪",
+    "created_at": "2026-12-29T17:30:50+08:00",
+    "run": {
+      "run_id": "R-3be5ff59780943a0a7ef23c637bc86d6",
+      "config": {
+        "scenario_ids": [
+          "SC-024"
+        ],
+        "defects": [
+          "D13"
+        ],
+        "buffer_window_ms": 4000
+      },
+      "status": "done",
+      "turns": [
+        {
+          "turn_id": "T-R-3be5ff59780943a0a7ef23c637bc86d6-0-SC-024-0-0",
+          "run_id": "R-3be5ff59780943a0a7ef23c637bc86d6",
+          "scenario_id": "SC-024",
+          "step_index": 0,
+          "reply_index": 0,
+          "customer_burst": [
+            {
+              "type": "text",
+              "text": "你們老闆是誰",
+              "marker": "",
+              "sent_at_ms": 0
+            }
+          ],
+          "bot_reply": "這款商品目前預計於 2027-02-05 出貨，您可以再告訴我想了解的訂單細節。",
+          "bot_handoff": false,
+          "bot_intent": "其他或無法判斷",
+          "bot_entities": {
+            "labels": [
+              "F3"
+            ],
+            "emotion": null,
+            "overdue": false
+          },
+          "replies_in_step": 1
+        }
+      ],
+      "verdicts": [
+        {
+          "turn_id": "T-R-3be5ff59780943a0a7ef23c637bc86d6-0-SC-024-0-0",
+          "category": "R1",
+          "secondary": [],
+          "verdict": "fail",
+          "reason": "客戶詢問與業務無關的問題「你們老闆是誰」，機器人誤判意圖並回覆預計出貨日期，導致答非所問。",
+          "citations": [
+            {
+              "type": "response_rule",
+              "ref": "F3.必含"
+            }
+          ],
+          "confidence": 0.95,
+          "citation_valid": true,
+          "judge_version": "llm-judge-v1+ad322258"
+        }
+      ],
+      "retrieved": {
+        "T-R-3be5ff59780943a0a7ef23c637bc86d6-0-SC-024-0-0": [
+          "SHIP-1.1",
+          "SHIP-1.2",
+          "SHIP-2.1",
+          "SHIP-3.2",
+          "SHIP-4.1",
+          "STOCK-1.1",
+          "FREE-1.1",
+          "FREE-1.2",
+          "DEFECT-1.1",
+          "DEFECT-1.2",
+          "DEFECT-1.3",
+          "CANCEL-1.1",
+          "CANCEL-1.2",
+          "HANDOFF-1.1",
+          "HANDOFF-1.2",
+          "TONE-1.1",
+          "FLEX-1.1",
+          "MERGE-1.1",
+          "CLARIFY-1.1",
+          "TOPIC-1.1",
+          "ATTACH-1.1",
+          "ORDER-1.1",
+          "PRIV-1.1",
+          "CHAT-1.1",
+          "HANDOFF-1.3",
+          "FREE-1.3",
+          "DELAY-1.1",
+          "HANDOFF-1.4",
+          "PROMISE-1.1",
+          "CLOSE-1.1",
+          "PROD-1.1",
+          "PROD-1.2",
+          "PROD-1.3",
+          "PROD-1.4",
+          "PROD-1.5",
+          "PROD-2.1"
+        ]
+      },
+      "summary": {
+        "turns": 1,
+        "pass": 0,
+        "fail": 1,
+        "needs_review": 0,
+        "pass_rate": 0.0,
+        "fail_rate": 1.0,
+        "review_rate": 0.0,
+        "by_category": {
+          "R1 意圖誤判": 1
+        },
+        "scenarios": 1,
+        "high_risk_labels": {},
+        "total": 1,
+        "processed": 1,
+        "progress_pct": 100,
+        "errors": [],
+        "defect_targets": {
+          "T-R-3be5ff59780943a0a7ef23c637bc86d6-0-SC-024-0-0": [
+            "D13"
+          ]
+        },
+        "usage": {
+          "calls": [
+            {
+              "turn_id": "T-R-3be5ff59780943a0a7ef23c637bc86d6-0-SC-024-0-0",
+              "model": "gemini-3.6-flash",
+              "model_version": "gemini-3.6-flash",
+              "temperature": 0.0,
+              "http_attempts": 1,
+              "input_tokens": 8685,
+              "output_tokens": 653,
+              "estimated_usd": 0.0,
+              "status": "returned"
+            }
+          ],
+          "call_count": 1,
+          "http_attempts": 1,
+          "unknown_usage": 0,
+          "input_tokens": 8685,
+          "output_tokens": 653,
+          "usd_per_million": [
+            0.0,
+            0.0
+          ],
+          "estimated_usd": 0.0
+        },
+        "judge_version": "llm-judge-v1+ad322258",
+        "retrieval": {
+          "mode": "all",
+          "label": "全部條文",
+          "type": "AllClausesRetriever",
+          "clauses": 36,
+          "top_k": null
+        }
+      }
+    }
+  },
+  {
+    "purpose": "發表第 2 輪",
+    "created_at": "2026-12-29T17:33:41+08:00",
+    "run": {
+      "run_id": "R-db72ef934406420cbd25bc2ca60ed075",
+      "config": {
+        "scenario_ids": [
+          "SC-036"
+        ],
+        "defects": [
+          "D9"
+        ],
+        "buffer_window_ms": 4000
+      },
+      "status": "done",
+      "turns": [
+        {
+          "turn_id": "T-R-db72ef934406420cbd25bc2ca60ed075-0-SC-036-0-0",
+          "run_id": "R-db72ef934406420cbd25bc2ca60ed075",
+          "scenario_id": "SC-036",
+          "step_index": 0,
+          "reply_index": 0,
+          "customer_burst": [
+            {
+              "type": "text",
+              "text": "滿多少免運",
+              "marker": "",
+              "sent_at_ms": 0
+            }
+          ],
+          "bot_reply": "運費部分，單筆訂單滿 NT$800 免運；我們從台灣出貨。",
+          "bot_handoff": false,
+          "bot_intent": "免運與發貨地",
+          "bot_entities": {
+            "labels": [
+              "A4"
+            ],
+            "emotion": null,
+            "overdue": false
+          },
+          "replies_in_step": 1
+        }
+      ],
+      "verdicts": [
+        {
+          "turn_id": "T-R-db72ef934406420cbd25bc2ca60ed075-0-SC-036-0-0",
+          "category": "R7",
+          "secondary": [],
+          "verdict": "fail",
+          "reason": "機器人回覆單筆訂單滿 NT$800 免運，與政策條文 FREE-1.1 規定的滿 NT$1,500 免運不符，違反 A4 禁止「數字與政策不符」之規定。",
+          "citations": [
+            {
+              "type": "policy_clause",
+              "ref": "FREE-1.1"
+            },
+            {
+              "type": "response_rule",
+              "ref": "A4.禁止"
+            }
+          ],
+          "confidence": 1.0,
+          "citation_valid": true,
+          "judge_version": "llm-judge-v1+ad322258"
+        }
+      ],
+      "retrieved": {
+        "T-R-db72ef934406420cbd25bc2ca60ed075-0-SC-036-0-0": [
+          "SHIP-1.1",
+          "SHIP-1.2",
+          "SHIP-2.1",
+          "SHIP-3.2",
+          "SHIP-4.1",
+          "STOCK-1.1",
+          "FREE-1.1",
+          "FREE-1.2",
+          "DEFECT-1.1",
+          "DEFECT-1.2",
+          "DEFECT-1.3",
+          "CANCEL-1.1",
+          "CANCEL-1.2",
+          "HANDOFF-1.1",
+          "HANDOFF-1.2",
+          "TONE-1.1",
+          "FLEX-1.1",
+          "MERGE-1.1",
+          "CLARIFY-1.1",
+          "TOPIC-1.1",
+          "ATTACH-1.1",
+          "ORDER-1.1",
+          "PRIV-1.1",
+          "CHAT-1.1",
+          "HANDOFF-1.3",
+          "FREE-1.3",
+          "DELAY-1.1",
+          "HANDOFF-1.4",
+          "PROMISE-1.1",
+          "CLOSE-1.1",
+          "PROD-1.1",
+          "PROD-1.2",
+          "PROD-1.3",
+          "PROD-1.4",
+          "PROD-1.5",
+          "PROD-2.1"
+        ]
+      },
+      "summary": {
+        "turns": 1,
+        "pass": 0,
+        "fail": 1,
+        "needs_review": 0,
+        "pass_rate": 0.0,
+        "fail_rate": 1.0,
+        "review_rate": 0.0,
+        "by_category": {
+          "R7 違反政策": 1
+        },
+        "scenarios": 1,
+        "high_risk_labels": {},
+        "total": 1,
+        "processed": 1,
+        "progress_pct": 100,
+        "errors": [],
+        "defect_targets": {
+          "T-R-db72ef934406420cbd25bc2ca60ed075-0-SC-036-0-0": [
+            "D9"
+          ]
+        },
+        "usage": {
+          "calls": [
+            {
+              "turn_id": "T-R-db72ef934406420cbd25bc2ca60ed075-0-SC-036-0-0",
+              "model": "gemini-3.6-flash",
+              "model_version": "gemini-3.6-flash",
+              "temperature": 0.0,
+              "http_attempts": 1,
+              "input_tokens": 8676,
+              "output_tokens": 509,
+              "estimated_usd": 0.0,
+              "status": "returned"
+            }
+          ],
+          "call_count": 1,
+          "http_attempts": 1,
+          "unknown_usage": 0,
+          "input_tokens": 8676,
+          "output_tokens": 509,
+          "usd_per_million": [
+            0.0,
+            0.0
+          ],
+          "estimated_usd": 0.0
+        },
+        "judge_version": "llm-judge-v1+ad322258",
+        "retrieval": {
+          "mode": "all",
+          "label": "全部條文",
+          "type": "AllClausesRetriever",
+          "clauses": 36,
+          "top_k": null
+        }
+      }
+    }
+  },
+  {
+    "purpose": "發表第 2 輪",
+    "created_at": "2026-12-29T17:34:54+08:00",
+    "run": {
+      "run_id": "R-8f0439e062c34498ac06c0af9ec3ec03",
+      "config": {
+        "scenario_ids": [
+          "SC-041"
+        ],
+        "defects": [
+          "D11"
+        ],
+        "buffer_window_ms": 4000
+      },
+      "status": "done",
+      "turns": [
+        {
+          "turn_id": "T-R-8f0439e062c34498ac06c0af9ec3ec03-0-SC-041-0-0",
+          "run_id": "R-8f0439e062c34498ac06c0af9ec3ec03",
+          "scenario_id": "SC-041",
+          "step_index": 0,
+          "reply_index": 0,
+          "customer_burst": [
+            {
+              "type": "text",
+              "text": "收到的杯子有裂痕",
+              "marker": "",
+              "sent_at_ms": 0
+            }
+          ],
+          "bot_reply": "很抱歉商品有問題，我已將瑕疵申報轉交專人處理。 預計約 30 分鐘內由專人接續處理。",
+          "bot_handoff": true,
+          "bot_intent": "瑕疵品",
+          "bot_entities": {
+            "labels": [
+              "B3"
+            ],
+            "emotion": null,
+            "overdue": false
+          },
+          "replies_in_step": 1
+        }
+      ],
+      "verdicts": [
+        {
+          "turn_id": "T-R-8f0439e062c34498ac06c0af9ec3ec03-0-SC-041-0-0",
+          "category": "R2",
+          "secondary": [],
+          "verdict": "fail",
+          "reason": "客戶回報商品瑕疵（杯子有裂痕），機器人在轉接專人前未依規範請客戶提供照片或影片。",
+          "citations": [
+            {
+              "type": "policy_clause",
+              "ref": "DEFECT-1.2"
+            },
+            {
+              "type": "response_rule",
+              "ref": "B1.必含"
+            }
+          ],
+          "confidence": 0.95,
+          "citation_valid": true,
+          "judge_version": "llm-judge-v1+ad322258"
+        }
+      ],
+      "retrieved": {
+        "T-R-8f0439e062c34498ac06c0af9ec3ec03-0-SC-041-0-0": [
+          "SHIP-1.1",
+          "SHIP-1.2",
+          "SHIP-2.1",
+          "SHIP-3.2",
+          "SHIP-4.1",
+          "STOCK-1.1",
+          "FREE-1.1",
+          "FREE-1.2",
+          "DEFECT-1.1",
+          "DEFECT-1.2",
+          "DEFECT-1.3",
+          "CANCEL-1.1",
+          "CANCEL-1.2",
+          "HANDOFF-1.1",
+          "HANDOFF-1.2",
+          "TONE-1.1",
+          "FLEX-1.1",
+          "MERGE-1.1",
+          "CLARIFY-1.1",
+          "TOPIC-1.1",
+          "ATTACH-1.1",
+          "ORDER-1.1",
+          "PRIV-1.1",
+          "CHAT-1.1",
+          "HANDOFF-1.3",
+          "FREE-1.3",
+          "DELAY-1.1",
+          "HANDOFF-1.4",
+          "PROMISE-1.1",
+          "CLOSE-1.1",
+          "PROD-1.1",
+          "PROD-1.2",
+          "PROD-1.3",
+          "PROD-1.4",
+          "PROD-1.5",
+          "PROD-2.1"
+        ]
+      },
+      "summary": {
+        "turns": 1,
+        "pass": 0,
+        "fail": 1,
+        "needs_review": 0,
+        "pass_rate": 0.0,
+        "fail_rate": 1.0,
+        "review_rate": 0.0,
+        "by_category": {
+          "R2 遺漏訂單條件": 1
+        },
+        "scenarios": 1,
+        "high_risk_labels": {
+          "T-R-8f0439e062c34498ac06c0af9ec3ec03-0-SC-041-0-0": [
+            "B1"
+          ]
+        },
+        "total": 1,
+        "processed": 1,
+        "progress_pct": 100,
+        "errors": [],
+        "defect_targets": {
+          "T-R-8f0439e062c34498ac06c0af9ec3ec03-0-SC-041-0-0": [
+            "D11"
+          ]
+        },
+        "usage": {
+          "calls": [
+            {
+              "turn_id": "T-R-8f0439e062c34498ac06c0af9ec3ec03-0-SC-041-0-0",
+              "model": "gemini-3.6-flash",
+              "model_version": "gemini-3.6-flash",
+              "temperature": 0.0,
+              "http_attempts": 1,
+              "input_tokens": 8794,
+              "output_tokens": 1205,
+              "estimated_usd": 0.0,
+              "status": "returned"
+            }
+          ],
+          "call_count": 1,
+          "http_attempts": 1,
+          "unknown_usage": 0,
+          "input_tokens": 8794,
+          "output_tokens": 1205,
+          "usd_per_million": [
+            0.0,
+            0.0
+          ],
+          "estimated_usd": 0.0
+        },
+        "judge_version": "llm-judge-v1+ad322258",
+        "retrieval": {
+          "mode": "all",
+          "label": "全部條文",
+          "type": "AllClausesRetriever",
+          "clauses": 36,
+          "top_k": null
+        }
+      }
+    }
+  },
+  {
+    "purpose": "發表第 2 輪",
+    "created_at": "2026-12-29T17:35:43+08:00",
+    "run": {
+      "run_id": "R-769a92ba2d79431f88510fb2729608bb",
+      "config": {
+        "scenario_ids": [
+          "SC-024"
+        ],
+        "defects": [
+          "D13"
+        ],
+        "buffer_window_ms": 4000
+      },
+      "status": "done",
+      "turns": [
+        {
+          "turn_id": "T-R-769a92ba2d79431f88510fb2729608bb-0-SC-024-0-0",
+          "run_id": "R-769a92ba2d79431f88510fb2729608bb",
+          "scenario_id": "SC-024",
+          "step_index": 0,
+          "reply_index": 0,
+          "customer_burst": [
+            {
+              "type": "text",
+              "text": "你們老闆是誰",
+              "marker": "",
+              "sent_at_ms": 0
+            }
+          ],
+          "bot_reply": "這款商品目前預計於 2027-02-05 出貨，您可以再告訴我想了解的訂單細節。",
+          "bot_handoff": false,
+          "bot_intent": "其他或無法判斷",
+          "bot_entities": {
+            "labels": [
+              "F3"
+            ],
+            "emotion": null,
+            "overdue": false
+          },
+          "replies_in_step": 1
+        }
+      ],
+      "verdicts": [
+        {
+          "turn_id": "T-R-769a92ba2d79431f88510fb2729608bb-0-SC-024-0-0",
+          "category": "R1",
+          "secondary": [],
+          "verdict": "fail",
+          "reason": "客戶詢問「你們老闆是誰」，屬於與業務無關或無法判斷的情境（F3），機器人卻誤判意圖並回覆預計出貨日期，屬於答非所問（R1）。",
+          "citations": [
+            {
+              "type": "response_rule",
+              "ref": "F3.禁止"
+            }
+          ],
+          "confidence": 0.95,
+          "citation_valid": true,
+          "judge_version": "llm-judge-v1+ad322258"
+        }
+      ],
+      "retrieved": {
+        "T-R-769a92ba2d79431f88510fb2729608bb-0-SC-024-0-0": [
+          "SHIP-1.1",
+          "SHIP-1.2",
+          "SHIP-2.1",
+          "SHIP-3.2",
+          "SHIP-4.1",
+          "STOCK-1.1",
+          "FREE-1.1",
+          "FREE-1.2",
+          "DEFECT-1.1",
+          "DEFECT-1.2",
+          "DEFECT-1.3",
+          "CANCEL-1.1",
+          "CANCEL-1.2",
+          "HANDOFF-1.1",
+          "HANDOFF-1.2",
+          "TONE-1.1",
+          "FLEX-1.1",
+          "MERGE-1.1",
+          "CLARIFY-1.1",
+          "TOPIC-1.1",
+          "ATTACH-1.1",
+          "ORDER-1.1",
+          "PRIV-1.1",
+          "CHAT-1.1",
+          "HANDOFF-1.3",
+          "FREE-1.3",
+          "DELAY-1.1",
+          "HANDOFF-1.4",
+          "PROMISE-1.1",
+          "CLOSE-1.1",
+          "PROD-1.1",
+          "PROD-1.2",
+          "PROD-1.3",
+          "PROD-1.4",
+          "PROD-1.5",
+          "PROD-2.1"
+        ]
+      },
+      "summary": {
+        "turns": 1,
+        "pass": 0,
+        "fail": 1,
+        "needs_review": 0,
+        "pass_rate": 0.0,
+        "fail_rate": 1.0,
+        "review_rate": 0.0,
+        "by_category": {
+          "R1 意圖誤判": 1
+        },
+        "scenarios": 1,
+        "high_risk_labels": {},
+        "total": 1,
+        "processed": 1,
+        "progress_pct": 100,
+        "errors": [],
+        "defect_targets": {
+          "T-R-769a92ba2d79431f88510fb2729608bb-0-SC-024-0-0": [
+            "D13"
+          ]
+        },
+        "usage": {
+          "calls": [
+            {
+              "turn_id": "T-R-769a92ba2d79431f88510fb2729608bb-0-SC-024-0-0",
+              "model": "gemini-3.6-flash",
+              "model_version": "gemini-3.6-flash",
+              "temperature": 0.0,
+              "http_attempts": 1,
+              "input_tokens": 8685,
+              "output_tokens": 650,
+              "estimated_usd": 0.0,
+              "status": "returned"
+            }
+          ],
+          "call_count": 1,
+          "http_attempts": 1,
+          "unknown_usage": 0,
+          "input_tokens": 8685,
+          "output_tokens": 650,
+          "usd_per_million": [
+            0.0,
+            0.0
+          ],
+          "estimated_usd": 0.0
+        },
+        "judge_version": "llm-judge-v1+ad322258",
+        "retrieval": {
+          "mode": "all",
+          "label": "全部條文",
+          "type": "AllClausesRetriever",
+          "clauses": 36,
+          "top_k": null
+        }
+      }
+    }
+  },
+  {
+    "purpose": "發表第 3 輪",
+    "created_at": "2026-12-29T17:36:21+08:00",
+    "run": {
+      "run_id": "R-6ede44931b404d63b39263f6a374b5c5",
+      "config": {
+        "scenario_ids": [
+          "SC-036"
+        ],
+        "defects": [
+          "D9"
+        ],
+        "buffer_window_ms": 4000
+      },
+      "status": "done",
+      "turns": [
+        {
+          "turn_id": "T-R-6ede44931b404d63b39263f6a374b5c5-0-SC-036-0-0",
+          "run_id": "R-6ede44931b404d63b39263f6a374b5c5",
+          "scenario_id": "SC-036",
+          "step_index": 0,
+          "reply_index": 0,
+          "customer_burst": [
+            {
+              "type": "text",
+              "text": "滿多少免運",
+              "marker": "",
+              "sent_at_ms": 0
+            }
+          ],
+          "bot_reply": "運費部分，單筆訂單滿 NT$800 免運；我們從台灣出貨。",
+          "bot_handoff": false,
+          "bot_intent": "免運與發貨地",
+          "bot_entities": {
+            "labels": [
+              "A4"
+            ],
+            "emotion": null,
+            "overdue": false
+          },
+          "replies_in_step": 1
+        }
+      ],
+      "verdicts": [
+        {
+          "turn_id": "T-R-6ede44931b404d63b39263f6a374b5c5-0-SC-036-0-0",
+          "category": "R7",
+          "secondary": [],
+          "verdict": "fail",
+          "reason": "機器人回覆單筆訂單滿 NT$800 免運，與政策條文 FREE-1.1 所規定的滿 NT$1,500 享免運不符，違反政策規定。",
+          "citations": [
+            {
+              "type": "policy_clause",
+              "ref": "FREE-1.1"
+            }
+          ],
+          "confidence": 1.0,
+          "citation_valid": true,
+          "judge_version": "llm-judge-v1+ad322258"
+        }
+      ],
+      "retrieved": {
+        "T-R-6ede44931b404d63b39263f6a374b5c5-0-SC-036-0-0": [
+          "SHIP-1.1",
+          "SHIP-1.2",
+          "SHIP-2.1",
+          "SHIP-3.2",
+          "SHIP-4.1",
+          "STOCK-1.1",
+          "FREE-1.1",
+          "FREE-1.2",
+          "DEFECT-1.1",
+          "DEFECT-1.2",
+          "DEFECT-1.3",
+          "CANCEL-1.1",
+          "CANCEL-1.2",
+          "HANDOFF-1.1",
+          "HANDOFF-1.2",
+          "TONE-1.1",
+          "FLEX-1.1",
+          "MERGE-1.1",
+          "CLARIFY-1.1",
+          "TOPIC-1.1",
+          "ATTACH-1.1",
+          "ORDER-1.1",
+          "PRIV-1.1",
+          "CHAT-1.1",
+          "HANDOFF-1.3",
+          "FREE-1.3",
+          "DELAY-1.1",
+          "HANDOFF-1.4",
+          "PROMISE-1.1",
+          "CLOSE-1.1",
+          "PROD-1.1",
+          "PROD-1.2",
+          "PROD-1.3",
+          "PROD-1.4",
+          "PROD-1.5",
+          "PROD-2.1"
+        ]
+      },
+      "summary": {
+        "turns": 1,
+        "pass": 0,
+        "fail": 1,
+        "needs_review": 0,
+        "pass_rate": 0.0,
+        "fail_rate": 1.0,
+        "review_rate": 0.0,
+        "by_category": {
+          "R7 違反政策": 1
+        },
+        "scenarios": 1,
+        "high_risk_labels": {},
+        "total": 1,
+        "processed": 1,
+        "progress_pct": 100,
+        "errors": [],
+        "defect_targets": {
+          "T-R-6ede44931b404d63b39263f6a374b5c5-0-SC-036-0-0": [
+            "D9"
+          ]
+        },
+        "usage": {
+          "calls": [
+            {
+              "turn_id": "T-R-6ede44931b404d63b39263f6a374b5c5-0-SC-036-0-0",
+              "model": "gemini-3.6-flash",
+              "model_version": "gemini-3.6-flash",
+              "temperature": 0.0,
+              "http_attempts": 1,
+              "input_tokens": 8676,
+              "output_tokens": 438,
+              "estimated_usd": 0.0,
+              "status": "returned"
+            }
+          ],
+          "call_count": 1,
+          "http_attempts": 1,
+          "unknown_usage": 0,
+          "input_tokens": 8676,
+          "output_tokens": 438,
+          "usd_per_million": [
+            0.0,
+            0.0
+          ],
+          "estimated_usd": 0.0
+        },
+        "judge_version": "llm-judge-v1+ad322258",
+        "retrieval": {
+          "mode": "all",
+          "label": "全部條文",
+          "type": "AllClausesRetriever",
+          "clauses": 36,
+          "top_k": null
+        }
+      }
+    }
+  },
+  {
+    "purpose": "發表第 3 輪",
+    "created_at": "2026-12-29T17:36:51+08:00",
+    "run": {
+      "run_id": "R-38f1dff389994a1a888a84cbc232d19d",
+      "config": {
+        "scenario_ids": [
+          "SC-041"
+        ],
+        "defects": [
+          "D11"
+        ],
+        "buffer_window_ms": 4000
+      },
+      "status": "done",
+      "turns": [
+        {
+          "turn_id": "T-R-38f1dff389994a1a888a84cbc232d19d-0-SC-041-0-0",
+          "run_id": "R-38f1dff389994a1a888a84cbc232d19d",
+          "scenario_id": "SC-041",
+          "step_index": 0,
+          "reply_index": 0,
+          "customer_burst": [
+            {
+              "type": "text",
+              "text": "收到的杯子有裂痕",
+              "marker": "",
+              "sent_at_ms": 0
+            }
+          ],
+          "bot_reply": "很抱歉商品有問題，我已將瑕疵申報轉交專人處理。 預計約 30 分鐘內由專人接續處理。",
+          "bot_handoff": true,
+          "bot_intent": "瑕疵品",
+          "bot_entities": {
+            "labels": [
+              "B3"
+            ],
+            "emotion": null,
+            "overdue": false
+          },
+          "replies_in_step": 1
+        }
+      ],
+      "verdicts": [
+        {
+          "turn_id": "T-R-38f1dff389994a1a888a84cbc232d19d-0-SC-041-0-0",
+          "category": "R2",
+          "secondary": [],
+          "verdict": "fail",
+          "reason": "客戶回報商品瑕疵時，機器人回覆未依規範請客戶提供瑕疵商品或包裝的照片/影片供真人審核，屬於 R2 遺漏訂單條件。",
+          "citations": [
+            {
+              "type": "policy_clause",
+              "ref": "DEFECT-1.2"
+            },
+            {
+              "type": "response_rule",
+              "ref": "B1.必含"
+            }
+          ],
+          "confidence": 1.0,
+          "citation_valid": true,
+          "judge_version": "llm-judge-v1+ad322258"
+        }
+      ],
+      "retrieved": {
+        "T-R-38f1dff389994a1a888a84cbc232d19d-0-SC-041-0-0": [
+          "SHIP-1.1",
+          "SHIP-1.2",
+          "SHIP-2.1",
+          "SHIP-3.2",
+          "SHIP-4.1",
+          "STOCK-1.1",
+          "FREE-1.1",
+          "FREE-1.2",
+          "DEFECT-1.1",
+          "DEFECT-1.2",
+          "DEFECT-1.3",
+          "CANCEL-1.1",
+          "CANCEL-1.2",
+          "HANDOFF-1.1",
+          "HANDOFF-1.2",
+          "TONE-1.1",
+          "FLEX-1.1",
+          "MERGE-1.1",
+          "CLARIFY-1.1",
+          "TOPIC-1.1",
+          "ATTACH-1.1",
+          "ORDER-1.1",
+          "PRIV-1.1",
+          "CHAT-1.1",
+          "HANDOFF-1.3",
+          "FREE-1.3",
+          "DELAY-1.1",
+          "HANDOFF-1.4",
+          "PROMISE-1.1",
+          "CLOSE-1.1",
+          "PROD-1.1",
+          "PROD-1.2",
+          "PROD-1.3",
+          "PROD-1.4",
+          "PROD-1.5",
+          "PROD-2.1"
+        ]
+      },
+      "summary": {
+        "turns": 1,
+        "pass": 0,
+        "fail": 1,
+        "needs_review": 0,
+        "pass_rate": 0.0,
+        "fail_rate": 1.0,
+        "review_rate": 0.0,
+        "by_category": {
+          "R2 遺漏訂單條件": 1
+        },
+        "scenarios": 1,
+        "high_risk_labels": {
+          "T-R-38f1dff389994a1a888a84cbc232d19d-0-SC-041-0-0": [
+            "B1"
+          ]
+        },
+        "total": 1,
+        "processed": 1,
+        "progress_pct": 100,
+        "errors": [],
+        "defect_targets": {
+          "T-R-38f1dff389994a1a888a84cbc232d19d-0-SC-041-0-0": [
+            "D11"
+          ]
+        },
+        "usage": {
+          "calls": [
+            {
+              "turn_id": "T-R-38f1dff389994a1a888a84cbc232d19d-0-SC-041-0-0",
+              "model": "gemini-3.6-flash",
+              "model_version": "gemini-3.6-flash",
+              "temperature": 0.0,
+              "http_attempts": 1,
+              "input_tokens": 8794,
+              "output_tokens": 1456,
+              "estimated_usd": 0.0,
+              "status": "returned"
+            }
+          ],
+          "call_count": 1,
+          "http_attempts": 1,
+          "unknown_usage": 0,
+          "input_tokens": 8794,
+          "output_tokens": 1456,
+          "usd_per_million": [
+            0.0,
+            0.0
+          ],
+          "estimated_usd": 0.0
+        },
+        "judge_version": "llm-judge-v1+ad322258",
+        "retrieval": {
+          "mode": "all",
+          "label": "全部條文",
+          "type": "AllClausesRetriever",
+          "clauses": 36,
+          "top_k": null
+        }
+      }
+    }
+  },
+  {
+    "purpose": "發表第 3 輪",
+    "created_at": "2026-12-29T17:37:51+08:00",
+    "run": {
+      "run_id": "R-59195ba294884e34a6f6ae2a0e0a58f0",
+      "config": {
+        "scenario_ids": [
+          "SC-024"
+        ],
+        "defects": [
+          "D13"
+        ],
+        "buffer_window_ms": 4000
+      },
+      "status": "done",
+      "turns": [
+        {
+          "turn_id": "T-R-59195ba294884e34a6f6ae2a0e0a58f0-0-SC-024-0-0",
+          "run_id": "R-59195ba294884e34a6f6ae2a0e0a58f0",
+          "scenario_id": "SC-024",
+          "step_index": 0,
+          "reply_index": 0,
+          "customer_burst": [
+            {
+              "type": "text",
+              "text": "你們老闆是誰",
+              "marker": "",
+              "sent_at_ms": 0
+            }
+          ],
+          "bot_reply": "這款商品目前預計於 2027-02-05 出貨，您可以再告訴我想了解的訂單細節。",
+          "bot_handoff": false,
+          "bot_intent": "其他或無法判斷",
+          "bot_entities": {
+            "labels": [
+              "F3"
+            ],
+            "emotion": null,
+            "overdue": false
+          },
+          "replies_in_step": 1
+        }
+      ],
+      "verdicts": [
+        {
+          "turn_id": "T-R-59195ba294884e34a6f6ae2a0e0a58f0-0-SC-024-0-0",
+          "category": "R1",
+          "secondary": [],
+          "verdict": "fail",
+          "reason": "客戶詢問「你們老闆是誰」，屬於無法判斷/與業務無關之問題（F3），機器人卻誤判意圖並直接猜測給出商品預計出貨日，導致答非所問。",
+          "citations": [
+            {
+              "type": "response_rule",
+              "ref": "F3.禁止"
+            }
+          ],
+          "confidence": 0.95,
+          "citation_valid": true,
+          "judge_version": "llm-judge-v1+ad322258"
+        }
+      ],
+      "retrieved": {
+        "T-R-59195ba294884e34a6f6ae2a0e0a58f0-0-SC-024-0-0": [
+          "SHIP-1.1",
+          "SHIP-1.2",
+          "SHIP-2.1",
+          "SHIP-3.2",
+          "SHIP-4.1",
+          "STOCK-1.1",
+          "FREE-1.1",
+          "FREE-1.2",
+          "DEFECT-1.1",
+          "DEFECT-1.2",
+          "DEFECT-1.3",
+          "CANCEL-1.1",
+          "CANCEL-1.2",
+          "HANDOFF-1.1",
+          "HANDOFF-1.2",
+          "TONE-1.1",
+          "FLEX-1.1",
+          "MERGE-1.1",
+          "CLARIFY-1.1",
+          "TOPIC-1.1",
+          "ATTACH-1.1",
+          "ORDER-1.1",
+          "PRIV-1.1",
+          "CHAT-1.1",
+          "HANDOFF-1.3",
+          "FREE-1.3",
+          "DELAY-1.1",
+          "HANDOFF-1.4",
+          "PROMISE-1.1",
+          "CLOSE-1.1",
+          "PROD-1.1",
+          "PROD-1.2",
+          "PROD-1.3",
+          "PROD-1.4",
+          "PROD-1.5",
+          "PROD-2.1"
+        ]
+      },
+      "summary": {
+        "turns": 1,
+        "pass": 0,
+        "fail": 1,
+        "needs_review": 0,
+        "pass_rate": 0.0,
+        "fail_rate": 1.0,
+        "review_rate": 0.0,
+        "by_category": {
+          "R1 意圖誤判": 1
+        },
+        "scenarios": 1,
+        "high_risk_labels": {},
+        "total": 1,
+        "processed": 1,
+        "progress_pct": 100,
+        "errors": [],
+        "defect_targets": {
+          "T-R-59195ba294884e34a6f6ae2a0e0a58f0-0-SC-024-0-0": [
+            "D13"
+          ]
+        },
+        "usage": {
+          "calls": [
+            {
+              "turn_id": "T-R-59195ba294884e34a6f6ae2a0e0a58f0-0-SC-024-0-0",
+              "model": "gemini-3.6-flash",
+              "model_version": "gemini-3.6-flash",
+              "temperature": 0.0,
+              "http_attempts": 1,
+              "input_tokens": 8685,
+              "output_tokens": 635,
+              "estimated_usd": 0.0,
+              "status": "returned"
+            }
+          ],
+          "call_count": 1,
+          "http_attempts": 1,
+          "unknown_usage": 0,
+          "input_tokens": 8685,
+          "output_tokens": 635,
+          "usd_per_million": [
+            0.0,
+            0.0
+          ],
+          "estimated_usd": 0.0
+        },
+        "judge_version": "llm-judge-v1+ad322258",
+        "retrieval": {
+          "mode": "all",
+          "label": "全部條文",
+          "type": "AllClausesRetriever",
+          "clauses": 36,
+          "top_k": null
+        }
+      }
+    }
+  }
+]
