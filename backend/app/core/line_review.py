@@ -1,5 +1,6 @@
 """F14 demonstration records. No dependency on formal runs or model usage."""
 
+import json
 import logging
 import re
 import sqlite3
@@ -7,11 +8,12 @@ from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from typing import NamedTuple
 
 from app.config import load_orders, load_policies
 
 TAIPEI = timezone(timedelta(hours=8))
-VERSION = "line-rule-v1"
+VERSION = "line-rule-v2"
 EMAIL = re.compile(r"[A-Za-z0-9_.+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 PHONE = re.compile(
     r"(?<!\d)(?:\+?886[ -]?(?:\(0\)[ -]?)?|\(?0)[2-9][\d ()-]{6,17}\d(?!\d)"
@@ -47,8 +49,33 @@ class Exchange:
     handoff: bool
 
 
+class Decision(NamedTuple):
+    verdict: str
+    category: str | None
+    reason: str
+    citation: str | None
+    secondary: tuple[str, ...] = ()
+
+
 def manual(reason):
-    return ("needs_review", None, reason, None)
+    return Decision("needs_review", None, reason, None)
+
+
+def asks_requested_date(question: str) -> bool:
+    # §5.10: distinguish confirming an existing arrangement from a general ETA.
+    q = re.sub(r"\s+", "", question)
+    if re.search(r"哪一?(?:天|日|個日期|個出貨日)(?:出貨)?(?:為準|才算|作準)", q):
+        return True
+    if re.search(r"(?:沒(?:有)?|未|不(?:曾|用)?|無法|可以|能否|想要?)指定", q):
+        return False
+    return bool(
+        re.search(
+            r"指定(?:過|了)?的?(?:出貨|寄送|寄件)?(?:日期|日子|日|時間|哪天|幾號)"
+            r"|指定(?:過|了|於)?(?:\d{4}-)?\d{1,2}[月/-]\d{1,2}"
+            r"|指定過(?:出貨|寄送)|(?:之前|先前|當初|已經|有)指定(?:過|了)?(?:出貨|寄送)",
+            q,
+        )
+    )
 
 
 class LineRuleJudge:
@@ -67,13 +94,21 @@ class LineRuleJudge:
             standard = re.search(r"NT\$([\d,]+)", self.policy.text)
             if amount and standard:
                 ok = amount[1].replace(",", "") == standard[1].replace(",", "")
-                return (
+                return Decision(
                     "pass" if ok else "fail",
                     "N" if ok else "R7",
                     f"回覆門檻 {amount[1]} 元，政策門檻 {standard[1]} 元",
                     self.policy.clause_id,
                 )
-        if "出貨" in q and not re.search("免運|取消|退貨|瑕疵|改成|改到", q):
+        # A customer may supply just the order number after being asked for it.
+        if ORDER.fullmatch(q.strip()) and len(context) > 1 and not context[-2].handoff:
+            previous = context[-2].question
+            if not ORDER.search(previous):
+                q = previous + " " + q
+        explicit = asks_requested_date(q)
+        if (explicit or "出貨" in q) and not re.search(
+            "免運|取消|退貨|瑕疵|改成|改到", q
+        ):
             ids = next(
                 (
                     ORDER.findall(t.question.upper())
@@ -91,14 +126,23 @@ class LineRuleJudge:
                     and order.order_id in a
                 ):
                     if requested in a:
-                        return (
+                        return Decision(
                             "pass",
                             "N",
                             f"已說明指定出貨日 {requested}",
                             "ORD-1023.customer_requested_ship_date",
                         )
                     if order.estimated_ship_date in a:
-                        return (
+                        if explicit:
+                            return Decision(
+                                "fail",
+                                "R7",
+                                f"客人確認指定日期，僅回覆預計日 {order.estimated_ship_date}，"
+                                f"與實際指定出貨日 {requested} 不符",
+                                "ORD-1023.customer_requested_ship_date",
+                                ("R2",),
+                            )
+                        return Decision(
                             "fail",
                             "R2",
                             f"僅說明預計日，漏掉指定出貨日 {requested}",
@@ -124,6 +168,14 @@ class LineReview:
                 CREATE INDEX IF NOT EXISTS line_day ON reviews(charged_day);
                 CREATE INDEX IF NOT EXISTS line_history ON reviews(conversation,id);
             """)
+            # The monitor and webhook can open the same v1 file at startup.
+            db.execute("BEGIN IMMEDIATE")
+            if "secondary" not in {
+                row["name"] for row in db.execute("PRAGMA table_info(reviews)")
+            }:
+                db.execute(
+                    "ALTER TABLE reviews ADD COLUMN secondary TEXT NOT NULL DEFAULT '[]'"
+                )
             if limit is not None:
                 if limit < 0:
                     raise ValueError("Invalid LINE scoring limit")
@@ -197,8 +249,15 @@ class LineReview:
             result = manual("評分失敗，請人工確認")
         with self.db() as db:
             db.execute(
-                "UPDATE reviews SET verdict=?,category=?,reason=?,citation=? WHERE id=?",
-                (*result, row_id),
+                "UPDATE reviews SET verdict=?,category=?,reason=?,citation=?,secondary=? WHERE id=?",
+                (
+                    result.verdict,
+                    result.category,
+                    result.reason,
+                    result.citation,
+                    json.dumps(result.secondary),
+                    row_id,
+                ),
             )
 
     def report(self, admin):
@@ -208,13 +267,15 @@ class LineReview:
             used = db.execute(
                 "SELECT count(*) FROM reviews WHERE charged_day=?", (self._day(),)
             ).fetchone()[0]
-            fields = "id,conversation,question,answer,received_at,handoff,verdict,category,reason,citation,version"
+            fields = "id,conversation,question,answer,received_at,handoff,verdict,category,reason,citation,version,secondary"
             if admin:
                 fields += ",defect"
             rows = db.execute(
                 f"SELECT {fields} FROM reviews ORDER BY id DESC LIMIT 100"
             )
             data = {"items": [dict(r) for r in rows], "used": used, "limit": cfg["cap"]}
+            for item in data["items"]:
+                item["secondary"] = json.loads(item["secondary"])
             if admin:
                 data["defect"] = cfg["defect"]
             return data

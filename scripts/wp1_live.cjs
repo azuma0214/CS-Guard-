@@ -205,8 +205,11 @@ sys.path.insert(0,"backend")
 from app.core.line_review import LineReview,Exchange
 store=LineReview(Path(os.environ["LINE_STATE_DIR"])/"line-review.sqlite")
 store.record("LINE-demo",store.state(),Exchange("滿多少免運","單筆訂單滿 NT$800 免運","2027-01-15T10:00:00+08:00",False))
+store.switch("D1")
+store.record("LINE-date",store.state(),Exchange("ORD-1023 最後以哪一天為準？","ORD-1023 預計 2027-03-10 出貨","2027-01-15T10:01:00+08:00",False))
 `], {cwd:root,env});
-  await page.getByText("R7 · 未通過").waitFor();
+  await page.getByText("R7 · 未通過", { exact: true }).waitFor();
+  await page.getByText("R7 · 未通過（次要 R2）", { exact: true }).waitFor();
   await page.getByText(/FREE-1.1/).first().waitFor();
   await page.setViewportSize({width:375,height:780});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= 375));
