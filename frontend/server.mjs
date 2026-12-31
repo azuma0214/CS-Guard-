@@ -74,6 +74,7 @@ app.use("/api", express.json({ limit: "1mb" }), async (req, res) => {
   if (pub && (writing || !report || !approved.includes(report[1])))
     return res.sendStatus(403);
   const history = path === "/runs" && !writing,
+    calibration = /^\/runs\/[\w-]+\/calibration$/.test(path),
     ann = /^\/runs\/[\w-]+\/annotations$/.test(path),
     turn = /^\/turns\/[\w-]+$/.test(path);
   const marking = method === "POST" && path === "/annotations";
@@ -84,6 +85,7 @@ app.use("/api", express.json({ limit: "1mb" }), async (req, res) => {
   const allowed =
     method === "GET"
       ? lineRead || history ||
+        calibration ||
         ann ||
         turn ||
         report ||
@@ -94,7 +96,7 @@ app.use("/api", express.json({ limit: "1mb" }), async (req, res) => {
   if (!allowed) return res.sendStatus(404);
   if (
     (writing && !(marking ? reviewer : write)) ||
-    ((ann || turn) && !review) ||
+    ((calibration || ann || turn) && !review) ||
     ((turn || history) && !key)
   )
     return res.sendStatus(403);
@@ -122,7 +124,7 @@ app.use("/api", express.json({ limit: "1mb" }), async (req, res) => {
   }
   const headers = { Accept: "application/json" };
   if ((lineRead || lineWrite) && lineAdmin) headers["X-Line-Admin-Key"] = env.LINE_ADMIN_KEY;
-  if (lineRead || writing || ann || history || turn) headers["X-API-Key"] = key;
+  if (lineRead || writing || calibration || ann || history || turn) headers["X-API-Key"] = key;
   if (writing) headers["Content-Type"] = "application/json";
   if (method === "PUT") headers["If-Match"] = req.headers["if-match"];
   const target = new URL("http://127.0.0.1:18000" + path);

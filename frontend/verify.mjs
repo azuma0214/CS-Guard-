@@ -62,7 +62,9 @@ async function test(MODE, ROLE, REVIEWER_ID = "d1") {
       call("/runs?background=true", "POST", { scenario_ids });
     const mark = (category = "R2", turn_id = "T-1") =>
       call("/annotations", "POST", { turn_id, category, note: "確認", annotator: "spoof" });
+    const stats = "/runs/ok/calibration";
     if (MODE === "public") {
+      assert.equal((await call(stats)).status, 403);
       assert.equal((await call("/line/reviews")).status,403);
       assert.equal((await mark()).status, 403);
       assert.equal((await post()).status, 403);
@@ -74,9 +76,18 @@ async function test(MODE, ROLE, REVIEWER_ID = "d1") {
       return;
     }
     assert.equal((await call("/runs")).status, 401);
+    assert.equal((await call(stats)).status, 401);
     headers.Authorization =
       "Basic " + Buffer.from("D:" + pass).toString("base64");
     headers["X-Line-Admin-Key"]="fake-admin";
+    const canReview = ROLE === "admin" || ROLE === "reviewer";
+    assert.equal((await call(stats)).status, canReview ? 200 : 403);
+    if (canReview) {
+      assert.deepEqual(seen.at(-1), [stats, "fake-test"]);
+      assert.equal((await call(stats, "POST", {})).status, 404);
+      assert.equal((await call(stats + "?limit=1")).status, 400);
+      assert.equal((await call("/runs/EV-01/calibration")).status, 422);
+    }
     assert.equal((await (await call("/line/reviews")).json()).admin, ROLE==="admin");
     assert.equal((await call("/line/settings","POST",{defect:"D9"})).status,ROLE==="admin"?200:403);
     if (!REVIEWER_ID || ROLE === "viewer" || ROLE === "editor") {

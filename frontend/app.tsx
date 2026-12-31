@@ -7,7 +7,7 @@ import { example } from "./context";
 import { BatchDemo, downloadJSON } from "./batch";
 import "./batch.css";
 import { api, demoInfo, choices, labels } from "./client";
-import { ReviewProvider, Count } from "./Review";
+import { Calibration, ReviewProvider, Count } from "./Review";
 import { Records, Turns, Editor } from "./panels";
 import { useRef } from "react";
 import { useState as state, useEffect as effect } from "react";
@@ -1001,6 +1001,9 @@ function App() {
                 {report && (
                   <ReviewProvider key={report.run_id} batch={report.run_id}
                     reviewer={!imported && config.review ? config.reviewer : null}>
+                    {!imported && config.live && config.review && (
+                      <Calibration batch={report.run_id} />
+                    )}
                     {imported && <p>本機匯入，僅顯示報告內容</p>}
                     {!config.live && !imported && (
                       <Evidence id={report.run_id} />

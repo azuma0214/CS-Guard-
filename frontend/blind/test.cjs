@@ -86,6 +86,7 @@ async function run() {
     "/api/turns/" + run.turns[0].turn_id,
     "/api/runs/" + run.run_id + "/report",
     "/api/runs/" + run.run_id + "/annotations",
+    "/api/runs/" + run.run_id + "/calibration",
   ]) {
     assert.equal((await fetch(origin + url, { headers: auth })).status, 403);
   }

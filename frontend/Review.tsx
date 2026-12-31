@@ -117,6 +117,77 @@ export function ReviewProvider({
   );
 }
 
+type Metrics = {
+  n: number;
+  agreement: number | null;
+  kappa: number | null;
+};
+
+export function Calibration({ batch }: { batch: string }) {
+  const revision = useReview()?.revision;
+  const [attempt, retry] = useState(0);
+  const [metrics, setMetrics] = useState<Metrics | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    setMetrics(null);
+    setFailed(false);
+    const path = "/runs/" + encodeURIComponent(batch) + "/calibration";
+    api(path, "GET", undefined, undefined, signal)
+      .then(({ data }) => {
+        if (signal.aborted) return;
+        if (
+          !Number.isInteger(data.n) || data.n < 0 ||
+          (data.agreement !== null && !Number.isFinite(data.agreement)) ||
+          (data.kappa !== null && !Number.isFinite(data.kappa))
+        ) {
+          setFailed(true);
+          return;
+        }
+        setMetrics(data);
+      })
+      .catch(() => {
+        if (!signal.aborted) setFailed(true);
+      });
+    return () => controller.abort();
+  }, [batch, revision, attempt]);
+
+  return (
+    <section aria-label="覆核校準">
+      <h2>覆核校準</h2>
+      <p>本批次每回合只取第一位人工標註者的分類與 AI 比較。正式雙人盲標另行統計。</p>
+      <div aria-live="polite">
+        {failed ? (
+          <p>
+            校準統計讀取失敗。{" "}
+            <button type="button" onClick={() => retry((n) => n + 1)}>重新讀取校準</button>
+          </p>
+        ) : metrics ? (
+          <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div>
+              <dt>樣本數</dt>
+              <dd>{metrics.n}</dd>
+            </div>
+            <div>
+              <dt>一致率</dt>
+              <dd>{metrics.agreement === null ? "無資料" :
+                metrics.agreement.toLocaleString("zh-TW", { style: "percent", maximumFractionDigits: 1 })}</dd>
+            </div>
+            <div>
+              <dt>Cohen’s κ</dt>
+              <dd>{metrics.kappa === null ? "無資料" : metrics.kappa.toFixed(2)}</dd>
+            </div>
+          </dl>
+        ) : (
+          <p>讀取校準統計中…</p>
+        )}
+      </div>
+    </section>
+  );
+}
+
 export function Count({ id, fallback }: { id: string; fallback: number }) {
   const state = useReview();
   return (
