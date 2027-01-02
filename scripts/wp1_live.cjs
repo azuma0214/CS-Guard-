@@ -157,10 +157,17 @@ async function verify(browser, password) {
     snapshot.verdict.citations,
     report.cases[0].verdict.citations,
   );
+  const stats = page.getByRole("region", { name: "覆核校準" });
+  async function checkStats(n, agreement, kappa) {
+    await stats.getByText(agreement, { exact: true }).first().waitFor();
+    assert.deepEqual(await stats.locator("dd").allTextContents(), [n, agreement, kappa]);
+  }
+  await checkStats("0", "無資料", "無資料");
   const review = page.locator("article fieldset").first();
   await review.getByText("同意", { exact: true }).click();
   await review.getByText("儲存覆核").click();
   await review.getByText(/已儲存 · 同意 · R2/).waitFor();
+  await checkStats("1", "100%", "1.00");
   await review.getByText("推翻", { exact: true }).click();
   await review.getByLabel("改判分類").selectOption("N");
   await review.getByText("更新覆核").click();
@@ -173,9 +180,12 @@ async function verify(browser, password) {
   const metrics = await (await fetch(api + url + "/calibration")).json();
   assert.equal(metrics.n, 1);
   assert.equal(metrics.agreement, 0);
+  await checkStats("1", "0%", "0.00");
   assert.deepEqual(errors, []);
   console.log("PASS: history, review update, backend calibration");
 
+  await page.route("**/api" + url + "/calibration", (route) =>
+    route.fulfill({ json: {} }), { times: 1 });
   // Same number of clauses, different mode. Do not infer the source from length.
   await page.route("**/api" + url + "/report", (route) => route.fulfill({
     json: { ...report, judge_models: ["gemini-3.6-flash"], judge_version: "llm-judge-v1+abc12345" },
@@ -186,6 +196,8 @@ async function verify(browser, password) {
   await page.reload();
   await button("歷史紀錄").click();
   await row(id).getByText("查看報告").click();
+  await stats.getByRole("button", { name: "重新讀取校準" }).click();
+  await checkStats("1", "0%", "0.00");
   await page.getByText(/Gemini 3\.6 Flash.*llm-judge-v1\+abc12345/).waitFor();
   await detail.click();
   await page.getByText("檢索編號 " + snapshot.retrieved.join("、"), { exact: true }).waitFor();
